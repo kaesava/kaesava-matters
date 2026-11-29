@@ -62,9 +62,12 @@ export default function QuotePortalPage() {
         {optionGroups.length > 0 && quote.status !== "ACCEPTED" && (
           <div className="grid sm:grid-cols-3 gap-3">
             {optionGroups.map((g) => (
-              <button key={g.id} type="button" onClick={() => setSelectedGroupId(g.id)} className={`p-4 rounded-xl border text-left cursor-pointer ${activeGroupId === g.id ? "border-[#2563eb] bg-blue-50/50" : "border-slate-200 bg-white"}`}>
-                <p className="font-bold text-sm text-[#1B2B4B]">{g.name}</p>
-                {g.isRecommended && <Badge variant="primary">{t("tradieQuotes.recommendedOption")}</Badge>}
+              <button key={g.id} type="button" onClick={() => setSelectedGroupId(g.id)} className={`p-4 rounded-xl border text-left cursor-pointer space-y-1 ${activeGroupId === g.id ? "border-[#2563eb] bg-blue-50/50" : "border-slate-200 bg-white"}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="font-bold text-sm text-[#1B2B4B]">{g.name}</p>
+                  {g.isRecommended && <Badge variant="primary">{t("tradieQuotes.recommendedOption")}</Badge>}
+                </div>
+                <p className="font-mono text-base font-extrabold text-[#1B2B4B]">{formatCurrency(Number(g.totalIncTax), locale, currency)}</p>
               </button>
             ))}
           </div>

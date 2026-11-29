@@ -43,10 +43,10 @@ export default function InvoicesPage() {
   );
 
   const columns: GenericListColumn<InvoiceRow>[] = [
-    { key: "invoiceNumber", header: t("tradieWeb.invoiceNumberLabel"), render: (i) => <span className="font-mono text-xs font-bold text-[#2563eb]">{i.invoiceNumber}</span> },
-    { key: "type", header: t("tradieWeb.invoiceTypeLabel"), render: (i) => <Badge variant="primary">{i.invoiceType}</Badge> },
-    { key: "status", header: t("tradieJobs.statusLabel"), render: (i) => <Badge variant={i.status === "PAID" ? "success" : i.status === "OVERDUE" ? "danger" : "warning"}>{i.status}</Badge> },
-    { key: "dueDate", header: t("tradieWeb.dueDateLabel"), render: (i) => <span className="text-xs text-slate-600">{i.dueDate}</span> },
+    { key: "invoiceNumber", header: t("tradieWeb.invoiceNumberLabel"), sortValue: (i) => i.invoiceNumber, render: (i) => <span className="font-mono text-xs font-bold text-[#2563eb]">{i.invoiceNumber}</span> },
+    { key: "type", header: t("tradieWeb.invoiceTypeLabel"), sortValue: (i) => i.invoiceType, render: (i) => <Badge variant="primary">{i.invoiceType}</Badge> },
+    { key: "status", header: t("tradieJobs.statusLabel"), sortValue: (i) => i.status, render: (i) => <Badge variant={i.status === "PAID" ? "success" : i.status === "OVERDUE" ? "danger" : "warning"}>{i.status}</Badge> },
+    { key: "dueDate", header: t("tradieWeb.dueDateLabel"), sortValue: (i) => i.dueDate, render: (i) => <span className="text-xs text-slate-600">{i.dueDate}</span> },
     { key: "total", header: t("tradieWeb.totalIncGstLabel"), align: "right", sortValue: (i) => Number(i.totalIncTax), render: (i) => <span className="font-mono tabular-nums">{formatCurrency(Number(i.totalIncTax), locale, currency)}</span> },
     { key: "balance", header: t("tradieInvoices.balanceDue"), align: "right", sortValue: (i) => Number(i.balanceDue), render: (i) => <span className="font-mono tabular-nums font-bold">{formatCurrency(Number(i.balanceDue), locale, currency)}</span> },
   ];

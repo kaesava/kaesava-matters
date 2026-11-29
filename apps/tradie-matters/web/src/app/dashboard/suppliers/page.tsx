@@ -35,11 +35,11 @@ export default function SuppliersPage() {
   const pos = ((posQuery.data ?? []) as PoRow[]).filter((p) => !search || p.supplierName.toLowerCase().includes(search.toLowerCase()) || p.poNumber.toLowerCase().includes(search.toLowerCase()));
 
   const billCols: GenericListColumn<BillRow>[] = [
-    { key: "billNumber", header: t("tradieWeb.billNumberLabel"), render: (b) => <span className="font-mono text-xs font-bold">{b.billNumber || "-"}</span> },
-    { key: "supplier", header: t("tradieWeb.supplierNameLabel"), render: (b) => <span className="font-semibold text-[#1B2B4B]">{b.supplierName}</span> },
-    { key: "issueDate", header: t("tradieWeb.issueDateLabel"), render: (b) => <span className="text-xs text-slate-600">{b.issueDate}</span> },
-    { key: "source", header: t("tradieWeb.sourceLabel"), render: (b) => <Badge variant="primary">{b.source}</Badge> },
-    { key: "total", header: t("tradieWeb.totalIncTaxLabel"), align: "right", render: (b) => <span className="font-mono tabular-nums">{formatCurrency(Number(b.totalIncTax), locale, currency)}</span> },
+    { key: "billNumber", header: t("tradieWeb.billNumberLabel"), sortValue: (b) => b.billNumber ?? "", render: (b) => <span className="font-mono text-xs font-bold">{b.billNumber || "-"}</span> },
+    { key: "supplier", header: t("tradieWeb.supplierNameLabel"), sortValue: (b) => b.supplierName, render: (b) => <span className="font-semibold text-[#1B2B4B]">{b.supplierName}</span> },
+    { key: "issueDate", header: t("tradieWeb.issueDateLabel"), sortValue: (b) => b.issueDate, render: (b) => <span className="text-xs text-slate-600">{b.issueDate}</span> },
+    { key: "source", header: t("tradieWeb.sourceLabel"), sortValue: (b) => b.source, render: (b) => <Badge variant="primary">{b.source}</Badge> },
+    { key: "total", header: t("tradieWeb.totalIncTaxLabel"), align: "right", sortValue: (b) => Number(b.totalIncTax), render: (b) => <span className="font-mono tabular-nums">{formatCurrency(Number(b.totalIncTax), locale, currency)}</span> },
   ];
   const poCols: GenericListColumn<PoRow>[] = [
     { key: "poNumber", header: t("tradieWeb.poNumberLabel"), sortValue: (p) => p.poNumber, render: (p) => <span className="font-mono text-xs font-bold text-[#2563eb]">{p.poNumber}</span> },

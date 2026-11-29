@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { t } from "@kaesava/i18n";
-import { Badge, Button, ModalDialog, SearchInput, SkeletonTable } from "@kaesava/ui/web";
+import { Badge, Button, GenericListView, ModalDialog, Tabs, type GenericListColumn } from "@kaesava/ui/web";
 import type { CrmContactItem, CrmSiteItem, CrmUiConfig, CrmWorkspaceData } from "../ui-contracts.js";
 import { ContactFormModal } from "./ContactFormModal.js";
 import { SiteFormModal } from "./SiteFormModal.js";
@@ -43,59 +43,48 @@ export function CrmWorkspaceView({ config, data }: CrmWorkspaceViewProps) {
         </Button>
       </div>
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {config.enableSites ? (
-          <div className="inline-flex rounded-lg border border-slate-200 bg-white p-1 self-start">
-            <button type="button" onClick={() => setTab("contacts")} className={`px-3 py-1.5 rounded-md text-sm font-medium ${tab === "contacts" ? "bg-[#2563eb] text-white" : "text-slate-600"}`}>
-              {config.labels.contactPlural} ({data.contacts.length})
-            </button>
-            <button type="button" onClick={() => setTab("sites")} className={`px-3 py-1.5 rounded-md text-sm font-medium ${tab === "sites" ? "bg-[#2563eb] text-white" : "text-slate-600"}`}>
-              {config.labels.sitePlural} ({data.sites.length})
-            </button>
-          </div>
-        ) : <div />}
-        <div className="w-full sm:w-72">
-          <SearchInput value={data.search} onChange={data.onSearchChange} placeholder={config.labels.searchPlaceholder} />
-        </div>
-      </div>
+      {config.enableSites ? (
+        <Tabs
+          activeTab={tab}
+          onChange={(next) => setTab(next as "contacts" | "sites")}
+          tabs={[
+            { id: "contacts", label: `${config.labels.contactPlural} (${data.contacts.length})` },
+            { id: "sites", label: `${config.labels.sitePlural} (${data.sites.length})` },
+          ]}
+        />
+      ) : null}
 
       {tab === "contacts" ? (
-        data.isLoadingContacts ? <SkeletonTable rows={5} cols={4} /> : data.contacts.length === 0 ? (
-          <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{config.labels.emptyContacts}</div>
-        ) : (
-          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden divide-y divide-slate-100">
-            {data.contacts.map((c) => (
-              <div key={c.id} className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedContact(c)}>
-                <div className="min-w-0">
-                  <p className="font-semibold text-sm text-[#1B2B4B] truncate">{c.name}</p>
-                  <p className="text-xs text-slate-500 truncate">{c.companyName || c.email || c.phone || c.mobile || ""}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant="primary">{c.contactType}</Badge>
-                  <Button type="button" size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); setEditingContact(c); setContactModalOpen(true); }}>
-                    {t("crm.editAction")}
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )
-      ) : data.isLoadingSites ? <SkeletonTable rows={5} cols={4} /> : data.sites.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">{config.labels.emptySites}</div>
+        <GenericListView
+          items={data.contacts}
+          isLoading={data.isLoadingContacts}
+          searchValue={data.search}
+          onSearchChange={data.onSearchChange}
+          searchPlaceholder={config.labels.searchPlaceholder}
+          emptyMessage={config.labels.emptyContacts}
+          onRowClick={(c) => setSelectedContact(c)}
+          columns={[
+            { key: "name", header: t("crm.nameLabel"), sortValue: (c) => c.name, render: (c) => <span className="font-semibold text-[#1B2B4B] dark:text-slate-100">{c.name}</span> },
+            { key: "details", header: t("crm.emailLabel"), sortValue: (c) => c.companyName || c.email || c.phone || c.mobile || "", render: (c) => <span className="text-xs text-slate-500">{c.companyName || c.email || c.phone || c.mobile || "-"}</span> },
+            { key: "type", header: t("crm.typeLabel"), sortValue: (c) => c.contactType, render: (c) => <Badge variant="primary">{c.contactType}</Badge> },
+            { key: "actions", header: "", align: "right", render: (c) => <Button type="button" size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); setEditingContact(c); setContactModalOpen(true); }}>{t("crm.editAction")}</Button> },
+          ] as GenericListColumn<CrmContactItem>[]}
+        />
       ) : (
-        <div className="rounded-xl border border-slate-200 bg-white overflow-hidden divide-y divide-slate-100">
-          {data.sites.map((s) => (
-            <div key={s.id} className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 cursor-pointer" onClick={() => setSelectedSite(s)}>
-              <div className="min-w-0">
-                <p className="font-semibold text-sm text-[#1B2B4B] truncate">{s.name}</p>
-                <p className="text-xs text-slate-500 truncate">{[s.addressLine1, s.suburb, s.state, s.postcode].filter(Boolean).join(", ")}</p>
-              </div>
-              <Button type="button" size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); setEditingSite(s); setSiteModalOpen(true); }}>
-                {t("crm.editAction")}
-              </Button>
-            </div>
-          ))}
-        </div>
+        <GenericListView
+          items={data.sites}
+          isLoading={data.isLoadingSites}
+          searchValue={data.search}
+          onSearchChange={data.onSearchChange}
+          searchPlaceholder={config.labels.searchPlaceholder}
+          emptyMessage={config.labels.emptySites}
+          onRowClick={(s) => setSelectedSite(s)}
+          columns={[
+            { key: "name", header: t("crm.nameLabel"), sortValue: (s) => s.name, render: (s) => <span className="font-semibold text-[#1B2B4B] dark:text-slate-100">{s.name}</span> },
+            { key: "address", header: t("crm.addressLabel"), sortValue: (s) => s.addressLine1 || "", render: (s) => <span className="text-xs text-slate-500">{[s.addressLine1, s.suburb, s.state, s.postcode].filter(Boolean).join(", ") || "-"}</span> },
+            { key: "actions", header: "", align: "right", render: (s) => <Button type="button" size="sm" variant="secondary" onClick={(e) => { e.stopPropagation(); setEditingSite(s); setSiteModalOpen(true); }}>{t("crm.editAction")}</Button> },
+          ] as GenericListColumn<CrmSiteItem>[]}
+        />
       )}
 
       <ContactFormModal open={contactModalOpen} onClose={() => setContactModalOpen(false)} config={config} initial={editingContact} isSubmitting={data.isMutating} onCreate={data.onCreateContact} onUpdate={data.onUpdateContact} onArchive={data.onArchiveContact} />

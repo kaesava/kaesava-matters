@@ -3,7 +3,7 @@
 import React from "react";
 import { Plus, Star, Trash2 } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Button, Input } from "@kaesava/ui/web";
+import { Button, formatCurrency, Input, useCurrencyLocale } from "@kaesava/ui/web";
 
 export interface DraftOptionGroup {
   key: string;
@@ -14,13 +14,16 @@ export interface DraftOptionGroup {
 
 export function QuoteOptionGroupsPanel({
   groups,
+  optionTotals,
   onChange,
   disabled,
 }: {
   groups: DraftOptionGroup[];
+  optionTotals?: Array<{ key: string; totalIncTax: number }>;
   onChange: (next: DraftOptionGroup[]) => void;
   disabled?: boolean;
 }) {
+  const { currency, locale } = useCurrencyLocale();
   const addPreset = () => {
     const presets = [t("tradieWeb.optionGood"), t("tradieWeb.optionBetter"), t("tradieWeb.optionBest")];
     const name = presets[groups.length] ?? `${t("tradieQuotes.goodBetterBest")} ${groups.length + 1}`;
@@ -44,13 +47,22 @@ export function QuoteOptionGroupsPanel({
         <p className="text-xs text-slate-500">{t("tradieWeb.noOptionGroupsHint")}</p>
       ) : (
         <div className="grid sm:grid-cols-3 gap-3">
-          {groups.map((g, idx) => (
-            <div key={g.key} className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
-              <Input
-                value={g.name}
-                disabled={disabled}
-                onChange={(e) => onChange(groups.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)))}
-              />
+          {groups.map((g, idx) => {
+            const optTotal = optionTotals?.find((o) => o.key === g.key)?.totalIncTax;
+            return (
+              <div key={g.key} className="p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Input
+                    value={g.name}
+                    disabled={disabled}
+                    onChange={(e) => onChange(groups.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)))}
+                  />
+                  {optTotal !== undefined && (
+                    <span className="font-mono text-sm font-bold text-[#1B2B4B] shrink-0">
+                      {formatCurrency(optTotal, locale, currency)}
+                    </span>
+                  )}
+                </div>
               <div className="flex items-center justify-between">
                 <button
                   type="button"
@@ -71,8 +83,9 @@ export function QuoteOptionGroupsPanel({
                   </button>
                 )}
               </div>
-            </div>
-          ))}
+              </div>
+            );
+          })}
         </div>
       )}
     </section>

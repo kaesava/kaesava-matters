@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import Link from "next/link";
-import { ResizableTh, useResizableColumns } from "@kaesava/ui/web";
+import { ResizableTh, SortIndicator, useResizableColumns } from "@kaesava/ui/web";
 import { formatScheduleSummary } from "@kaesava/capability-schedules/web";
 import { t } from "@kaesava/i18n";
 import { useLocale } from "../../../../providers/LocaleProvider";
@@ -133,19 +133,19 @@ export function BillSchedulesCard({
                   <ResizableTh width={widths.name} onResizeMouseDown={(e: React.MouseEvent) => onMouseDown("name", e)} className="py-2 px-3 text-left">
                     <button type="button" onClick={() => { setSortField("name"); setSortOrder((p) => (p === "asc" ? "desc" : "asc")); }} className="flex items-center gap-1 font-bold hover:text-zinc-700">
                       <span>{t("tables.scheduleName")}</span>
-                      {sortField === "name" && (sortOrder === "asc" ? "↑" : "↓")}
+                      <SortIndicator active={sortField === "name"} direction={sortOrder} />
                     </button>
                   </ResizableTh>
                   <ResizableTh width={widths.accountOrPool} onResizeMouseDown={(e: React.MouseEvent) => onMouseDown("accountOrPool", e)} className="py-2 px-3 text-left">
                     <button type="button" onClick={() => { setSortField("pool"); setSortOrder((p) => (p === "asc" ? "desc" : "asc")); }} className="flex items-center gap-1 font-bold hover:text-zinc-700">
                       <span>{t("tables.assignedEnvelope")}</span>
-                      {sortField === "pool" && (sortOrder === "asc" ? "↑" : "↓")}
+                      <SortIndicator active={sortField === "pool"} direction={sortOrder} />
                     </button>
                   </ResizableTh>
                   <ResizableTh width={widths.amount} onResizeMouseDown={(e: React.MouseEvent) => onMouseDown("amount", e)} className="py-2 px-3 text-right">
                     <button type="button" onClick={() => { setSortField("amount"); setSortOrder((p) => (p === "asc" ? "desc" : "asc")); }} className="flex items-center gap-1 justify-end font-bold hover:text-zinc-700 w-full">
                       <span>{t("tables.amountUpper")}</span>
-                      {sortField === "amount" && (sortOrder === "asc" ? "↑" : "↓")}
+                      <SortIndicator active={sortField === "amount"} direction={sortOrder} />
                     </button>
                   </ResizableTh>
                 </tr>

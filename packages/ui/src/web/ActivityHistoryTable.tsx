@@ -1,10 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import { t } from "@kaesava/i18n";
 import { Badge } from "./Badge";
 import { PaginationBar } from "./PaginationBar";
 import { SkeletonTable } from "./SkeletonTable";
+import { SortHeader } from "./SortHeader";
 
 export interface ActivityHistoryItem {
   id: string;
@@ -45,6 +47,31 @@ export function ActivityHistoryTable({
   onPageChange,
   onPageSizeChange,
 }: ActivityHistoryTableProps) {
+  const [sortKey, setSortKey] = useState<string>("timestamp");
+  const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
+
+  const handleSort = (field: string) => {
+    if (sortKey === field) {
+      setSortDir((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(field);
+      setSortDir("asc");
+    }
+  };
+
+  const sortedItems = useMemo(() => {
+    const getVal = (item: ActivityHistoryItem): string => {
+      if (sortKey === "actor") return item.actorName;
+      if (sortKey === "action") return item.action;
+      if (sortKey === "target") return item.summary || item.target || "";
+      return item.timestamp;
+    };
+    return [...items].sort((a, b) => {
+      const cmp = getVal(a).localeCompare(getVal(b));
+      return sortDir === "asc" ? cmp : -cmp;
+    });
+  }, [items, sortKey, sortDir]);
+
   if (isLoading) return <SkeletonTable rows={5} cols={4} />;
   if (items.length === 0) {
     return (
@@ -56,27 +83,33 @@ export function ActivityHistoryTable({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <div className="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+          <thead className="bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-800 text-xs uppercase text-slate-500">
             <tr>
-              <th className="px-4 py-3 text-left font-bold">{headers?.actor ?? t("settings.workspace.dataExport.activityActor")}</th>
-              <th className="px-4 py-3 text-left font-bold">{headers?.action ?? t("settings.workspace.dataExport.activityAction")}</th>
-              <th className="px-4 py-3 text-left font-bold">{headers?.target ?? t("settings.workspace.dataExport.activityTarget")}</th>
-              <th className="px-4 py-3 text-center font-bold">{headers?.timestamp ?? t("settings.workspace.dataExport.activityTimestamp")}</th>
+              <SortHeader label={headers?.actor ?? t("settings.workspace.dataExport.activityActor")} field="actor" activeField={sortKey} direction={sortDir} onSort={handleSort} />
+              <SortHeader label={headers?.action ?? t("settings.workspace.dataExport.activityAction")} field="action" activeField={sortKey} direction={sortDir} onSort={handleSort} />
+              <SortHeader label={headers?.target ?? t("settings.workspace.dataExport.activityTarget")} field="target" activeField={sortKey} direction={sortDir} onSort={handleSort} />
+              <SortHeader label={headers?.timestamp ?? t("settings.workspace.dataExport.activityTimestamp")} field="timestamp" activeField={sortKey} direction={sortDir} onSort={handleSort} align="center" />
+              {onRowClick && <th className="w-8 px-2 py-3" aria-label="Open" />}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
-            {items.map((item) => (
+          <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+            {sortedItems.map((item) => (
               <tr
                 key={item.id}
                 onClick={onRowClick ? () => onRowClick(item) : undefined}
-                className={onRowClick ? "hover:bg-slate-50 cursor-pointer" : undefined}
+                className={onRowClick ? "hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer transition-colors" : undefined}
               >
-                <td className="px-4 py-3 text-left font-medium text-[#1B2B4B]">{item.actorName}</td>
+                <td className="px-4 py-3 text-left font-medium text-[#1B2B4B] dark:text-slate-100">{item.actorName}</td>
                 <td className="px-4 py-3 text-left"><Badge variant={item.badgeVariant ?? "primary"}>{item.action}</Badge></td>
-                <td className="px-4 py-3 text-left text-slate-600">{item.summary || item.target || "—"}</td>
+                <td className="px-4 py-3 text-left text-slate-600 dark:text-slate-300">{item.summary || item.target || "—"}</td>
                 <td className="px-4 py-3 text-center text-xs text-slate-500 whitespace-nowrap">{formatTimestamp(item.timestamp)}</td>
+                {onRowClick && (
+                  <td className="px-2 py-3 text-right text-slate-400">
+                    <ChevronRight className="w-4 h-4 inline-block" />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

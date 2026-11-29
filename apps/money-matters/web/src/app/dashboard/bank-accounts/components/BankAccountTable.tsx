@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { FileText } from "lucide-react";
-import { PaginationBar, SkeletonTable, ModalDialog, Button } from "@kaesava/ui/web";
+import { PaginationBar, SkeletonTable, ModalDialog, Button, SortHeader } from "@kaesava/ui/web";
 import { t, BANK_ACCOUNT_TYPE_KEYS } from "@kaesava/i18n";
 import { useAppFeatures } from "../../../../hooks/useAppFeatures";
 import type { AccountType } from "@kaesava/types";
@@ -77,18 +77,23 @@ export function BankAccountTable({
           <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="border-b border-zinc-200 bg-zinc-50/70 text-zinc-500 font-bold uppercase tracking-wider">
-              <th className="py-3.5 px-4 cursor-pointer hover:text-zinc-800 transition-colors text-left" onClick={() => toggleSort("name")}>
-                <div className="flex items-center gap-1">
-                  <span>{t("bankAccounts.accountDetails")}</span>
-                  {sortField === "name" && <span>{sortDir === "asc" ? "▲" : "▼"}</span>}
-                </div>
-              </th>
-              <th className="py-3.5 px-4 cursor-pointer hover:text-zinc-800 transition-colors text-right" onClick={() => toggleSort("lastKnownBalance")}>
-                <div className="flex items-center justify-end gap-1">
-                  <span>{t("bankAccounts.availableBalance")}</span>
-                  {sortField === "lastKnownBalance" && <span>{sortDir === "asc" ? "▲" : "▼"}</span>}
-                </div>
-              </th>
+              <SortHeader
+                label={t("bankAccounts.accountDetails")}
+                field="name"
+                activeField={sortField}
+                direction={sortDir}
+                onSort={(f) => toggleSort(f as "name" | "lastKnownBalance")}
+                className="py-3.5 px-4"
+              />
+              <SortHeader
+                label={t("bankAccounts.availableBalance")}
+                field="lastKnownBalance"
+                activeField={sortField}
+                direction={sortDir}
+                onSort={(f) => toggleSort(f as "name" | "lastKnownBalance")}
+                align="right"
+                className="py-3.5 px-4"
+              />
               <th className="py-3.5 px-4 text-center">
                 <span>{t("bankAccounts.linkedEnvelopes")}</span>
               </th>

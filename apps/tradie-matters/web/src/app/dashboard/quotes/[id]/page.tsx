@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { t } from "@kaesava/i18n";
+import { calculateQuoteTotals } from "@tradie-matters/capability-operations";
 import { Badge, Spinner, useToast } from "@kaesava/ui/web";
 import { trpc } from "../../../../lib/trpc";
 import { QuoteLinesEditor, type DraftQuoteLine } from "./components/QuoteLinesEditor";
@@ -45,6 +46,8 @@ function QuoteDetailEditor({ data, id }: { data: QuoteDetailData; id: string }) 
     window.open(downloadUrl, "_blank", "noopener,noreferrer");
   };
 
+  const totals = calculateQuoteTotals({ gstMode, depositType, depositValue, optionGroups: groups, lines });
+
   return (
     <div className="space-y-6">
       <Link href="/dashboard/quotes" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563eb]">
@@ -62,7 +65,7 @@ function QuoteDetailEditor({ data, id }: { data: QuoteDetailData; id: string }) 
           <Link href={portalLink} target="_blank" className="text-xs font-bold text-[#2563eb] underline">{t("tradieWeb.openCustomerPortal")}</Link>
         )}
       </div>
-      <QuoteOptionGroupsPanel groups={groups} onChange={setGroups} disabled={isLocked} />
+      <QuoteOptionGroupsPanel groups={groups} optionTotals={totals.optionGroups} onChange={setGroups} disabled={isLocked} />
       <QuoteLinesEditor lines={lines} groups={groups} onChange={setLines} disabled={isLocked} />
       <QuoteSummaryCard gstMode={gstMode} depositType={depositType} depositValue={depositValue} followUpEnabled={followUpEnabled} groups={groups} lines={lines} onGstModeChange={setGstMode} onDepositTypeChange={setDepositType} onDepositValueChange={setDepositValue} onFollowUpChange={setFollowUpEnabled} onSave={handleSave} onSend={() => sendMut.mutate({ id: data.quote.id })} onPreviewPdf={() => void handlePreviewPdf()} hasPdf={Boolean(data.quote.pdfFileNoteId)} isSaving={updateMut.isPending} isSending={sendMut.isPending} disabled={isLocked} />
     </div>

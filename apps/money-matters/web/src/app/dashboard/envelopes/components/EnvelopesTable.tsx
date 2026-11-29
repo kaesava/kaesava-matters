@@ -1,6 +1,6 @@
 "use client";
 
-import { PaginationBar, SkeletonTable } from "@kaesava/ui/web";
+import { PaginationBar, SkeletonTable, SortHeader } from "@kaesava/ui/web";
 import { t } from "@kaesava/i18n";
 import { useLocale } from "../../../../providers/LocaleProvider";
 import { PoolTableRow } from "../types";
@@ -66,40 +66,32 @@ export function EnvelopesTable({
         <table className="w-full text-left border-collapse md:min-w-[900px]">
           <thead>
             <tr className="border-b border-zinc-200 bg-zinc-50/70 text-[11px] font-bold text-zinc-500 uppercase tracking-wider select-none">
-              {/* Pools & Categories */}
-              <th
-                className="sticky left-0 z-10 bg-zinc-50 md:static md:bg-transparent py-3.5 px-4 cursor-pointer hover:text-zinc-800 transition-colors text-left"
-                onClick={() => toggleSort("name")}
-              >
-                <div className="flex items-center gap-1">
-                  <span>{t("categories.title")}</span>
-                  {sortField === "name" && <span>{sortDir === "asc" ? "▲" : "▼"}</span>}
-                </div>
-              </th>
-
-              {/* Current Balance */}
-              <th
-                className="py-3.5 px-4 cursor-pointer hover:text-zinc-800 transition-colors text-right"
-                onClick={() => toggleSort("currentBalance")}
-              >
-                <div className="flex items-center justify-end gap-1">
-                  <span>{t("tables.currentBalance")}</span>
-                  {sortField === "currentBalance" && <span>{sortDir === "asc" ? "▲" : "▼"}</span>}
-                </div>
-              </th>
-
-              {/* Target */}
-              <th
-                className="hidden md:table-cell py-3.5 px-4 cursor-pointer hover:text-zinc-800 transition-colors text-right"
-                onClick={() => toggleSort("targetAmount")}
-              >
-                <div className="flex items-center justify-end gap-1">
-                  <span>{t("common.target")}</span>
-                  {sortField === "targetAmount" && <span>{sortDir === "asc" ? "▲" : "▼"}</span>}
-                </div>
-              </th>
-
-              {/* Actions */}
+              <SortHeader
+                label={t("categories.title")}
+                field="name"
+                activeField={sortField}
+                direction={sortDir}
+                onSort={(f) => toggleSort(f as EnvelopesTableProps["sortField"])}
+                className="sticky left-0 z-10 bg-zinc-50 md:static md:bg-transparent py-3.5 px-4"
+              />
+              <SortHeader
+                label={t("tables.currentBalance")}
+                field="currentBalance"
+                activeField={sortField}
+                direction={sortDir}
+                onSort={(f) => toggleSort(f as EnvelopesTableProps["sortField"])}
+                align="right"
+                className="py-3.5 px-4"
+              />
+              <SortHeader
+                label={t("common.target")}
+                field="targetAmount"
+                activeField={sortField}
+                direction={sortDir}
+                onSort={(f) => toggleSort(f as EnvelopesTableProps["sortField"])}
+                align="right"
+                className="hidden md:table-cell py-3.5 px-4"
+              />
               <th className="py-3.5 px-4 text-center">
                 <span>{t("tables.actions")}</span>
               </th>

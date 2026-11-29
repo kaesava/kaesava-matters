@@ -90,6 +90,19 @@ export function QuoteSummaryCard({
       </label>
 
       <div className="border-t border-slate-100 pt-3 space-y-1 text-sm text-right">
+        {groups.length > 0 && (
+          <div className="pb-2 mb-2 border-b border-slate-100 space-y-1">
+            {groups.map((g) => {
+              const opt = totals.optionGroups.find((o) => o.key === g.key);
+              return (
+                <p key={g.key} className="text-slate-600">
+                  <span>{g.name}{g.isRecommended ? ` (${t("tradieQuotes.recommendedOption")})` : ""}: </span>
+                  <span className="font-mono font-semibold text-[#1B2B4B]">{formatCurrency(opt?.totalIncTax ?? 0, locale, currency)}</span>
+                </p>
+              );
+            })}
+          </div>
+        )}
         <p className="text-slate-500">{t("tradieWeb.subtotalExGst")}: <span className="font-mono font-semibold text-[#1B2B4B]">{formatCurrency(totals.subtotalExTax, locale, currency)}</span></p>
         <p className="text-slate-500">{t("tradieWeb.gstAmountLabel")}: <span className="font-mono font-semibold text-[#1B2B4B]">{formatCurrency(totals.totalTax, locale, currency)}</span></p>
         <p className="text-base font-extrabold text-[#1B2B4B]">{t("tradieWeb.totalIncGstLabel")}: <span className="font-mono">{formatCurrency(totals.totalIncTax, locale, currency)}</span></p>

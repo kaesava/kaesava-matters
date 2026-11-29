@@ -14,6 +14,18 @@ export interface SortHeaderProps {
 }
 
 /**
+ * Canonical sort direction indicator icon shared by `SortHeader` and resizable `<th>` headers.
+ */
+export function SortIndicator({ active, direction }: { active: boolean; direction: "asc" | "desc" }) {
+  if (!active) return <ArrowUpDown className="h-3.5 w-3.5 opacity-40 shrink-0" />;
+  return direction === "asc" ? (
+    <ArrowUp className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+  ) : (
+    <ArrowDown className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400 shrink-0" />
+  );
+}
+
+/**
  * Canonical sortable table header (`<th>`) matching table alignment invariants.
  */
 export function SortHeader({
@@ -40,15 +52,7 @@ export function SortHeader({
         className={`inline-flex w-full items-center gap-1 hover:text-slate-800 dark:hover:text-slate-200 ${alignClass}`}
       >
         <span>{label}</span>
-        {isActive ? (
-          direction === "asc" ? (
-            <ArrowUp className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-          ) : (
-            <ArrowDown className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-          )
-        ) : (
-          <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
-        )}
+        <SortIndicator active={isActive} direction={direction} />
       </button>
     </th>
   );

@@ -45,9 +45,9 @@ export default function QuotesPage() {
   );
 
   const columns: GenericListColumn<QuoteRow>[] = [
-    { key: "quoteNumber", header: t("tradieWeb.quoteNumberLabel"), render: (q) => <span className="font-mono text-xs font-bold text-[#2563eb]">{q.quoteNumber}</span> },
-    { key: "title", header: t("tradieWeb.quoteTitleLabel"), render: (q) => <span className="font-semibold text-[#1B2B4B]">{q.title}</span> },
-    { key: "status", header: t("tradieJobs.statusLabel"), render: (q) => <Badge variant={q.status === "ACCEPTED" ? "success" : q.status === "DECLINED" ? "danger" : "primary"}>{q.status}</Badge> },
+    { key: "quoteNumber", header: t("tradieWeb.quoteNumberLabel"), sortValue: (q) => q.quoteNumber, render: (q) => <span className="font-mono text-xs font-bold text-[#2563eb]">{q.quoteNumber}</span> },
+    { key: "title", header: t("tradieWeb.quoteTitleLabel"), sortValue: (q) => q.title, render: (q) => <span className="font-semibold text-[#1B2B4B]">{q.title}</span> },
+    { key: "status", header: t("tradieJobs.statusLabel"), sortValue: (q) => q.status, render: (q) => <Badge variant={q.status === "ACCEPTED" ? "success" : q.status === "DECLINED" ? "danger" : "primary"}>{q.status}</Badge> },
     { key: "total", header: t("tradieWeb.totalIncGstLabel"), align: "right", sortValue: (q) => Number(q.totalIncTax), render: (q) => <span className="font-mono tabular-nums">{formatCurrency(Number(q.totalIncTax), locale, currency)}</span> },
     { key: "deposit", header: t("tradieQuotes.depositRequired"), align: "right", sortValue: (q) => Number(q.depositAmountDue), render: (q) => <span className="font-mono tabular-nums text-slate-500">{Number(q.depositAmountDue) > 0 ? formatCurrency(Number(q.depositAmountDue), locale, currency) : "-"}</span> },
   ];

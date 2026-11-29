@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { PaginationBar, SkeletonTable, ResizableTh } from "@kaesava/ui/web";
+import { PaginationBar, SkeletonTable, ResizableTh, SortIndicator } from "@kaesava/ui/web";
 import { t } from "@kaesava/i18n";
 import { useLocale } from "../../../../../providers/LocaleProvider";
 import { TimelineEventItem } from "./types";
@@ -89,9 +89,7 @@ export function TimelineEventsTable({
                   className="flex items-center justify-center gap-1 hover:text-zinc-700 dark:hover:text-zinc-200 font-bold w-full"
                 >
                   <span>{t("tables.date")}</span>
-                  {sortField === "date" && (
-                    <span>{sortOrder === "asc" ? "↑" : "↓"}</span>
-                  )}
+                  <SortIndicator active={sortField === "date"} direction={sortOrder} />
                 </button>
               </ResizableTh>
 
@@ -106,9 +104,7 @@ export function TimelineEventsTable({
                   className="flex items-center gap-1 hover:text-zinc-700 dark:hover:text-zinc-200 font-bold"
                 >
                   <span>{t("common.name")}</span>
-                  {sortField === "name" && (
-                    <span>{sortOrder === "asc" ? "↑" : "↓"}</span>
-                  )}
+                  <SortIndicator active={sortField === "name"} direction={sortOrder} />
                 </button>
               </ResizableTh>
 
@@ -131,9 +127,7 @@ export function TimelineEventsTable({
                   className="flex items-center gap-1 justify-end hover:text-zinc-700 dark:hover:text-zinc-200 font-bold w-full"
                 >
                   <span>{t("common.amount")}</span>
-                  {sortField === "amount" && (
-                    <span>{sortOrder === "asc" ? "↑" : "↓"}</span>
-                  )}
+                  <SortIndicator active={sortField === "amount"} direction={sortOrder} />
                 </button>
               </ResizableTh>
 
