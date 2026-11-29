@@ -1,9 +1,9 @@
 import type { AnyProcedure } from "@trpc/server";
 import { createChatRouter, type ChatProcedureBuilder } from "@kaesava/capability-chat/router";
 import { inngest } from "../inngest/client.js";
-import { tenantProcedure } from "../trpc/trpc.js";
+import { writableTenantProcedure } from "../trpc/trpc.js";
 
-const proc = tenantProcedure as unknown as ChatProcedureBuilder<AnyProcedure>;
+const proc = writableTenantProcedure as unknown as ChatProcedureBuilder<AnyProcedure>;
 
 export const chatRouter = createChatRouter<AnyProcedure>({
   tenantProcedure: proc,

@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import {
   tmBusinessProfiles,
   tmCreditNotes,
-  tmCustomers,
+  contacts,
   tmInvoicePayments,
   tmInvoiceRefunds,
   tmInvoices,
@@ -156,15 +156,15 @@ export async function issueCreditNoteCommand(
       .where(eq(tmInvoices.id, invoice.id));
   } else {
     const [customer] = await db
-      .select({ creditBalance: tmCustomers.creditBalance })
-      .from(tmCustomers)
-      .where(eq(tmCustomers.id, invoice.customerId))
+      .select({ creditBalance: contacts.creditBalance })
+      .from(contacts)
+      .where(eq(contacts.id, invoice.customerId))
       .limit(1);
     const nextCredit = round2(Number(customer?.creditBalance ?? 0) + totalIncTax);
     await db
-      .update(tmCustomers)
+      .update(contacts)
       .set({ creditBalance: nextCredit.toFixed(2), updatedAt: now, updatedBy: ctx.userId })
-      .where(eq(tmCustomers.id, invoice.customerId));
+      .where(eq(contacts.id, invoice.customerId));
   }
 
   return creditNote;
@@ -184,8 +184,8 @@ export async function applyCustomerCreditCommand(
 
   const [customer] = await db
     .select()
-    .from(tmCustomers)
-    .where(eq(tmCustomers.id, invoice.customerId))
+    .from(contacts)
+    .where(eq(contacts.id, invoice.customerId))
     .limit(1);
   const available = Number(customer?.creditBalance ?? 0);
   if (input.amount > available) {
@@ -194,9 +194,9 @@ export async function applyCustomerCreditCommand(
 
   const now = new Date();
   await db
-    .update(tmCustomers)
+    .update(contacts)
     .set({ creditBalance: round2(available - input.amount).toFixed(2), updatedAt: now, updatedBy: ctx.userId })
-    .where(eq(tmCustomers.id, invoice.customerId));
+    .where(eq(contacts.id, invoice.customerId));
 
   return recordInvoicePaymentCommand(db, ctx, {
     invoiceId: invoice.id,

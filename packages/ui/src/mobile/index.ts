@@ -23,7 +23,7 @@ export type { MobileDetailLinkRowProps } from './MobileDetailLinkRow';
 export { MobileLinkButton } from './MobileLinkButton';
 export type { MobileLinkButtonProps } from './MobileLinkButton';
 export { useKeyboardInset } from './useKeyboardInset';
-export { DESIGN_TOKENS, createDesignTokens, type DesignTokens } from '../tokens';
+export { DESIGN_TOKENS, createDesignTokens, type DesignTokens, type DesignTokenOverrides } from '../tokens';
 export * from '../hooks/AppThemeContext';
 export * from '../hooks/IconVisibilityContext';
 export * from '../hooks/DateLocaleContext';

@@ -61,7 +61,7 @@ function VisitFormModalInner({ isOpen, onClose, target }: VisitFormModalProps) {
   };
 
   const jobOpts = (jobsQuery.data ?? []).map((j) => ({ value: j.id, label: `${j.jobNumber} — ${j.title}` }));
-  const crewOpts = (crewQuery.data ?? []).map((m) => ({ value: m.userId, label: m.displayName }));
+  const crewOpts = (crewQuery.data ?? []).map((m) => ({ value: m.userId, label: m.displayName || m.email }));
 
   return (
     <ModalDialog isOpen={isOpen} onClose={onClose} isDirty={title.trim().length > 0 || isEdit} title={isEdit ? t("tradieWeb.editVisitTitle") : t("tradieJobs.scheduleVisitAction")}>

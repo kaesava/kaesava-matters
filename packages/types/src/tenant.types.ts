@@ -29,6 +29,7 @@ export const SubscriptionStatusDto = z.object({
   isGracePeriod: z.boolean().default(false),
   isSubscribed: z.boolean(),
   isPastDue: z.boolean(),
+  isPaused: z.boolean().default(false),
   isDeactivated: z.boolean(),
   daysRemainingInTrial: z.number().nullable(),
   cancelAtPeriodEnd: z.boolean().default(false),

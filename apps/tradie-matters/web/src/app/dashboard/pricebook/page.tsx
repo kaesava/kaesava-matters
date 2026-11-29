@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { PackagePlus, Plus, Star, Upload } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Badge, Button, GenericListView, GenericSelectField, type GenericListColumn } from "@kaesava/ui/web";
+import { Badge, Button, FilterTabs, GenericListView, GenericSelectField, type GenericListColumn } from "@kaesava/ui/web";
 import { useLocale } from "../../../providers/LocaleProvider";
 import { CsvImportWizardModal } from "../../../components/CsvImportWizardModal";
 import { trpc } from "../../../lib/trpc";
@@ -29,11 +29,11 @@ export default function PricebookPage() {
   });
 
   const columns: GenericListColumn<PricebookItemRecord>[] = [
-    { key: "name", header: t("common.name"), render: (i) => <span className="flex items-center gap-1.5 font-semibold text-[#1B2B4B]">{i.isFavourite && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />}{i.name}</span> },
-    { key: "sku", header: t("tradieCrm.skuLabel"), render: (i) => <span className="font-mono text-xs text-slate-500">{i.sku ?? "-"}</span> },
-    { key: "type", header: t("tradieWeb.itemTypeLabel"), align: "center", render: (i) => <Badge variant="primary">{i.itemType}</Badge> },
-    { key: "cost", header: t("tradieCrm.unitCostLabel"), align: "right", render: (i) => <span className="font-mono tabular-nums">{fmt(Number(i.unitCostExTax))}</span> },
-    { key: "sell", header: t("tradieCrm.sellPriceLabel"), align: "right", render: (i) => <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{fmt(Number(i.sellPriceExTax))}</span> },
+    { key: "name", header: t("common.name"), sortValue: (i) => i.name, render: (i) => <span className="flex items-center gap-1.5 font-semibold text-[#1B2B4B]">{i.isFavourite && <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />}{i.name}</span> },
+    { key: "sku", header: t("tradieCrm.skuLabel"), sortValue: (i) => i.sku ?? "", render: (i) => <span className="font-mono text-xs text-slate-500">{i.sku ?? "-"}</span> },
+    { key: "type", header: t("tradieWeb.itemTypeLabel"), align: "center", sortValue: (i) => i.itemType, render: (i) => <Badge variant="primary">{i.itemType}</Badge> },
+    { key: "cost", header: t("tradieCrm.unitCostLabel"), align: "right", sortValue: (i) => Number(i.unitCostExTax), render: (i) => <span className="font-mono tabular-nums">{fmt(Number(i.unitCostExTax))}</span> },
+    { key: "sell", header: t("tradieCrm.sellPriceLabel"), align: "right", sortValue: (i) => Number(i.sellPriceExTax), render: (i) => <span className="font-mono tabular-nums font-bold text-slate-900 dark:text-slate-100">{fmt(Number(i.sellPriceExTax))}</span> },
   ];
 
   const toolbarActions = (
@@ -41,7 +41,14 @@ export default function PricebookPage() {
       <div className="w-40">
         <GenericSelectField value={itemType} onChange={(v) => setItemType(v as ItemTypeFilter)} options={[{ value: "ALL", label: t("tradieWeb.allTypesFilter") }, { value: "MATERIAL", label: t("tradieWeb.itemTypeMaterial") }, { value: "LABOUR", label: t("tradieWeb.itemTypeLabour") }, { value: "EQUIPMENT", label: t("tradieWeb.itemTypeEquipment") }, { value: "SUBCONTRACT", label: t("tradieWeb.itemTypeSubcontract") }]} />
       </div>
-      <Button type="button" variant={favouritesOnly ? "primary" : "secondary"} size="sm" onClick={() => setFavouritesOnly((v) => !v)}>{t("tradieWeb.favouritesOnlyFilter")}</Button>
+      <FilterTabs
+        value={favouritesOnly ? "FAVOURITES" : "ALL"}
+        onChange={(v) => setFavouritesOnly(v === "FAVOURITES")}
+        options={[
+          { value: "ALL", label: t("tradieWeb.allItemsFilter") },
+          { value: "FAVOURITES", label: t("tradieWeb.favouritesTabLabel") },
+        ]}
+      />
     </div>
   );
 

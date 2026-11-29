@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { type DbOrTx, tenants } from "@kaesava/db/rings/capabilities";
 import { eq } from "drizzle-orm";
+import { deriveStripeSubscriptionState, resolvePlanKeyFromStripe } from "../../plan-resolver.js";
 import { resolveTenantId } from "./resolve-tenant.js";
 
 export async function handleSubscriptionUpdated(
@@ -12,46 +13,28 @@ export async function handleSubscriptionUpdated(
 
   if (!tenantId) return;
 
-  const cancelAtPeriodEnd = Boolean(sub.cancel_at_period_end);
-  const subscriptionEndsAt = sub.current_period_end ? new Date(sub.current_period_end * 1000) : undefined;
-  const nextBillingAt = cancelAtPeriodEnd ? null : subscriptionEndsAt;
+  const now = new Date();
+  const state = deriveStripeSubscriptionState(sub, now);
   const itemPrice = sub.items.data[0]?.price;
-  const interval = itemPrice?.recurring?.interval;
-  let planType: "monthly" | "annual" | "founding" = "annual";
-  if (sub.metadata?.planType === "founding") {
-    planType = "founding";
-  } else if (interval === "month") {
-    planType = "monthly";
-  } else {
-    planType = "annual";
-  }
-
-  let subscriptionStatus: "SUBSCRIBED" | "PAST_DUE" | "TRIAL_EXPIRED" = "SUBSCRIBED";
-  let premiumEnabled = true;
-
-  if (sub.status === "past_due" || sub.status === "unpaid") {
-    subscriptionStatus = "PAST_DUE";
-    premiumEnabled = false;
-  } else if (sub.status === "canceled") {
-    subscriptionStatus = "TRIAL_EXPIRED";
-    premiumEnabled = false;
-  } else if (cancelAtPeriodEnd && subscriptionEndsAt && new Date() > subscriptionEndsAt) {
-    subscriptionStatus = "TRIAL_EXPIRED";
-    premiumEnabled = false;
-  }
+  const planType = resolvePlanKeyFromStripe({
+    appId: sub.metadata?.appId,
+    priceId: itemPrice?.id,
+    metadataPlanType: sub.metadata?.planType,
+    interval: itemPrice?.recurring?.interval,
+  });
 
   await db
     .update(tenants)
     .set({
-      subscriptionStatus,
-      premiumEnabled,
-      cancelAtPeriodEnd,
-      subscriptionEndsAt,
-      nextBillingAt,
+      subscriptionStatus: state.subscriptionStatus,
+      premiumEnabled: state.premiumEnabled,
+      cancelAtPeriodEnd: state.cancelAtPeriodEnd,
+      subscriptionEndsAt: state.subscriptionEndsAt ?? undefined,
+      nextBillingAt: state.nextBillingAt,
       stripeSubscriptionId: sub.id,
       ...(itemPrice?.id ? { stripePriceId: itemPrice.id } : {}),
       planType,
-      updatedAt: new Date(),
+      updatedAt: now,
     })
     .where(eq(tenants.id, tenantId));
 }

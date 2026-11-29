@@ -504,6 +504,8 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
       listArchivedItems: QueryProc<undefined, ArchivedItemsProps["items"]>;
       restoreArchivedItem: MutationProc<{ itemType: string; id: string }, { success: boolean }>;
       getSubscriptionStatus: QueryProc<undefined, SubscriptionStatusDto>;
+      createCustomerPortalSession: MutationProc<{ returnUrl: string }, { url: string }>;
+      syncSubscription: MutationProc<undefined, SubscriptionStatusDto>;
       getBusinessProfile: QueryProc<undefined, BusinessProfileDto | null>;
       updateBusinessProfile: MutationProc<UpdateBusinessProfileInputType, { success: boolean }>;
       completeBusinessSetup: MutationProc<CompleteBusinessSetupInputType, { success: boolean }>;

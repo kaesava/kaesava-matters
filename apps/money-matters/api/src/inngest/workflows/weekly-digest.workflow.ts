@@ -29,7 +29,7 @@ export function createWeeklyDigestWorkflow(inngest: Inngest) {
           .from(tenants)
           .innerJoin(tenantUsers, and(eq(tenantUsers.tenantId, tenants.id), sql`"tenant_users"."archived_at" IS NULL`))
           .innerJoin(users, eq(tenantUsers.userId, users.id))
-          .leftJoin(userPreferences, eq(userPreferences.userId, users.id))
+          .leftJoin(userPreferences, and(eq(userPreferences.userId, users.id), eq(userPreferences.appId, tenants.appId)))
           .leftJoin(
             tenantUserPreferences,
             and(

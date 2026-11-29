@@ -8,7 +8,7 @@ import { authClient } from '../lib/auth';
 import { IconVisibilityProvider, MobileToastProvider, MobileToastContainer, MobileConfirmContainer, DateLocaleProvider, CurrencyLocaleProvider, AppThemeProvider, createDesignTokens } from "@kaesava/ui/mobile";
 import { NotificationServiceProvider } from "@kaesava/capability-notifications/mobile";
 
-const moneyMattersMobileTheme = createDesignTokens();
+const moneyMattersMobileTheme = createDesignTokens({ brand: { spinnerSymbol: "$" } });
 import { setLanguage, SupportedLanguage } from '@kaesava/i18n';
 import { setMobileLocaleConfig } from '../lib/format';
 import { posthog } from '../config/posthog';

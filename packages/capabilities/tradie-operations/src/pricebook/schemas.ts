@@ -8,6 +8,7 @@ export const TradePackKeyEnum = z.enum([
   "HVAC",
   "CARPENTRY",
   "PAINTING",
+  "LANDSCAPING",
   "GENERAL",
 ]);
 export const PricebookCsvSourceEnum = z.enum(["XERO", "TRADIFY", "SERVICEM8", "FERGUS"]);

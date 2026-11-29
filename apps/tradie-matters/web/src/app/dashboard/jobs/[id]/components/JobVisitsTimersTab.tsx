@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { Play, Plus, Square } from "lucide-react";
+import { Clock, Play, Plus, Square } from "lucide-react";
 import { t } from "@kaesava/i18n";
 import { Badge, Button, fmtDateMedium, useDateLocale, useToast } from "@kaesava/ui/web";
 import { trpc } from "../../../../../lib/trpc";
 import { VisitFormModal } from "../../../schedule/components/VisitFormModal";
+import { TimeEntryFormModal } from "./TimeEntryFormModal";
 
 export interface JobVisitItem {
   id: string;
@@ -20,6 +21,7 @@ export interface JobTimeEntryItem {
   startedAt: Date | string;
   endedAt: Date | string | null;
   durationMinutes: number | null;
+  breakMinutes?: number | null;
   isBillable: boolean;
   notes: string | null;
 }
@@ -36,6 +38,7 @@ export function JobVisitsTimersTab({ jobId, jobTitle, visits, timeEntries }: Job
   const { locale, timeZone } = useDateLocale();
   const utils = trpc.useUtils();
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [timeModal, setTimeModal] = useState<{ open: boolean; item: JobTimeEntryItem | null }>({ open: false, item: null });
 
   const checkInMut = trpc.field.checkInVisit.useMutation({ onSuccess: () => utils.jobs.getDetail.invalidate({ id: jobId }) });
   const checkOutMut = trpc.field.checkOutVisit.useMutation({ onSuccess: () => utils.jobs.getDetail.invalidate({ id: jobId }) });
@@ -89,17 +92,29 @@ export function JobVisitsTimersTab({ jobId, jobTitle, visits, timeEntries }: Job
       )}
 
       <div className="space-y-2">
-        <h3 className="text-xs font-bold uppercase text-slate-500">{t("tradieJobs.timeEntriesTitle")}</h3>
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-bold uppercase text-slate-500">{t("tradieJobs.timeEntriesTitle")}</h3>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setTimeModal({ open: true, item: null })}>
+            <Clock className="w-3.5 h-3.5" />
+            <span>{t("tradieWeb.logTimeAction")}</span>
+          </Button>
+        </div>
         {timeEntries.length === 0 ? (
           <p className="text-xs text-slate-500">{t("tradieWeb.noTimeEntriesEmpty")}</p>
         ) : (
           <div className="space-y-2">
             {timeEntries.map((te) => (
               <div key={te.id} className="rounded-lg border border-slate-200 bg-white px-4 py-3 flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-900 dark:text-slate-100">{fmtDateMedium(te.startedAt, timeZone, locale)}</span>
+                <div>
+                  <span className="font-medium text-slate-900 dark:text-slate-100">{fmtDateMedium(te.startedAt, timeZone, locale)}</span>
+                  {te.notes && <p className="text-slate-500 mt-0.5">{te.notes}</p>}
+                </div>
                 <div className="flex items-center gap-2">
                   <Badge variant={te.isBillable ? "success" : "warning"}>{te.isBillable ? t("tradieWeb.billableBadge") : t("tradieWeb.nonBillableBadge")}</Badge>
                   <span className="font-mono font-bold text-[#1B2B4B]">{t("tradieWeb.durationMinutes", { minutes: String(te.durationMinutes ?? 0) })}</span>
+                  <Button type="button" size="sm" variant="ghost" onClick={() => setTimeModal({ open: true, item: te })}>
+                    {t("common.edit")}
+                  </Button>
                 </div>
               </div>
             ))}
@@ -108,6 +123,7 @@ export function JobVisitsTimersTab({ jobId, jobTitle, visits, timeEntries }: Job
       </div>
 
       <VisitFormModal isOpen={scheduleOpen} onClose={() => { setScheduleOpen(false); void utils.jobs.getDetail.invalidate({ id: jobId }); }} target={{ jobId, title: jobTitle }} />
+      <TimeEntryFormModal isOpen={timeModal.open} onClose={() => setTimeModal({ open: false, item: null })} jobId={jobId} initial={timeModal.item} />
     </div>
   );
 }

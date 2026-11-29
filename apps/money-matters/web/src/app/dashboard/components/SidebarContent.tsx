@@ -6,7 +6,8 @@ import Image from "next/image";
 import { User } from "lucide-react";
 import { t } from "@kaesava/i18n";
 import { Logo, DESIGN_TOKENS } from "@kaesava/ui/web";
-import { SidebarTrialNavItem } from "../../../components/TrialStatusBadge";
+import { SidebarTrialNavItem } from "@kaesava/capability-billing/web";
+import { useSubscriptionStatus } from "../../../hooks/useSubscriptionStatus";
 import { HouseholdSwitcher } from "../../../components/HouseholdSwitcher";
 import { useProductTour, TOUR_STEPS } from "../../../providers/ProductTourContext";
 
@@ -47,6 +48,7 @@ export function SidebarContent({
   hasAiAssistant = true,
 }: SidebarContentProps) {
   const effectiveAvatar = avatarUrl || sessionUser?.image || null;
+  const { status: subStatus, isLoading: isSubLoading } = useSubscriptionStatus();
   const tour = useProductTour();
   const currentTourStep =
     tour.isTourActive && tour.currentStep >= 1 && tour.currentStep <= TOUR_STEPS.length
@@ -154,7 +156,19 @@ export function SidebarContent({
 
         {/* Free trial / Upgrade item */}
         <div className="pt-4 border-t border-white/10 mt-auto flex flex-col gap-2">
-          <SidebarTrialNavItem collapsed={sidebarCollapsed} onNavigate={() => setMobileMenuOpen(false)} />
+          <SidebarTrialNavItem
+            status={subStatus ? {
+              ...subStatus,
+              trialEndsAt: subStatus.trialEndsAt ? new Date(subStatus.trialEndsAt) : null,
+              subscriptionEndsAt: subStatus.subscriptionEndsAt ? new Date(subStatus.subscriptionEndsAt) : null,
+              nextBillingAt: subStatus.nextBillingAt ? new Date(subStatus.nextBillingAt) : null,
+              gracePeriodEndsAt: subStatus.gracePeriodEndsAt ? new Date(subStatus.gracePeriodEndsAt) : null,
+            } : undefined}
+            isLoading={isSubLoading}
+            collapsed={sidebarCollapsed}
+            surface="dark"
+            onNavigate={() => setMobileMenuOpen(false)}
+          />
         </div>
       </nav>
 

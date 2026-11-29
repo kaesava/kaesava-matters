@@ -323,9 +323,9 @@ async function resolveClaimsWithFallbacks(
 
 /** Creates an app-scoped edge context factory with correlation tracing, DB pooling, and session fallbacks. */
 export function createAppEdgeContextFactory(options: CreateAppEdgeContextOptions): AppEdgeContextFactory {
-  function resolveRequestAppId(req: Request, env?: EdgeContextEnv): string {
-    const headerAppId = req.headers.get("x-app-id")?.trim();
-    if (headerAppId && resolveAppConfig(headerAppId)) return headerAppId;
+  function resolveRequestAppId(_req: Request, env?: EdgeContextEnv): string {
+    // Pin each app worker strictly to its own configured appId so a client-supplied
+    // x-app-id header can never cross-pollinate tenants from another app in the registry.
     return options.resolveEnvAppId?.(env) || env?.DEFAULT_APP_ID || options.defaultAppId;
   }
 

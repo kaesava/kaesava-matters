@@ -5,7 +5,5 @@ export const chat = {
     messagePlaceholder: "Write a message or @mention a teammate...",
     sendCta: "Send",
     markReadCta: "Mark as read",
-    closeCta: "Close",
-    replyPrefix: "Reply",
   },
 } as const;

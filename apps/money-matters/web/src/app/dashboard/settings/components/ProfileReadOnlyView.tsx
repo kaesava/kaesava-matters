@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { User } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Button, InfoTooltip } from "@kaesava/ui/web";
+import { Button, EmailActionLink, InfoTooltip, PhoneActionLink, useToast } from "@kaesava/ui/web";
 
 interface ProfileReadOnlyViewProps {
   displayName: string;
@@ -32,6 +32,7 @@ export function ProfileReadOnlyView({
   initials: _initials,
   onEdit,
 }: ProfileReadOnlyViewProps) {
+  const { info } = useToast();
 
   return (
     <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-xs space-y-6">
@@ -84,27 +85,33 @@ export function ProfileReadOnlyView({
           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
             {t("settings.loginEmailLabel")}
           </span>
-          <span className="text-xs font-semibold text-[#1B2B4B]">
-            {loginEmail || "—"}
-          </span>
+          {loginEmail ? (
+            <EmailActionLink email={loginEmail} onCopied={info} />
+          ) : (
+            <span className="text-xs font-semibold text-[#1B2B4B]">—</span>
+          )}
         </div>
 
         <div className="p-3.5 bg-slate-50/70 border border-slate-200/80 rounded-xl flex flex-col gap-1">
           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
             {t("settings.notificationEmailLabel")}
           </span>
-          <span className="text-xs font-semibold text-[#1B2B4B]">
-            {notificationEmail || "—"}
-          </span>
+          {notificationEmail ? (
+            <EmailActionLink email={notificationEmail} onCopied={info} />
+          ) : (
+            <span className="text-xs font-semibold text-[#1B2B4B]">—</span>
+          )}
         </div>
 
         <div className="p-3.5 bg-slate-50/70 border border-slate-200/80 rounded-xl flex flex-col gap-1">
           <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
             {t("settings.phoneNumberLabel")}
           </span>
-          <span className="text-xs font-semibold text-[#1B2B4B]">
-            {phoneNumber ? `${phoneCountryCode} ${phoneNumber}` : "—"}
-          </span>
+          {phoneNumber ? (
+            <PhoneActionLink phone={`${phoneCountryCode} ${phoneNumber}`} onCopied={info} />
+          ) : (
+            <span className="text-xs font-semibold text-[#1B2B4B]">—</span>
+          )}
         </div>
 
         <div className="p-3.5 bg-slate-50/70 border border-slate-200/80 rounded-xl flex flex-col gap-1">

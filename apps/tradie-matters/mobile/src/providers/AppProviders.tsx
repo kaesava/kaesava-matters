@@ -20,7 +20,7 @@ import { logger } from "../lib/logger";
 import { buildTrpcClient, trpc } from "../lib/trpc";
 import { OutboxSyncWrapper } from "./OutboxSyncWrapper";
 
-const tradieTheme = createDesignTokens();
+const tradieTheme = createDesignTokens({ brand: { spinnerSymbol: "T" } });
 
 function createQueryClient(): QueryClient {
   return new QueryClient({

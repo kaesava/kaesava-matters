@@ -3,7 +3,7 @@ import { z } from "zod";
 import {
   fileNotes,
   tmCommLogs,
-  tmCustomers,
+  contacts,
   tmJobAttachments,
   tmJobs,
   tmPhoneNumbers,
@@ -166,13 +166,13 @@ export async function handleInboundTwilioSms(
     const normalizedPhone = normalizeAuPhone(input.fromNumber);
     const [existingCustomer] = await db
       .select()
-      .from(tmCustomers)
+      .from(contacts)
       .where(
         and(
-          eq(tmCustomers.tenantId, ctx.tenantId),
-          eq(tmCustomers.appId, ctx.appId),
-          or(eq(tmCustomers.phone, normalizedPhone), eq(tmCustomers.phone, input.fromNumber)),
-          isNull(tmCustomers.archivedAt)
+          eq(contacts.tenantId, ctx.tenantId),
+          eq(contacts.appId, ctx.appId),
+          or(eq(contacts.phone, normalizedPhone), eq(contacts.phone, input.fromNumber)),
+          isNull(contacts.archivedAt)
         )
       )
       .limit(1);
@@ -180,7 +180,7 @@ export async function handleInboundTwilioSms(
     let customerId = existingCustomer?.id;
     if (!customerId) {
       customerId = crypto.randomUUID();
-      await db.insert(tmCustomers).values({
+      await db.insert(contacts).values({
         id: customerId,
         name: `Lead ${normalizedPhone}`,
         phone: normalizedPhone,

@@ -1,4 +1,7 @@
-import { router } from "../trpc/trpc.js";
+import { type AnyProcedure } from "@trpc/server";
+import { createAuthProcedures, type AuthRouterProcedureBuilder } from "@kaesava/capability-auth/router";
+import { hashPassword } from "better-auth/crypto";
+import { authenticatedProcedure, publicProcedure, router } from "../trpc/trpc.js";
 import { tenantRouter } from "./tenant.js";
 import { billingRouter } from "./billing.js";
 import { notificationsRouter } from "./notifications.js";
@@ -23,7 +26,14 @@ import {
   timesheetsRouter,
 } from "./operations.js";
 
+const authRouter = createAuthProcedures<AnyProcedure>({
+  publicProcedure: publicProcedure as unknown as AuthRouterProcedureBuilder<AnyProcedure>,
+  protectedProcedure: authenticatedProcedure as unknown as AuthRouterProcedureBuilder<AnyProcedure>,
+  hashPassword,
+});
+
 export const appRouter = router({
+  ...authRouter,
   ...tenantRouter,
   ...billingRouter,
   ...notificationsRouter,

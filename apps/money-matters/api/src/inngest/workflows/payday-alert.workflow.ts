@@ -37,7 +37,7 @@ export function createPaydayAlertWorkflow(inngest: Inngest) {
           .innerJoin(users, eq(tenantUsers.userId, users.id))
           .leftJoin(incomeSources, eq(incomeEvents.incomeSourceId, incomeSources.id))
           .leftJoin(bankAccounts, eq(incomeSources.receivingAccountId, bankAccounts.id))
-          .leftJoin(userPreferences, eq(userPreferences.userId, users.id))
+          .leftJoin(userPreferences, and(eq(userPreferences.userId, users.id), eq(userPreferences.appId, tenants.appId)))
           .leftJoin(
             tenantUserPreferences,
             and(

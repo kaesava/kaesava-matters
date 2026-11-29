@@ -1,14 +1,14 @@
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import {
   tmCreditNotes,
-  tmCustomers,
+  contacts,
   tmInvoicePayments,
   tmInvoiceRefunds,
   tmInvoices,
   tmJobs,
   tmPricebookItems,
   tmQuotes,
-  tmSites,
+  sites,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import type { ArchivedRecordItem } from "@kaesava/types";
@@ -19,15 +19,15 @@ export async function listTradieArchivedItems(
   tenantId: string,
   appId: string
 ): Promise<ArchivedRecordItem[]> {
-  const [customers, sites, pricebook, jobs, quotes] = await Promise.all([
+  const [customers, archivedSites, pricebook, jobs, quotes] = await Promise.all([
     db
-      .select({ id: tmCustomers.id, name: tmCustomers.name, subtitle: tmCustomers.companyName, archivedAt: tmCustomers.archivedAt })
-      .from(tmCustomers)
-      .where(and(eq(tmCustomers.tenantId, tenantId), eq(tmCustomers.appId, appId), isNotNull(tmCustomers.archivedAt))),
+      .select({ id: contacts.id, name: contacts.name, subtitle: contacts.companyName, archivedAt: contacts.archivedAt })
+      .from(contacts)
+      .where(and(eq(contacts.tenantId, tenantId), eq(contacts.appId, appId), isNotNull(contacts.archivedAt))),
     db
-      .select({ id: tmSites.id, name: tmSites.name, subtitle: tmSites.addressLine1, archivedAt: tmSites.archivedAt })
-      .from(tmSites)
-      .where(and(eq(tmSites.tenantId, tenantId), eq(tmSites.appId, appId), isNotNull(tmSites.archivedAt))),
+      .select({ id: sites.id, name: sites.name, subtitle: sites.addressLine1, archivedAt: sites.archivedAt })
+      .from(sites)
+      .where(and(eq(sites.tenantId, tenantId), eq(sites.appId, appId), isNotNull(sites.archivedAt))),
     db
       .select({ id: tmPricebookItems.id, name: tmPricebookItems.name, subtitle: tmPricebookItems.sku, archivedAt: tmPricebookItems.archivedAt })
       .from(tmPricebookItems)
@@ -44,7 +44,7 @@ export async function listTradieArchivedItems(
 
   return [
     ...customers.map((c) => ({ ...c, itemType: "CUSTOMER" })),
-    ...sites.map((s) => ({ ...s, itemType: "SITE" })),
+    ...archivedSites.map((s) => ({ ...s, itemType: "SITE" })),
     ...pricebook.map((p) => ({ ...p, itemType: "PRICEBOOK_ITEM" })),
     ...jobs.map((j) => ({ ...j, itemType: "JOB" })),
     ...quotes.map((q) => ({ ...q, itemType: "QUOTE" })),
@@ -62,8 +62,8 @@ export async function restoreTradieArchivedItem(
   const now = new Date();
   const patch = { archivedAt: null, archivedBy: null, updatedAt: now, updatedBy: userId };
   const tables = [
-    { key: "CUSTOMER", table: tmCustomers },
-    { key: "SITE", table: tmSites },
+    { key: "CUSTOMER", table: contacts },
+    { key: "SITE", table: sites },
     { key: "PRICEBOOK_ITEM", table: tmPricebookItems },
     { key: "JOB", table: tmJobs },
     { key: "QUOTE", table: tmQuotes },
@@ -106,10 +106,10 @@ export async function exportTradieTenantData(
   tenantId: string,
   appId: string
 ): Promise<Record<string, string>> {
-  const [customers, sites, pricebook, jobs, quotes, invoices, payments, credits, refunds, csvPack] =
+  const [customers, activeSites, pricebook, jobs, quotes, invoices, payments, credits, refunds, csvPack] =
     await Promise.all([
-      db.select().from(tmCustomers).where(and(eq(tmCustomers.tenantId, tenantId), eq(tmCustomers.appId, appId), isNull(tmCustomers.archivedAt))),
-      db.select().from(tmSites).where(and(eq(tmSites.tenantId, tenantId), eq(tmSites.appId, appId), isNull(tmSites.archivedAt))),
+      db.select().from(contacts).where(and(eq(contacts.tenantId, tenantId), eq(contacts.appId, appId), isNull(contacts.archivedAt))),
+      db.select().from(sites).where(and(eq(sites.tenantId, tenantId), eq(sites.appId, appId), isNull(sites.archivedAt))),
       db.select().from(tmPricebookItems).where(and(eq(tmPricebookItems.tenantId, tenantId), eq(tmPricebookItems.appId, appId), isNull(tmPricebookItems.archivedAt))),
       db.select().from(tmJobs).where(and(eq(tmJobs.tenantId, tenantId), eq(tmJobs.appId, appId), isNull(tmJobs.archivedAt))),
       db.select().from(tmQuotes).where(and(eq(tmQuotes.tenantId, tenantId), eq(tmQuotes.appId, appId), isNull(tmQuotes.archivedAt))),
@@ -122,7 +122,7 @@ export async function exportTradieTenantData(
 
   return {
     "tradie_customers.json": JSON.stringify(customers, null, 2),
-    "tradie_sites.json": JSON.stringify(sites, null, 2),
+    "tradie_sites.json": JSON.stringify(activeSites, null, 2),
     "tradie_pricebook.json": JSON.stringify(pricebook, null, 2),
     "tradie_jobs.json": JSON.stringify(jobs, null, 2),
     "tradie_quotes.json": JSON.stringify(quotes, null, 2),

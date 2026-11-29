@@ -1,6 +1,8 @@
 export const feedback = {
   "feedback": {
     "title": "Provide Feedback",
+    "reportIssue": "Report Issue",
+    "submitted": "Thanks! Your feedback has been submitted.",
     "subtitle": "Help shape Money Matters for web and mobile",
     "summaryLabel": "Feedback Summary",
     "summaryPlaceholder": "Brief summary of your feedback or issue...",

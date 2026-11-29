@@ -5,18 +5,24 @@ import { t, setLanguage } from "@kaesava/i18n";
 import { authClient } from "../../lib/auth";
 import posthog from "../../lib/posthog-client";
 
-import { TrialBanner } from "../../components/TrialBanner";
+import { SidebarTrialNavItem, TrialBanner } from "@kaesava/capability-billing/web";
 import { useSubscriptionStatus } from "../../hooks/useSubscriptionStatus";
 import { useAppFeatures } from "../../hooks/useAppFeatures";
-import { Spinner } from "@kaesava/ui/web";
+import Link from "next/link";
+import {
+  Button,
+  Logo,
+  Spinner,
+  WorkspaceDesktopSidebar,
+  WorkspaceMobileDrawer,
+  WorkspaceMobileHeader,
+  type WorkspaceNavItem,
+} from "@kaesava/ui/web";
+import { HouseholdSwitcher } from "../../components/HouseholdSwitcher";
 import { useNetworkStatus } from "../../providers/AppProviders";
 import type { QuickActionInitialData } from "@kaesava/types";
 import { trpc } from "../../lib/trpc";
-import { SidebarContent } from "./components/SidebarContent";
-import { DashboardDesktopSidebar } from "./components/DashboardDesktopSidebar";
-import { DashboardMobileDrawer } from "./components/DashboardMobileDrawer";
 import { DashboardMobileFab } from "./components/DashboardMobileFab";
-import { DashboardMobileHeader } from "./components/DashboardMobileHeader";
 import { DashboardQueryErrorFallback } from "./components/DashboardQueryErrorFallback";
 import { DashboardFooter } from "./components/DashboardFooter";
 import { DashboardLayoutModals } from "./components/DashboardLayoutModals";
@@ -62,6 +68,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       !subStatus.isTrialExpired &&
       !subStatus.isGracePeriod &&
       !subStatus.isPastDue &&
+      !subStatus.isPaused &&
       !subStatus.isDeactivated;
     if (
       session?.user &&
@@ -247,6 +254,24 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     [hasReports]
   );
 
+  const workspaceNavItems: WorkspaceNavItem[] = React.useMemo(
+    () =>
+      navItems.map((item) => {
+        const isActive =
+          item.href === "/dashboard"
+            ? pathname === "/dashboard"
+            : pathname.startsWith(item.href);
+        return {
+          id: item.key,
+          href: item.href,
+          label: item.label(),
+          icon: item.icon(isActive),
+          active: isActive,
+        };
+      }),
+    [navItems, pathname]
+  );
+
   if (!mounted || isPending || isAuthenticating || isExchanging) {
     return (
       <div
@@ -272,62 +297,83 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       : pathname.startsWith(item.href)
   );
 
-  const avatarUrl = userProfileQuery.data?.avatarUrl || session?.user?.image || null;
+  const brand = (
+    <Link href="/dashboard" className="flex items-center gap-2.5">
+      <Logo size="sm" />
+      <span className="font-extrabold text-base text-slate-900 dark:text-slate-100">{t("app.title")}</span>
+    </Link>
+  );
 
-  const renderSidebar = () => (
-    <SidebarContent
-      sidebarCollapsed={sidebarCollapsed}
-      hasMultipleTenants={hasMultipleTenants}
-      navItems={navItems}
-      pathname={pathname}
-      setMobileMenuOpen={setMobileMenuOpen}
-      sessionUser={session?.user}
-      avatarUrl={avatarUrl}
-      initials={initials}
-      onNavigateToSettings={() => router.push("/dashboard/settings")}
-      onSignOut={handleSignOut}
-      onOpenAsk={() => setAskPennyOpen(true)}
-      hasAiAssistant={hasAiAssistant}
-    />
+  const switcher = hasMultipleTenants ? <HouseholdSwitcher /> : undefined;
+
+  const renderLink = (item: WorkspaceNavItem, cls: string, content: React.ReactNode) => (
+    <Link key={item.id} href={item.href ?? "/dashboard"} prefetch={false} onClick={() => setMobileMenuOpen(false)} className={cls}>
+      {content}
+    </Link>
+  );
+
+  const normalizedSubStatus = subStatus
+    ? {
+        ...subStatus,
+        trialEndsAt: subStatus.trialEndsAt ? new Date(subStatus.trialEndsAt) : null,
+        subscriptionEndsAt: subStatus.subscriptionEndsAt ? new Date(subStatus.subscriptionEndsAt) : null,
+        nextBillingAt: subStatus.nextBillingAt ? new Date(subStatus.nextBillingAt) : null,
+        gracePeriodEndsAt: subStatus.gracePeriodEndsAt ? new Date(subStatus.gracePeriodEndsAt) : null,
+      }
+    : undefined;
+
+  const footerSlot = (
+    <div className="space-y-2">
+      <SidebarTrialNavItem
+        status={normalizedSubStatus}
+        isLoading={isSubLoading}
+        onNavigate={() => setMobileMenuOpen(false)}
+      />
+      {hasAiAssistant && (
+        <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => setAskPennyOpen(true)}>
+          {t("penny.title")}
+        </Button>
+      )}
+      <Button type="button" variant="secondary" size="sm" className="w-full" onClick={handleSignOut}>
+        {t("settings.signOut")}
+      </Button>
+    </div>
   );
 
   return (
     <ProductTourProvider>
-      <div className="flex min-h-dvh" style={{ backgroundColor: "var(--dash-bg)" }}>
-        {/* ── Desktop Sidebar ── */}
-        <DashboardDesktopSidebar
-          sidebarCollapsed={sidebarCollapsed}
-          onToggleCollapse={() => setSidebarCollapsed((c) => {
-            const next = !c;
-            localStorage.setItem("sidebar_collapsed", String(next));
-            return next;
-          })}
-        >
-          {renderSidebar()}
-        </DashboardDesktopSidebar>
-
-        {/* ── Mobile Navigation Drawer ── */}
-        <DashboardMobileDrawer
-          isOpen={mobileMenuOpen}
-          onClose={() => setMobileMenuOpen(false)}
-        >
-          {renderSidebar()}
-        </DashboardMobileDrawer>
+      <div className="min-h-dvh bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col md:flex-row">
+        <WorkspaceDesktopSidebar
+          brand={brand}
+          headerSlot={switcher}
+          navItems={workspaceNavItems}
+          renderLink={renderLink}
+          footerSlot={footerSlot}
+        />
 
         {/* ── Main Layout Wrapper ── */}
         <div className="flex-1 flex flex-col min-w-0">
-          <TrialBanner />
+          <TrialBanner
+            status={normalizedSubStatus}
+            isLoading={isSubLoading}
+            onUpgrade={() => router.push("/subscription/upgrade")}
+            onResume={() => router.push("/dashboard/settings?tab=account-data")}
+          />
 
-          {/* Sticky top headers - Mobile only */}
-          <DashboardMobileHeader
-            onOpenMobileMenu={() => setMobileMenuOpen(true)}
-            title={activeItem ? activeItem.label() : t("app.title")}
-            onOpenAskPenny={() => setAskPennyOpen(true)}
-            hasAiAssistant={hasAiAssistant}
-            onNavigateToSettings={() => router.push("/dashboard/settings")}
-            avatarUrl={avatarUrl}
-            userName={session?.user?.name}
-            initials={initials}
+          <WorkspaceMobileHeader
+            brand={brand}
+            onOpenMenu={() => setMobileMenuOpen(true)}
+            menuAriaLabel={activeItem ? activeItem.label() : t("app.title")}
+          />
+
+          <WorkspaceMobileDrawer
+            open={mobileMenuOpen}
+            onClose={() => setMobileMenuOpen(false)}
+            brand={brand}
+            headerSlot={switcher}
+            navItems={workspaceNavItems}
+            renderLink={renderLink}
+            footerSlot={footerSlot}
           />
 
           {/* Global Toolbar and Main Worksheets Viewport */}

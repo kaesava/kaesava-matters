@@ -44,6 +44,7 @@ export interface AppRoleOption {
 export interface AppBillingConfig {
   foundingCapLimit?: number;
   tiers?: Record<string, { maxActiveSeats: number; freeViewerSeats: number }>;
+  planLabels?: Record<string, string>;
   displayPrices?: {
     monthly?: string;
     annual?: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { t } from "@kaesava/i18n";
 import { PlatformSettingsShell, Spinner, useToast } from "@kaesava/ui/web";
 import { NotificationPreferencesView } from "@kaesava/capability-notifications/web";
@@ -16,7 +16,7 @@ import { BillingSettingsTab } from "./components/BillingSettingsTab";
 import { PrivacySettingsTab } from "./components/PrivacySettingsTab";
 import "../../../i18n";
 
-type TabKey = "business" | "profile" | "members" | "billing" | "privacy";
+type TabKey = "business" | "profile" | "billing" | "account-data";
 
 const TRADIE_ROLE_OPTIONS = [
   { key: "ADMIN", label: "Admin", baseRole: "MEMBER" as const },
@@ -29,10 +29,18 @@ export default function SettingsPage() {
   const utils = trpc.useUtils();
   const [tab, setTab] = useState<TabKey>("business");
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "business" || requested === "profile" || requested === "billing" || requested === "account-data") {
+      setTab(requested);
+    }
+  }, []);
+
   const profileQuery = trpc.getUserProfile.useQuery();
   const prefQuery = trpc.getUserPreferences.useQuery();
-  const tenantQuery = trpc.getTenantDetails.useQuery();
-  const membersQuery = trpc.listTenantMembers.useQuery();
+  const tenantQuery = trpc.getTenant.useQuery();
+  const membersQuery = trpc.listTeamMembersWithRates.useQuery();
 
   const updateProfile = trpc.updateUserProfile.useMutation({
     onSuccess: () => {
@@ -41,14 +49,24 @@ export default function SettingsPage() {
       showToast({ type: "success", message: t("tradieWeb.settingsSaved") });
     },
   });
-  const updateTenant = trpc.updateTenantDetails.useMutation({
+  const updatePrefs = trpc.updateUserPreferences.useMutation({
     onSuccess: () => {
-      void utils.getTenantDetails.invalidate();
+      void utils.getUserPreferences.invalidate();
       showToast({ type: "success", message: t("tradieWeb.settingsSaved") });
     },
   });
-  const inviteMember = trpc.inviteMember.useMutation({ onSuccess: () => void utils.listTenantMembers.invalidate() });
-  const removeMember = trpc.removeMember.useMutation({ onSuccess: () => void utils.listTenantMembers.invalidate() });
+  const sendTestNotif = trpc.sendTestNotification.useMutation({
+    onSuccess: () => showToast({ type: "success", message: t("tradieWeb.settingsSaved") }),
+  });
+  const updateTenant = trpc.updateTenant.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.getBusinessProfile.invalidate();
+      showToast({ type: "success", message: t("tradieWeb.settingsSaved") });
+    },
+  });
+  const inviteMember = trpc.inviteMember.useMutation({ onSuccess: () => void utils.listTeamMembersWithRates.invalidate() });
+  const removeMember = trpc.removeMember.useMutation({ onSuccess: () => void utils.listTeamMembersWithRates.invalidate() });
 
   if (profileQuery.isLoading || tenantQuery.isLoading) {
     return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
@@ -56,85 +74,136 @@ export default function SettingsPage() {
 
   const members = membersQuery.data ?? [];
   const ownerCount = members.filter((m) => m.role === "OWNER").length;
-  const isOwner = tenantQuery.data?.currentUserRole === "OWNER";
+  const currentUserId = profileQuery.data?.id ?? "";
+  const isOwner = members.some((m) => m.userId === currentUserId && m.role === "OWNER");
 
   const shellTabs = [
-    { id: "business", label: t("tradieWeb.settingsBusinessTab"), content: <BusinessSettingsTab /> },
     {
       id: "profile",
       label: t("tradieWeb.settingsProfileTab"),
-      content: tenantQuery.data ? (
+      content: (
         <div className="space-y-6">
           <UserProfileSettingsSection
             displayName={profileQuery.data?.displayName ?? ""}
             loginEmail={profileQuery.data?.email ?? ""}
             notificationEmail={prefQuery.data?.notificationEmail || profileQuery.data?.email || ""}
+            phoneCountryCode={profileQuery.data?.phoneCountryCode ?? "+61"}
             phoneNumber={profileQuery.data?.phoneNumber ?? ""}
-            isSaving={updateProfile.isPending}
-            onSave={async (d) => { await updateProfile.mutateAsync(d); }}
+            avatarUrl={profileQuery.data?.avatarUrl ?? null}
+            timezone={prefQuery.data?.timezone || tenantQuery.data?.timezone || "UTC"}
+            language="en"
+            showIcons={prefQuery.data?.showIcons ?? true}
+            isSaving={updateProfile.isPending || updatePrefs.isPending}
+            onSave={async (d) => {
+              await updateProfile.mutateAsync({
+                displayName: d.displayName,
+                notificationEmail: d.notificationEmail,
+                phoneCountryCode: d.phoneCountryCode,
+                phoneNumber: d.phoneNumber,
+                avatarUrl: d.avatarUrl,
+              });
+              await updatePrefs.mutateAsync({
+                timezone: d.timezone,
+                language: d.language,
+                showIcons: d.showIcons,
+              });
+            }}
           />
-          <TenantDetailsSection
-            tenantName={tenantQuery.data.name}
-            country={tenantQuery.data.country}
-            currency={tenantQuery.data.currency}
-            timezone={tenantQuery.data.timezone}
-            state={tenantQuery.data.state}
-            postcode={tenantQuery.data.postcode}
-            isOwner={isOwner}
-            isSaving={updateTenant.isPending}
-            onSave={async (d) => { await updateTenant.mutateAsync(d); }}
+          <NotificationPreferencesView
+            emailAddress={prefQuery.data?.notificationEmail || profileQuery.data?.email || ""}
+            isSaving={updatePrefs.isPending}
+            isSendingTest={sendTestNotif.isPending}
+            topics={[
+              {
+                key: "quote_accepted",
+                title: t("tradieWeb.notifTopicQuoteAcceptedTitle"),
+                description: t("tradieWeb.notifTopicQuoteAcceptedDesc"),
+                emailEnabled: (prefQuery.data?.appId ? (prefQuery.data.appPreferences?.[prefQuery.data.appId]?.quote_accepted_email as boolean | undefined) : undefined) ?? true,
+              },
+              {
+                key: "invoice_paid",
+                title: t("tradieWeb.notifTopicInvoicePaidTitle"),
+                description: t("tradieWeb.notifTopicInvoicePaidDesc"),
+                emailEnabled: (prefQuery.data?.appId ? (prefQuery.data.appPreferences?.[prefQuery.data.appId]?.invoice_paid_email as boolean | undefined) : undefined) ?? true,
+              },
+              {
+                key: "overdue_digest",
+                title: t("tradieWeb.notifTopicOverdueTitle"),
+                description: t("tradieWeb.notifTopicOverdueDesc"),
+                emailEnabled: (prefQuery.data?.appId ? (prefQuery.data.appPreferences?.[prefQuery.data.appId]?.overdue_digest_email as boolean | undefined) : undefined) ?? true,
+              },
+            ]}
+            onToggleTopic={async (topicKey, channel, enabled) => {
+              const appId = prefQuery.data?.appId;
+              if (!appId) return;
+              const existing = prefQuery.data?.appPreferences?.[appId] ?? {};
+              await updatePrefs.mutateAsync({
+                appPreferences: {
+                  [appId]: { ...existing, [`${topicKey}_${channel}`]: enabled },
+                },
+              });
+            }}
+            onSendTest={() => void sendTestNotif.mutateAsync({ channel: "email" })}
           />
         </div>
-      ) : null,
+      ),
     },
     {
-      id: "members",
-      label: t("tradieWeb.settingsMembersTab"),
+      id: "business",
+      label: t("tradieWeb.settingsBusinessTab"),
       content: (
-        <TenantMembersSection
-          members={members.map((m) => ({
-            id: m.id,
-            userId: m.userId,
-            name: m.displayName || m.email,
-            email: m.email,
-            role: m.role,
-            isOwner: m.role === "OWNER",
-            isPending: false,
-          }))}
-          currentUserId={profileQuery.data?.id ?? ""}
-          isOwner={isOwner}
-          roleOptions={TRADIE_ROLE_OPTIONS}
-          isInviting={inviteMember.isPending}
-          onInvite={async (d) => { await inviteMember.mutateAsync({ email: d.email, role: d.role ?? "MEMBER", appRole: d.appRole ?? undefined }); }}
-          onRemoveMember={async (memberId) => { await removeMember.mutateAsync({ memberId }); }}
-        />
+        <div className="space-y-6">
+          <BusinessSettingsTab />
+          {tenantQuery.data && (
+            <TenantDetailsSection
+              title={t("tradieWeb.settingsBusinessTab")}
+              nameLabel={t("tradieWeb.businessLabel")}
+              saveLabel={t("common.save")}
+              tenantName={tenantQuery.data.name}
+              country={tenantQuery.data.country}
+              currency={tenantQuery.data.currency}
+              timezone={tenantQuery.data.timezone}
+              state={tenantQuery.data.state}
+              postcode={tenantQuery.data.postcode}
+              isOwner={isOwner}
+              isSaving={updateTenant.isPending}
+              onSave={async (d) => { await updateTenant.mutateAsync(d); }}
+            />
+          )}
+          <TenantMembersSection
+            title={t("tradieSetup.teamTitle")}
+            members={members.map((m) => ({
+              id: m.userId,
+              userId: m.userId,
+              name: m.displayName || m.email,
+              email: m.email,
+              role: m.role,
+              isOwner: m.role === "OWNER",
+              isPending: false,
+            }))}
+            currentUserId={profileQuery.data?.id ?? ""}
+            isOwner={isOwner}
+            roleOptions={TRADIE_ROLE_OPTIONS}
+            isInviting={inviteMember.isPending}
+            onInvite={async (d) => { await inviteMember.mutateAsync({ email: d.email, role: d.role ?? "MEMBER", appRole: d.appRole ?? undefined }); }}
+            onRemoveMember={async (memberId) => { await removeMember.mutateAsync({ memberId }); }}
+          />
+        </div>
       ),
     },
     { id: "billing", label: t("tradieWeb.settingsBillingTab"), content: <BillingSettingsTab /> },
     {
-      id: "notifications",
-      label: t("notifications.title"),
-      content: (
-        <NotificationPreferencesView
-          topics={[]}
-          onToggleTopic={async () => {}}
-        />
-      ),
-    },
-    {
-      id: "archived",
-      label: t("settings.archivedItems"),
-      content: (
-        <ArchivedItemsSection
-          items={[]}
-          onRestore={async () => {}}
-        />
-      ),
-    },
-    {
-      id: "privacy",
+      id: "account-data",
       label: t("tradieWeb.settingsPrivacyTab"),
-      content: <PrivacySettingsTab tenantName={tenantQuery.data?.name ?? ""} isOwner={isOwner} isSoleOwner={isOwner && ownerCount <= 1} />,
+      content: (
+        <div className="space-y-6">
+          <ArchivedItemsSection
+            items={[]}
+            onRestore={async () => {}}
+          />
+          <PrivacySettingsTab tenantName={tenantQuery.data?.name ?? ""} isOwner={isOwner} isSoleOwner={isOwner && ownerCount <= 1} />
+        </div>
+      ),
     },
   ];
 

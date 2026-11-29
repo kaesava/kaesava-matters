@@ -5,7 +5,7 @@ import { generatePortalToken } from "@kaesava/core";
 import {
   tmBusinessProfiles,
   tmCommLogs,
-  tmCustomers,
+  contacts,
   tmQuoteLines,
   tmQuoteOptionGroups,
   tmQuotes,
@@ -220,8 +220,8 @@ export async function sendQuoteCommand(
 
   const [customer] = await db
     .select()
-    .from(tmCustomers)
-    .where(eq(tmCustomers.id, quote.customerId))
+    .from(contacts)
+    .where(eq(contacts.id, quote.customerId))
     .limit(1);
   const [profile] = await db
     .select({ abn: tmBusinessProfiles.abn })

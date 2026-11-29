@@ -25,6 +25,7 @@
     "@kaesava/capability-bug-reports": "workspace:*",
     "@kaesava/capability-calendar": "workspace:*",
     "@kaesava/capability-chat": "workspace:*",
+    "@kaesava/capability-crm": "workspace:*",
     "@kaesava/capability-file-notes": "workspace:*",
     "@kaesava/capability-geo": "workspace:*",
     "@kaesava/capability-notifications": "workspace:*",

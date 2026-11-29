@@ -39,13 +39,13 @@ export default function SuppliersPage() {
     { key: "supplier", header: t("tradieWeb.supplierNameLabel"), render: (b) => <span className="font-semibold text-[#1B2B4B]">{b.supplierName}</span> },
     { key: "issueDate", header: t("tradieWeb.issueDateLabel"), render: (b) => <span className="text-xs text-slate-600">{b.issueDate}</span> },
     { key: "source", header: t("tradieWeb.sourceLabel"), render: (b) => <Badge variant="primary">{b.source}</Badge> },
-    { key: "total", header: t("tradieWeb.totalIncTaxLabel"), align: "right", render: (b) => <span className="font-mono tabular-nums">{formatCurrency(Number(b.totalIncTax), currency, locale)}</span> },
+    { key: "total", header: t("tradieWeb.totalIncTaxLabel"), align: "right", render: (b) => <span className="font-mono tabular-nums">{formatCurrency(Number(b.totalIncTax), locale, currency)}</span> },
   ];
   const poCols: GenericListColumn<PoRow>[] = [
-    { key: "poNumber", header: t("tradieWeb.poNumberLabel"), render: (p) => <span className="font-mono text-xs font-bold text-[#2563eb]">{p.poNumber}</span> },
-    { key: "supplier", header: t("tradieWeb.supplierNameLabel"), render: (p) => <span className="font-semibold text-[#1B2B4B]">{p.supplierName}</span> },
-    { key: "status", header: t("tradieJobs.statusLabel"), render: (p) => <Badge variant="primary">{p.status}</Badge> },
-    { key: "total", header: t("tradieWeb.subtotalExTaxLabel"), align: "right", render: (p) => <span className="font-mono tabular-nums">{formatCurrency(Number(p.totalExTax), currency, locale)}</span> },
+    { key: "poNumber", header: t("tradieWeb.poNumberLabel"), sortValue: (p) => p.poNumber, render: (p) => <span className="font-mono text-xs font-bold text-[#2563eb]">{p.poNumber}</span> },
+    { key: "supplier", header: t("tradieWeb.supplierNameLabel"), sortValue: (p) => p.supplierName, render: (p) => <span className="font-semibold text-[#1B2B4B] dark:text-slate-100">{p.supplierName}</span> },
+    { key: "status", header: t("tradieJobs.statusLabel"), sortValue: (p) => p.status, render: (p) => <Badge variant="primary">{p.status}</Badge> },
+    { key: "total", header: t("tradieWeb.subtotalExTaxLabel"), align: "right", sortValue: (p) => Number(p.totalExTax), render: (p) => <span className="font-mono tabular-nums">{formatCurrency(Number(p.totalExTax), locale, currency)}</span> },
     {
       key: "actions",
       header: "",

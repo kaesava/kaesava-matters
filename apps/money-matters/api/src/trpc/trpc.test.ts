@@ -12,10 +12,23 @@ describe('requiresWriteAccess Unit Tests', () => {
     isGracePeriod: false,
     isSubscribed: false,
     isPastDue: false,
+    isPaused: false,
     isDeactivated: false,
     daysRemainingInTrial: 30,
     cancelAtPeriodEnd: false,
   };
+
+  it('throws FORBIDDEN when subscription is paused', () => {
+    const status: SubscriptionStatusDto = {
+      ...baseStatus,
+      status: 'PAUSED',
+      isTrialActive: false,
+      isPaused: true,
+    };
+    expect(() => {
+      requiresWriteAccess({ subscriptionStatus: status });
+    }).toThrow();
+  });
 
   it('allows write access for active trial or active subscription', () => {
     expect(() => {

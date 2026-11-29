@@ -63,7 +63,7 @@ export default function JobDetailPage() {
           <h1 className="text-2xl font-extrabold text-[#1B2B4B]">{job.title}</h1>
           <p className="text-xs text-slate-500">
             {customer?.name ?? "-"}{site ? ` • ${site.name}` : ""}
-            {job.quotedAmountExTax ? ` • ${formatCurrency(Number(job.quotedAmountExTax), currency, locale)}` : ""}
+            {job.quotedAmountExTax ? ` • ${formatCurrency(Number(job.quotedAmountExTax), locale, currency)}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

@@ -114,7 +114,7 @@ async function purgePlatformTenantRecords(
     .limit(1);
 
   if (remainingMemberships.length === 0) {
-    await tx.delete(userPreferences).where(eq(userPreferences.userId, userId));
+    await tx.delete(userPreferences).where(and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)));
     await tx.delete(users).where(eq(users.id, userId));
     await purgeNeonAuthRecords(tx, userId);
   }

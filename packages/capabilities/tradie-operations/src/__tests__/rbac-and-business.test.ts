@@ -178,8 +178,10 @@ describe("tradie-operations business schemas, queries, and commands", () => {
     const profileDb = {
       select: () => ({
         from: () => ({
-          where: () => ({
-            limit: async () => [profile],
+          innerJoin: () => ({
+            where: () => ({
+              limit: async () => [profile],
+            }),
           }),
         }),
       }),
@@ -239,15 +241,19 @@ describe("tradie-operations business schemas, queries, and commands", () => {
     const insertValues = vi.fn(async () => []);
     let selectCall = 0;
 
+    const queryChain = () => ({
+      where: () => ({
+        limit: async () => {
+          selectCall += 1;
+          return selectCall === 1 ? [] : [profile];
+        },
+      }),
+    });
     const mockDb = {
       select: () => ({
         from: () => ({
-          where: () => ({
-            limit: async () => {
-              selectCall += 1;
-              return selectCall === 1 ? [] : [profile];
-            },
-          }),
+          ...queryChain(),
+          innerJoin: queryChain,
         }),
       }),
       insert: () => ({
@@ -310,12 +316,16 @@ describe("tradie-operations business schemas, queries, and commands", () => {
     );
     const profile = sampleProfile();
 
+    const fullQueryChain = () => ({
+      where: () => ({
+        limit: async () => [profile],
+      }),
+    });
     const fullDb = {
       select: () => ({
         from: () => ({
-          where: () => ({
-            limit: async () => [profile],
-          }),
+          ...fullQueryChain(),
+          innerJoin: fullQueryChain,
         }),
       }),
       insert: () => ({

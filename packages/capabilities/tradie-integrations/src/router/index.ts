@@ -46,10 +46,10 @@ import {
 
 export const TradieIntegrationsFlagsSchema = z
   .object({
-    accountingSync: z.boolean().default(false),
-    receiptOcr: z.boolean().default(false),
-    smsComms: z.boolean().default(false),
-    reviewBooster: z.boolean().default(false),
+    accountingSync: z.boolean().default(true),
+    receiptOcr: z.boolean().default(true),
+    smsComms: z.boolean().default(true),
+    reviewBooster: z.boolean().default(true),
   })
   .passthrough();
 

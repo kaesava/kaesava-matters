@@ -24,6 +24,7 @@
     "@kaesava/capability-assistant": "workspace:*",
     "@kaesava/capability-auth": "workspace:*",
     "@kaesava/capability-bank-accounts": "workspace:*",
+    "@kaesava/capability-billing": "workspace:*",
     "@money-matters/capability-budgeting": "workspace:*",
     "@kaesava/capability-file-notes": "workspace:*",
     "@kaesava/capability-notifications": "workspace:*",

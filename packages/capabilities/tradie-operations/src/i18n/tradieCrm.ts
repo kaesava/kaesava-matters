@@ -1,5 +1,6 @@
 export const tradieCrm = {
   tradieCrm: {
+    customers: "Customers",
     customersTitle: "Customers",
     addCustomerAction: "Add Customer",
     editCustomerAction: "Edit Customer",
@@ -12,10 +13,10 @@ export const tradieCrm = {
     billingAddressLabel: "Billing Address",
     creditBalanceLabel: "Credit Balance",
     notesLabel: "Notes",
+    sites: "Sites",
     sitesTitle: "Sites",
     addSiteAction: "Add Site",
     siteNameLabel: "Site Name",
-    addressLine1Label: "Street Address",
     accessNotesLabel: "Access Notes",
     keySafeCodeLabel: "Key Safe Code",
     historyTitle: "Customer & Site History",

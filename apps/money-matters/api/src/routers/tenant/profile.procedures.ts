@@ -32,7 +32,7 @@ export const profileProcedures = {
     }),
 
   getUserProfile: authenticatedProcedure
-    .query(({ ctx }) => getUserProfileHandler(ctx.userId!, ctx.tenantId, ctx.db)),
+    .query(({ ctx }) => getUserProfileHandler(ctx.userId!, ctx.tenantId, ctx.db, ctx.appId || MONEY_MATTERS_APP_ID)),
 
   updateUserProfile: authenticatedProcedure
     .input(
@@ -44,5 +44,5 @@ export const profileProcedures = {
         avatarUrl: z.string().max(300_000, "Avatar payload exceeds maximum allowed size of 200KB").nullable().optional(),
       }).strict()
     )
-    .mutation(({ input, ctx }) => updateUserProfileHandler(input, ctx.userId!, ctx.db)),
+    .mutation(({ input, ctx }) => updateUserProfileHandler(input, ctx.userId!, ctx.db, ctx.appId || MONEY_MATTERS_APP_ID)),
 };

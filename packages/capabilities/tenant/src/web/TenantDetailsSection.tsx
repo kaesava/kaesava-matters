@@ -13,6 +13,9 @@ export function TenantDetailsSection({
   postcode: initialPostcode = "",
   isOwner,
   isSaving = false,
+  title,
+  nameLabel,
+  saveLabel,
   onSave,
 }: TenantDetailsProps) {
   const [name, setName] = useState(initialName);
@@ -61,7 +64,7 @@ export function TenantDetailsSection({
       {isOwner && (
         <div className="flex justify-end">
           <button type="submit" disabled={!isDirty || !isValid || isSaving} className="h-10 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white disabled:opacity-50">
-            {isSaving ? t("common.loading") : t("settings.saveHouseholdCta")}
+            {isSaving ? t("common.loading") : (saveLabel ?? t("settings.saveHouseholdCta"))}
           </button>
         </div>
       )}

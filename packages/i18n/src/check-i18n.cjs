@@ -1,8 +1,27 @@
 const fs = require('fs');
 const path = require('path');
+const Module = require('module');
 
 const ts = require('typescript');
 const { scanHardcodedClientStrings } = require('./check-i18n-ast.cjs');
+
+const origResolve = Module._resolveFilename;
+Module._resolveFilename = function(request, parent, isMain, options) {
+  try {
+    return origResolve.call(this, request, parent, isMain, options);
+  } catch (err) {
+    if (request.endsWith('.js') && parent?.filename) {
+      const tsCandidate = request.slice(0, -3) + '.ts';
+      try {
+        return origResolve.call(this, tsCandidate, parent, isMain, options);
+      } catch {
+        const tsxCandidate = request.slice(0, -3) + '.tsx';
+        return origResolve.call(this, tsxCandidate, parent, isMain, options);
+      }
+    }
+    throw err;
+  }
+};
 
 require.extensions['.ts'] = function(module, filename) {
   const content = fs.readFileSync(filename, 'utf8');

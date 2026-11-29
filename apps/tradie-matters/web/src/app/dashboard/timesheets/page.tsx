@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Badge, Button, GenericListView, PaginationBar, SkeletonTable, type GenericListColumn, useToast } from "@kaesava/ui/web";
+import { Badge, Button, GenericListView, type GenericListColumn, useToast } from "@kaesava/ui/web";
 import { useLocale } from "../../../providers/LocaleProvider";
 import { trpc } from "../../../lib/trpc";
 
@@ -78,30 +78,15 @@ export default function TimesheetsPage() {
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">{t("tradiePulse.timesheets")}</h1>
         <p className="text-sm text-slate-500 mt-1">{t("tradieWeb.timesheetsSubtitle")}</p>
       </div>
-      {listQuery.isLoading ? (
-        <SkeletonTable rows={6} />
-      ) : (
-        <>
-          <GenericListView
-            items={pagedRows}
-            columns={columns}
-            searchValue={search}
-            onSearchChange={(v) => { setSearch(v); setPage(1); }}
-            searchPlaceholder={t("common.searchPlaceholder")}
-            emptyMessage={t("tradieWeb.noTimeEntriesEmpty")}
-          />
-          {rows.length >= 5 && (
-            <PaginationBar
-              page={page}
-              totalPages={Math.max(1, Math.ceil(rows.length / PAGE_SIZE))}
-              totalItems={rows.length}
-              pageSize={PAGE_SIZE}
-              onPageChange={setPage}
-              onPageSizeChange={() => {}}
-            />
-          )}
-        </>
-      )}
+      <GenericListView
+        items={rows}
+        columns={columns}
+        isLoading={listQuery.isLoading}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t("common.searchPlaceholder")}
+        emptyMessage={t("tradieWeb.noTimeEntriesEmpty")}
+      />
     </div>
   );
 }

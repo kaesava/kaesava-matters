@@ -35,7 +35,7 @@ export function WorkspaceDesktopSidebar({
 }: WorkspaceDesktopSidebarProps) {
   return (
     <aside
-      className={`hidden md:flex md:flex-col w-64 shrink-0 border-r border-slate-200 bg-white min-h-screen ${className}`}
+      className={`hidden md:flex md:flex-col sticky top-0 h-dvh w-64 shrink-0 border-r border-slate-200 bg-white ${className}`}
     >
       {brand && (
         <div className="px-5 h-16 flex items-center border-b border-slate-100">{brand}</div>

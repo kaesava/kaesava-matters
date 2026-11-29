@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { t } from "@kaesava/i18n";
 import { AmountField, Button, FormLabel, GenericSelectField, Input, ModalDialog, useToast } from "@kaesava/ui/web";
+import { CustomerPicker } from "../../../../components/pickers/CustomerPicker";
+import { SitePicker } from "../../../../components/pickers/SitePicker";
 import { trpc } from "../../../../lib/trpc";
 
 export interface JobFormModalProps {
@@ -22,8 +24,6 @@ export function JobFormModal({ isOpen, onClose }: JobFormModalProps) {
   const [quotedAmount, setQuotedAmount] = useState("0.00");
   const [estimatedHours, setEstimatedHours] = useState("2.00");
 
-  const customersQuery = trpc.customers.list.useQuery({ limit: 100 }, { enabled: isOpen });
-  const sitesQuery = trpc.sites.list.useQuery({ limit: 100 }, { enabled: isOpen });
   const createMut = trpc.jobs.create.useMutation({ onSuccess: () => utils.jobs.list.invalidate() });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,16 +44,13 @@ export function JobFormModal({ isOpen, onClose }: JobFormModalProps) {
     onClose();
   };
 
-  const customerOpts = (customersQuery.data ?? []).map((c) => ({ value: c.id, label: c.name }));
-  const siteOpts = [{ value: "", label: t("tradieWeb.noLinkedCustomer") }, ...(sitesQuery.data ?? []).map((s) => ({ value: s.id, label: s.name }))];
-
   return (
     <ModalDialog isOpen={isOpen} onClose={onClose} isDirty={title.trim().length > 0} title={t("tradieJobs.createJobAction")}>
       <form onSubmit={handleSubmit} className="space-y-3">
         <div><FormLabel required>{t("tradieJobs.jobTitleLabel")}</FormLabel><Input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus required /></div>
         <div className="grid grid-cols-2 gap-3">
-          <div><FormLabel required>{t("tradieWeb.selectCustomerLabel")}</FormLabel><GenericSelectField value={customerId} onChange={setCustomerId} options={customerOpts} placeholder={t("tradieWeb.selectCustomerLabel")} /></div>
-          <div><FormLabel>{t("tradieWeb.selectSiteLabel")}</FormLabel><GenericSelectField value={siteId} onChange={setSiteId} options={siteOpts} /></div>
+          <div><FormLabel required>{t("tradieWeb.selectCustomerLabel")}</FormLabel><CustomerPicker value={customerId} onChange={(next) => { setCustomerId(next); setSiteId(""); }} enabled={isOpen} /></div>
+          <div><FormLabel>{t("tradieWeb.selectSiteLabel")}</FormLabel><SitePicker value={siteId} onChange={setSiteId} customerId={customerId} enabled={isOpen} /></div>
         </div>
         <div className="grid grid-cols-3 gap-3">
           <div><FormLabel>{t("tradieJobs.priorityLabel")}</FormLabel><GenericSelectField value={priority} onChange={(v) => setPriority(v as JobPriority)} options={[{ value: "LOW", label: t("tradieWeb.priorityLow") }, { value: "NORMAL", label: t("tradieWeb.priorityNormal") }, { value: "HIGH", label: t("tradieWeb.priorityHigh") }, { value: "URGENT", label: t("tradieWeb.priorityUrgent") }]} /></div>

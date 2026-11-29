@@ -211,6 +211,7 @@ export function requiresWriteAccess(ctx: { subscriptionStatus: SubscriptionStatu
     ctx.subscriptionStatus.isTrialExpired ||
     ctx.subscriptionStatus.isGracePeriod ||
     ctx.subscriptionStatus.isPastDue ||
+    ctx.subscriptionStatus.isPaused ||
     ctx.subscriptionStatus.isDeactivated;
   const decision = evaluateSubscriptionWriteAccess({
     isReadOnly,

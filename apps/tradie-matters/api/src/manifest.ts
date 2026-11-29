@@ -2,11 +2,11 @@ import { z } from "zod";
 import { registerAppManifest } from "@kaesava/config";
 
 export const TradieFeatureFlagsSchema = z.object({
-  accountingSync: z.boolean().default(false),
-  receiptOcr: z.boolean().default(false),
-  smsComms: z.boolean().default(false),
-  reviewBooster: z.boolean().default(false),
-  payToPayments: z.boolean().default(false),
+  accountingSync: z.boolean().default(true),
+  receiptOcr: z.boolean().default(true),
+  smsComms: z.boolean().default(true),
+  reviewBooster: z.boolean().default(true),
+  payToPayments: z.boolean().default(true),
 });
 
 export type TradieFeatureFlags = z.infer<typeof TradieFeatureFlagsSchema>;
@@ -77,6 +77,14 @@ export function registerTradieMattersApp(): void {
     },
     billing: {
       foundingCapLimit: TRADIE_BILLING_TIERS.FOUNDING_CREW.capLimit,
+      planLabels: {
+        solo_monthly: "Solo — Monthly",
+        solo_annual: "Solo — Annual",
+        founding_crew_monthly: "Founding Crew — Monthly",
+        founding_crew_annual: "Founding Crew — Annual",
+        small_crew_monthly: "Small Crew — Monthly",
+        small_crew_annual: "Small Crew — Annual",
+      },
       tiers: {
         SOLO: {
           maxActiveSeats: TRADIE_BILLING_TIERS.SOLO.maxActiveSeats,
@@ -121,11 +129,11 @@ export function registerTradieMattersApp(): void {
       privateMode: false,
       fileNotes: true,
       appFlags: {
-        accountingSync: false,
-        receiptOcr: false,
-        smsComms: false,
-        reviewBooster: false,
-        payToPayments: false,
+        accountingSync: true,
+        receiptOcr: true,
+        smsComms: true,
+        reviewBooster: true,
+        payToPayments: true,
       },
     },
   });

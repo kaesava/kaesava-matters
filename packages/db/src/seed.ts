@@ -227,11 +227,12 @@ export async function seedDatabase(connectionString: string, envLabel: string) {
     { tenantId: testerHousehold.id, userId: testerUserId, role: "OWNER" as const, inviteStatus: "ACCEPTED" as const, createdBy: testerUserId, updatedBy: testerUserId },
   ]);
 
+  const defaultAppId = "00000000-0000-4000-8000-000000000001";
   await db.insert(userPreferences).values([
-    { userId, showIcons: true, createdBy: userId, updatedBy: userId },
-    { userId: snehaUserId, showIcons: true, createdBy: snehaUserId, updatedBy: snehaUserId },
-    { userId: raehanUserId, showIcons: true, createdBy: raehanUserId, updatedBy: raehanUserId },
-    { userId: testerUserId, showIcons: true, createdBy: testerUserId, updatedBy: testerUserId },
+    { userId, appId: defaultAppId, showIcons: true, createdBy: userId, updatedBy: userId },
+    { userId: snehaUserId, appId: defaultAppId, showIcons: true, createdBy: snehaUserId, updatedBy: snehaUserId },
+    { userId: raehanUserId, appId: defaultAppId, showIcons: true, createdBy: raehanUserId, updatedBy: raehanUserId },
+    { userId: testerUserId, appId: defaultAppId, showIcons: true, createdBy: testerUserId, updatedBy: testerUserId },
   ]);
 
   const defaultAppPrefs = {

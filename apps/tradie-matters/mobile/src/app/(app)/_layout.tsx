@@ -16,6 +16,9 @@ export default function AppLayout() {
   const { data: session, isPending: sessionPending } = authClient.useSession();
 
   const statusQuery = trpc.getTenantStatus.useQuery(undefined, { enabled: !!session?.user });
+  const subStatusQuery = trpc.getSubscriptionStatus.useQuery(undefined, {
+    enabled: !!session?.user && !!statusQuery.data?.hasTenant,
+  });
   const tenantsQuery = trpc.listUserTenants.useQuery(undefined, { enabled: !!session?.user });
   const registerTokenMut = trpc.registerToken.useMutation();
 
@@ -41,9 +44,15 @@ export default function AppLayout() {
       if (!statusQuery.data.hasTenant) router.replace("/(auth)/complete-profile" as Href);
       else if (statusQuery.data.setupCompleted === false && !(segments as string[]).includes("(setup)")) {
         router.replace("/(setup)/business" as Href);
+      } else if (
+        subStatusQuery.data?.isTrialExpired &&
+        !(segments as string[]).includes("subscription") &&
+        !(segments as string[]).includes("settings")
+      ) {
+        router.replace("/(app)/subscription" as Href);
       }
     }
-  }, [sessionPending, session?.user, statusQuery.isLoading, statusQuery.data, segments, router]);
+  }, [sessionPending, session?.user, statusQuery.isLoading, statusQuery.data, subStatusQuery.data?.isTrialExpired, segments, router]);
 
   useEffect(() => {
     if (!session?.user || !statusQuery.data?.hasTenant) return;

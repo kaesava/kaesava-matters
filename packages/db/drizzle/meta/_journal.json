@@ -533,6 +533,20 @@
       "when": 1785050400000,
       "tag": "0076_tm_v1_v2_launch_completeness",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1785136800000,
+      "tag": "0077_scope_user_preferences_by_app",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1785223200000,
+      "tag": "0078_promote_crm_ring2",
+      "breakpoints": true
     }
   ]
 }

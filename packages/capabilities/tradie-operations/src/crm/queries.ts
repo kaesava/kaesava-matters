@@ -1,9 +1,9 @@
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import {
-  tmCustomers,
-  tmCustomerSites,
+  contacts,
+  contactSites,
   tmJobs,
-  tmSites,
+  sites,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 
@@ -17,37 +17,37 @@ export async function listCustomersQuery(
   const term = search?.trim();
   const searchCond = term
     ? or(
-        ilike(tmCustomers.name, `%${term}%`),
-        ilike(tmCustomers.companyName, `%${term}%`),
-        ilike(tmCustomers.email, `%${term}%`)
+        ilike(contacts.name, `%${term}%`),
+        ilike(contacts.companyName, `%${term}%`),
+        ilike(contacts.email, `%${term}%`)
       )
     : undefined;
 
   return db
     .select()
-    .from(tmCustomers)
+    .from(contacts)
     .where(
       and(
-        eq(tmCustomers.tenantId, tenantId),
-        eq(tmCustomers.appId, appId),
-        isNull(tmCustomers.archivedAt),
+        eq(contacts.tenantId, tenantId),
+        eq(contacts.appId, appId),
+        isNull(contacts.archivedAt),
         searchCond
       )
     )
-    .orderBy(desc(tmCustomers.updatedAt))
+    .orderBy(desc(contacts.updatedAt))
     .limit(limit);
 }
 
 export async function getCustomerQuery(db: DbOrTx, tenantId: string, appId: string, id: string) {
   const [customer] = await db
     .select()
-    .from(tmCustomers)
+    .from(contacts)
     .where(
       and(
-        eq(tmCustomers.id, id),
-        eq(tmCustomers.tenantId, tenantId),
-        eq(tmCustomers.appId, appId),
-        isNull(tmCustomers.archivedAt)
+        eq(contacts.id, id),
+        eq(contacts.tenantId, tenantId),
+        eq(contacts.appId, appId),
+        isNull(contacts.archivedAt)
       )
     )
     .limit(1);
@@ -64,28 +64,28 @@ export async function listSitesQuery(
   const term = search?.trim();
   const searchCond = term
     ? or(
-        ilike(tmSites.name, `%${term}%`),
-        ilike(tmSites.addressLine1, `%${term}%`),
-        ilike(tmSites.suburb, `%${term}%`)
+        ilike(sites.name, `%${term}%`),
+        ilike(sites.addressLine1, `%${term}%`),
+        ilike(sites.suburb, `%${term}%`)
       )
     : undefined;
 
   return db
     .select()
-    .from(tmSites)
+    .from(sites)
     .where(
-      and(eq(tmSites.tenantId, tenantId), eq(tmSites.appId, appId), isNull(tmSites.archivedAt), searchCond)
+      and(eq(sites.tenantId, tenantId), eq(sites.appId, appId), isNull(sites.archivedAt), searchCond)
     )
-    .orderBy(desc(tmSites.updatedAt))
+    .orderBy(desc(sites.updatedAt))
     .limit(limit);
 }
 
 export async function getSiteQuery(db: DbOrTx, tenantId: string, appId: string, id: string) {
   const [site] = await db
     .select()
-    .from(tmSites)
+    .from(sites)
     .where(
-      and(eq(tmSites.id, id), eq(tmSites.tenantId, tenantId), eq(tmSites.appId, appId), isNull(tmSites.archivedAt))
+      and(eq(sites.id, id), eq(sites.tenantId, tenantId), eq(sites.appId, appId), isNull(sites.archivedAt))
     )
     .limit(1);
   return site ?? null;
@@ -100,22 +100,22 @@ export async function getCustomerHistoryQuery(
   const customer = await getCustomerQuery(db, tenantId, appId, customerId);
   if (!customer) return null;
 
-  const sites = await db
+  const linkedSites = await db
     .select({
-      linkId: tmCustomerSites.id,
-      relationshipRole: tmCustomerSites.relationshipRole,
-      isPrimary: tmCustomerSites.isPrimary,
-      site: tmSites,
+      linkId: contactSites.id,
+      relationshipRole: contactSites.relationshipRole,
+      isPrimary: contactSites.isPrimary,
+      site: sites,
     })
-    .from(tmCustomerSites)
-    .innerJoin(tmSites, eq(tmCustomerSites.siteId, tmSites.id))
+    .from(contactSites)
+    .innerJoin(sites, eq(contactSites.siteId, sites.id))
     .where(
       and(
-        eq(tmCustomerSites.tenantId, tenantId),
-        eq(tmCustomerSites.appId, appId),
-        eq(tmCustomerSites.customerId, customerId),
-        isNull(tmCustomerSites.archivedAt),
-        isNull(tmSites.archivedAt)
+        eq(contactSites.tenantId, tenantId),
+        eq(contactSites.appId, appId),
+        eq(contactSites.contactId, customerId),
+        isNull(contactSites.archivedAt),
+        isNull(sites.archivedAt)
       )
     );
 
@@ -132,7 +132,7 @@ export async function getCustomerHistoryQuery(
     )
     .orderBy(desc(tmJobs.createdAt));
 
-  return { customer, sites, jobs };
+  return { customer, sites: linkedSites, jobs };
 }
 
 export async function getSiteHistoryQuery(db: DbOrTx, tenantId: string, appId: string, siteId: string) {
@@ -141,20 +141,20 @@ export async function getSiteHistoryQuery(db: DbOrTx, tenantId: string, appId: s
 
   const customers = await db
     .select({
-      linkId: tmCustomerSites.id,
-      relationshipRole: tmCustomerSites.relationshipRole,
-      isPrimary: tmCustomerSites.isPrimary,
-      customer: tmCustomers,
+      linkId: contactSites.id,
+      relationshipRole: contactSites.relationshipRole,
+      isPrimary: contactSites.isPrimary,
+      customer: contacts,
     })
-    .from(tmCustomerSites)
-    .innerJoin(tmCustomers, eq(tmCustomerSites.customerId, tmCustomers.id))
+    .from(contactSites)
+    .innerJoin(contacts, eq(contactSites.contactId, contacts.id))
     .where(
       and(
-        eq(tmCustomerSites.tenantId, tenantId),
-        eq(tmCustomerSites.appId, appId),
-        eq(tmCustomerSites.siteId, siteId),
-        isNull(tmCustomerSites.archivedAt),
-        isNull(tmCustomers.archivedAt)
+        eq(contactSites.tenantId, tenantId),
+        eq(contactSites.appId, appId),
+        eq(contactSites.siteId, siteId),
+        isNull(contactSites.archivedAt),
+        isNull(contacts.archivedAt)
       )
     );
 

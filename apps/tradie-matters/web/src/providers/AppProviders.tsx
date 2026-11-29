@@ -12,7 +12,7 @@ import { LocaleProvider } from "./LocaleProvider";
 import { WebFileNotesProvider } from "./FileNotesProvider";
 import { AnalyticsConsentBanner } from "../components/GoogleAnalytics";
 
-const tradieTheme = createDesignTokens();
+const tradieTheme = createDesignTokens({ brand: { spinnerSymbol: "T" } });
 
 interface NetworkStatusContextType {
   isGlobalError: boolean;

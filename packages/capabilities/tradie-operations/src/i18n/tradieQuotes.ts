@@ -8,7 +8,6 @@ export const tradieQuotes = {
     goodBetterBest: "Quote Options",
     recommendedOption: "Recommended",
     depositRequired: "Deposit Required",
-    validUntil: "Valid Until",
     signToAccept: "Sign to Accept",
     signerName: "Full Name",
     statusDraft: "Draft",
@@ -16,6 +15,5 @@ export const tradieQuotes = {
     statusViewed: "Viewed",
     statusAccepted: "Accepted",
     statusDeclined: "Declined",
-    statusExpired: "Expired",
   },
 } as const;

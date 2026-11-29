@@ -9,7 +9,7 @@ import { ToastProvider, ToastContainer, NetworkErrorBanner, AppThemeProvider, cr
 import { LocaleProvider } from "./LocaleProvider";
 import { AnalyticsConsentBanner } from "../components/web/AnalyticsConsentBanner";
 
-const moneyMattersTheme = createDesignTokens();
+const moneyMattersTheme = createDesignTokens({ brand: { spinnerSymbol: "$" } });
 
 interface NetworkStatusContextType {
   isGlobalError: boolean;

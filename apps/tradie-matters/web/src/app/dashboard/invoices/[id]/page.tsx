@@ -78,13 +78,13 @@ export default function InvoiceDetailPage() {
         {lines.map((l) => (
           <div key={l.id} className="flex justify-between text-sm border-b border-slate-100 pb-2">
             <span>{l.description} × {l.quantity}</span>
-            <span className="font-mono font-semibold">{formatCurrency(Number(l.lineTotalIncTax), currency, locale)}</span>
+            <span className="font-mono font-semibold">{formatCurrency(Number(l.lineTotalIncTax), locale, currency)}</span>
           </div>
         ))}
         <div className="pt-2 text-right space-y-1 text-sm">
-          <p>{t("tradieWeb.totalIncGstLabel")}: <span className="font-mono font-bold">{formatCurrency(Number(invoice.totalIncTax), currency, locale)}</span></p>
-          <p className="text-emerald-700">{t("tradieInvoices.amountPaid")}: <span className="font-mono font-bold">{formatCurrency(Number(invoice.amountPaid), currency, locale)}</span></p>
-          <p className="text-base font-extrabold text-[#1B2B4B]">{t("tradieInvoices.balanceDue")}: <span className="font-mono">{formatCurrency(Number(invoice.balanceDue), currency, locale)}</span></p>
+          <p>{t("tradieWeb.totalIncGstLabel")}: <span className="font-mono font-bold">{formatCurrency(Number(invoice.totalIncTax), locale, currency)}</span></p>
+          <p className="text-emerald-700">{t("tradieInvoices.amountPaid")}: <span className="font-mono font-bold">{formatCurrency(Number(invoice.amountPaid), locale, currency)}</span></p>
+          <p className="text-base font-extrabold text-[#1B2B4B]">{t("tradieInvoices.balanceDue")}: <span className="font-mono">{formatCurrency(Number(invoice.balanceDue), locale, currency)}</span></p>
         </div>
       </div>
 
@@ -94,7 +94,7 @@ export default function InvoiceDetailPage() {
           {creditNotes.map((cn) => (
             <div key={cn.id} className="flex justify-between text-xs text-slate-600">
               <span>{cn.creditNoteNumber} — {cn.reason}</span>
-              <span className="font-mono font-semibold">{formatCurrency(Number(cn.totalIncTax), currency, locale)}</span>
+              <span className="font-mono font-semibold">{formatCurrency(Number(cn.totalIncTax), locale, currency)}</span>
             </div>
           ))}
         </div>

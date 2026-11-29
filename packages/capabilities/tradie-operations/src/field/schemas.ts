@@ -42,6 +42,41 @@ export const CheckOutVisitInput = z
 
 export type CheckOutVisitInputType = z.infer<typeof CheckOutVisitInput>;
 
+export const LogManualTimeEntryInput = z
+  .object({
+    jobId: z.string().uuid(),
+    visitId: z.string().uuid().nullable().optional(),
+    startedAt: z.string().datetime(),
+    endedAt: z.string().datetime(),
+    breakMinutes: z.number().int().min(0).max(480).default(0),
+    isBillable: z.boolean().default(true),
+    notes: z.string().max(2000).nullable().optional(),
+  })
+  .strict();
+
+export type LogManualTimeEntryInputType = z.infer<typeof LogManualTimeEntryInput>;
+
+export const UpdateTimeEntryInput = z
+  .object({
+    id: z.string().uuid(),
+    startedAt: z.string().datetime(),
+    endedAt: z.string().datetime(),
+    breakMinutes: z.number().int().min(0).max(480).default(0),
+    isBillable: z.boolean().default(true),
+    notes: z.string().max(2000).nullable().optional(),
+  })
+  .strict();
+
+export type UpdateTimeEntryInputType = z.infer<typeof UpdateTimeEntryInput>;
+
+export const DeleteTimeEntryInput = z
+  .object({
+    id: z.string().uuid(),
+  })
+  .strict();
+
+export type DeleteTimeEntryInputType = z.infer<typeof DeleteTimeEntryInput>;
+
 export const VariationLineInput = z
   .object({
     pricebookItemId: z.string().uuid().nullable().optional(),

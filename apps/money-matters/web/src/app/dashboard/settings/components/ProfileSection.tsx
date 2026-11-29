@@ -2,8 +2,7 @@
 
 import React from "react";
 import { t } from "@kaesava/i18n";
-import { ConfirmDialog } from "@kaesava/ui/web";
-import { AvatarCropModal } from "../../../../components/web/AvatarCropModal";
+import { ConfirmDialog, AvatarCropModal } from "@kaesava/ui/web";
 import { ProfileReadOnlyView } from "./ProfileReadOnlyView";
 import { ProfileEditForm } from "./ProfileEditForm";
 import { ProfileSignInMethodsCard } from "./ProfileSignInMethodsCard";

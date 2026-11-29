@@ -19,7 +19,7 @@ export function JobInternalChatTab({ jobId, jobTitle }: Props) {
   const createRoomMut = trpc.chat.createRoom.useMutation({
     onSuccess: (room) => setRoomId(room.id),
   });
-  const membersQuery = trpc.listTenantMembers.useQuery();
+  const membersQuery = trpc.listTeamMembersWithRates.useQuery();
   const messagesQuery = trpc.chat.listRoomMessages.useQuery(
     { roomId: roomId ?? "", limit: 100 },
     { enabled: Boolean(roomId) }

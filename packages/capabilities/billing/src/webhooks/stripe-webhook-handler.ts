@@ -88,6 +88,8 @@ export async function handleStripeWebhook(
     }
 
     case "customer.subscription.updated":
+    case "customer.subscription.paused":
+    case "customer.subscription.resumed":
       await handleSubscriptionUpdated(event.data.object as Stripe.Subscription, db);
       break;
 

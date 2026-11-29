@@ -83,16 +83,19 @@ export async function getSubscriptionStatus(
     : null;
 
   const isSubscribed = status === "SUBSCRIBED";
+  const isPaused = status === "PAUSED";
   const isGracePeriod = Boolean(
     status === "PAST_DUE" &&
     tenant.gracePeriodEndsAt &&
     now <= new Date(tenant.gracePeriodEndsAt)
   );
   const isTrialActive =
+    !isPaused &&
     (status === "TRIAL_ACTIVE" || (!isSubscribed && Boolean(tenant.trialEndsAt && now <= new Date(tenant.trialEndsAt)))) &&
     (daysRemainingInTrial === null || daysRemainingInTrial > 0);
   const isTrialExpired =
     !isSubscribed &&
+    !isPaused &&
     !isTrialActive &&
     !isGracePeriod &&
     (status === "TRIAL_EXPIRED" || Boolean(tenant.trialEndsAt && now > new Date(tenant.trialEndsAt)));
@@ -109,6 +112,7 @@ export async function getSubscriptionStatus(
     isGracePeriod,
     isSubscribed,
     isPastDue: status === "PAST_DUE",
+    isPaused,
     isDeactivated: status === "DEACTIVATED",
     daysRemainingInTrial,
     cancelAtPeriodEnd: tenant.cancelAtPeriodEnd ?? false,

@@ -51,6 +51,7 @@ export const UpdateInvoiceInput = CreateInvoiceInput.extend({
 export const ConvertJobToInvoiceInput = z
   .object({
     jobId: z.string().uuid(),
+    invoiceType: InvoiceTypeEnum.default("FINAL"),
     sendImmediately: z.boolean().default(false),
     allowCardPayment: z.boolean().default(true),
     dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),

@@ -4,13 +4,13 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { t } from "@kaesava/i18n";
 import { Button, FormLabel, GenericSelectField, ModalDialog, useToast } from "@kaesava/ui/web";
+import { JobPicker } from "../../../../components/pickers/JobPicker";
 import { trpc } from "../../../../lib/trpc";
 
 export function ConvertJobInvoiceModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const router = useRouter();
   const { success } = useToast();
   const utils = trpc.useUtils();
-  const jobsQuery = trpc.jobs.list.useQuery({ limit: 100 }, { enabled: isOpen });
 
   const [jobId, setJobId] = useState("");
   const [invoiceType, setInvoiceType] = useState<"DEPOSIT" | "PROGRESS" | "FINAL">("FINAL");
@@ -36,15 +36,7 @@ export function ConvertJobInvoiceModal({ isOpen, onClose }: { isOpen: boolean; o
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <FormLabel htmlFor="cji-job" required>{t("tradieWeb.selectJobLabel")}</FormLabel>
-          <GenericSelectField
-            id="cji-job"
-            value={jobId}
-            onChange={setJobId}
-            options={[
-              { value: "", label: t("tradieWeb.selectJobLabel") },
-              ...(jobsQuery.data ?? []).map((j) => ({ value: j.id, label: `${j.jobNumber} — ${j.title}` })),
-            ]}
-          />
+          <JobPicker value={jobId} onChange={setJobId} enabled={isOpen} />
         </div>
         <div>
           <FormLabel htmlFor="cji-type">{t("tradieWeb.invoiceTypeLabel")}</FormLabel>

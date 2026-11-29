@@ -66,7 +66,7 @@ export function JobVariationsTab({ jobId, variations }: { jobId: string; variati
                 {v.approvedByName && <div className="text-xs text-slate-500">{v.approvedByName}</div>}
               </div>
               <div className="flex items-center gap-3">
-                <span className="font-mono text-sm font-bold text-[#1B2B4B]">{formatCurrency(Number(v.totalSellExTax), currency, locale)}</span>
+                <span className="font-mono text-sm font-bold text-[#1B2B4B]">{formatCurrency(Number(v.totalSellExTax), locale, currency)}</span>
                 <Badge variant={v.status === "APPROVED" ? "success" : "warning"}>{v.status === "APPROVED" ? t("tradieWeb.approvedBadge") : t("tradieWeb.pendingBadge")}</Badge>
                 {v.status !== "APPROVED" && (
                   <Button type="button" size="sm" variant="secondary" onClick={() => setApproveId(v.id)}><CheckCircle2 className="w-3.5 h-3.5" /><span>{t("tradieJobs.approveVariationAction")}</span></Button>

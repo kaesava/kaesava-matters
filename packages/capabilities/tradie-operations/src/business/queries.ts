@@ -1,5 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import {
+  tenants,
   tenantUsers,
   tmBusinessProfiles,
   tmTeamMemberProfiles,
@@ -10,6 +11,7 @@ import { canReadInternalCostRates } from "../rbac/policy.js";
 
 export interface BusinessProfileRecord {
   id: string;
+  businessName: string;
   tradeType: string;
   abn: string | null;
   gstRegistered: boolean;
@@ -37,6 +39,7 @@ export async function getBusinessProfileQuery(
   const [profile] = await db
     .select({
       id: tmBusinessProfiles.id,
+      businessName: tenants.name,
       tradeType: tmBusinessProfiles.tradeType,
       abn: tmBusinessProfiles.abn,
       gstRegistered: tmBusinessProfiles.gstRegistered,
@@ -56,6 +59,7 @@ export async function getBusinessProfileQuery(
       updatedAt: tmBusinessProfiles.updatedAt,
     })
     .from(tmBusinessProfiles)
+    .innerJoin(tenants, eq(tmBusinessProfiles.tenantId, tenants.id))
     .where(
       and(
         eq(tmBusinessProfiles.tenantId, tenantId),

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Badge, Button, formatCurrency, GenericListView, useCurrencyLocale, type GenericListColumn } from "@kaesava/ui/web";
+import { Badge, Button, FilterTabs, formatCurrency, GenericListView, useCurrencyLocale, type GenericListColumn } from "@kaesava/ui/web";
 import { trpc } from "../../../lib/trpc";
 import { JobFormModal } from "./components/JobFormModal";
 
@@ -45,11 +45,11 @@ export default function JobsPage() {
   });
 
   const columns: GenericListColumn<JobRow>[] = [
-    { key: "jobNumber", header: t("tradieJobs.jobNumberLabel"), render: (j) => <span className="font-mono text-xs font-bold text-[#2563eb]">{j.jobNumber}</span> },
-    { key: "title", header: t("tradieJobs.jobTitleLabel"), render: (j) => <span className="font-semibold text-[#1B2B4B] flex items-center gap-2">{j.title}{j.hasUnbilledExtras && <Badge variant="warning">{t("tradieJobs.unbilledExtrasBadge")}</Badge>}</span> },
-    { key: "status", header: t("tradieJobs.statusLabel"), render: (j) => <Badge variant="primary">{j.status}</Badge> },
-    { key: "priority", header: t("tradieJobs.priorityLabel"), render: (j) => <Badge variant={j.priority === "URGENT" ? "danger" : "warning"}>{j.priority}</Badge> },
-    { key: "quoted", header: t("tradieWeb.quotedAmountLabel"), align: "right", render: (j) => <span className="font-mono tabular-nums">{j.quotedAmountExTax ? formatCurrency(Number(j.quotedAmountExTax), currency, locale) : "-"}</span> },
+    { key: "jobNumber", header: t("tradieJobs.jobNumberLabel"), sortValue: (j) => j.jobNumber, render: (j) => <span className="font-mono text-xs font-bold text-[#2563eb]">{j.jobNumber}</span> },
+    { key: "title", header: t("tradieJobs.jobTitleLabel"), sortValue: (j) => j.title, render: (j) => <span className="font-semibold text-[#1B2B4B] flex items-center gap-2">{j.title}{j.hasUnbilledExtras && <Badge variant="warning">{t("tradieJobs.unbilledExtrasBadge")}</Badge>}</span> },
+    { key: "status", header: t("tradieJobs.statusLabel"), sortValue: (j) => j.status, render: (j) => <Badge variant="primary">{j.status}</Badge> },
+    { key: "priority", header: t("tradieJobs.priorityLabel"), sortValue: (j) => j.priority, render: (j) => <Badge variant={j.priority === "URGENT" ? "danger" : "warning"}>{j.priority}</Badge> },
+    { key: "quoted", header: t("tradieWeb.quotedAmountLabel"), align: "right", sortValue: (j) => Number(j.quotedAmountExTax ?? 0), render: (j) => <span className="font-mono tabular-nums">{j.quotedAmountExTax ? formatCurrency(Number(j.quotedAmountExTax), locale, currency) : "-"}</span> },
   ];
 
   return (
@@ -62,22 +62,23 @@ export default function JobsPage() {
         <Button type="button" onClick={() => setCreateOpen(true)}><Plus className="w-4 h-4" /><span>{t("tradieJobs.createJobAction")}</span></Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {PIPELINE_STATUSES.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => setStatusFilter(s.key)}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              statusFilter === s.key ? "bg-[#2563eb] text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {t(s.labelKey)}
-          </button>
-        ))}
-      </div>
-
-      <GenericListView items={(jobsQuery.data ?? []) as JobRow[]} columns={columns} isLoading={jobsQuery.isLoading} searchValue={search} onSearchChange={setSearch} searchPlaceholder={t("tradieWeb.searchJobsPlaceholder")} emptyMessage={t("tradieWeb.noJobsEmpty")} onRowClick={(j) => router.push(`/dashboard/jobs/${j.id}`)} />
+      <GenericListView
+        items={(jobsQuery.data ?? []) as JobRow[]}
+        columns={columns}
+        isLoading={jobsQuery.isLoading}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t("tradieWeb.searchJobsPlaceholder")}
+        toolbarActions={
+          <FilterTabs
+            value={statusFilter}
+            onChange={(v) => setStatusFilter(v as "ALL" | JobStatus)}
+            options={PIPELINE_STATUSES.map((s) => ({ value: s.key, label: t(s.labelKey) }))}
+          />
+        }
+        emptyMessage={t("tradieWeb.noJobsEmpty")}
+        onRowClick={(j) => router.push(`/dashboard/jobs/${j.id}`)}
+      />
       <JobFormModal isOpen={createOpen} onClose={() => setCreateOpen(false)} />
     </div>
   );

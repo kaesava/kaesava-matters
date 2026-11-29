@@ -7,6 +7,7 @@ import type { DataPrivacyAndExportProps } from "../ui-contracts.js";
 export function DataPrivacyAndExportSection({
   telemetryConsent,
   isExporting = false,
+  privacyDetail,
   onToggleTelemetry,
   onExportData,
   onOpenPrivacyPolicy,
@@ -17,7 +18,7 @@ export function DataPrivacyAndExportSection({
   return (
     <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
       <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{t("privacy.title")}</h2>
-      <p className="text-sm text-slate-600 dark:text-slate-400">{t("privacy.aussiePrivacyDetail")}</p>
+      <p className="text-sm text-slate-600 dark:text-slate-400">{privacyDetail ?? t("privacy.aussiePrivacyDetail")}</p>
       <div className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
         <div>
           <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{t("privacy.analyticsConsentToggle")}</p>

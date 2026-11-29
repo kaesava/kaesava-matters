@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { type DbOrTx } from "@kaesava/db/rings/capabilities";
-import { PlanKeySchema, type PlanKey } from "@kaesava/types";
 import { activateSubscriptionCommand } from "../../commands/activate-subscription.js";
+import { resolvePlanKeyFromStripe } from "../../plan-resolver.js";
 import { resolveTenantId } from "./resolve-tenant.js";
 
 export async function handleCheckoutSessionCompleted(
@@ -10,8 +10,6 @@ export async function handleCheckoutSessionCompleted(
   db: DbOrTx
 ): Promise<void> {
   const rawTenantId = session.client_reference_id || (session.metadata && session.metadata.tenantId);
-  const planTypeResult = PlanKeySchema.safeParse(session.metadata?.planType);
-  const planType: PlanKey = planTypeResult.success ? planTypeResult.data : "annual";
 
   if (session.subscription && session.customer) {
     const subscriptionId = typeof session.subscription === "string" ? session.subscription : session.subscription.id;
@@ -20,7 +18,14 @@ export async function handleCheckoutSessionCompleted(
 
     if (tenantId) {
       const sub = await stripe.subscriptions.retrieve(subscriptionId);
-      const priceId = sub.items.data[0]?.price.id || "";
+      const itemPrice = sub.items.data[0]?.price;
+      const priceId = itemPrice?.id || "";
+      const planType = resolvePlanKeyFromStripe({
+        appId: session.metadata?.appId,
+        priceId,
+        metadataPlanType: session.metadata?.planType,
+        interval: itemPrice?.recurring?.interval,
+      });
       const currentPeriodEnd = sub.current_period_end
         ? new Date(sub.current_period_end * 1000)
         : new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);

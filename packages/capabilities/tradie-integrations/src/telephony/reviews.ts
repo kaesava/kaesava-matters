@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
-import { tmCustomers, tmPhoneNumbers, tmReviewRequests, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { contacts, tmPhoneNumbers, tmReviewRequests, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
 import type { IntegrationsContext } from "../accounting/sync-service.js";
 
 export interface ReviewBoosterEnv {
@@ -58,9 +58,9 @@ export async function sendReviewBoosterCommand(
 
   if (req && (env.RESEND_API_KEY || (env.smsCommsEnabled && env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN))) {
     const [customer] = await db
-      .select({ name: tmCustomers.name, email: tmCustomers.email, phone: tmCustomers.phone })
-      .from(tmCustomers)
-      .where(and(eq(tmCustomers.id, input.customerId), eq(tmCustomers.tenantId, ctx.tenantId), isNull(tmCustomers.archivedAt)))
+      .select({ name: contacts.name, email: contacts.email, phone: contacts.phone })
+      .from(contacts)
+      .where(and(eq(contacts.id, input.customerId), eq(contacts.tenantId, ctx.tenantId), isNull(contacts.archivedAt)))
       .limit(1);
 
     const baseUrl = (env.APP_PUBLIC_URL ?? "https://tradiematters.kaesava.au").replace(/\/$/, "");

@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Badge, Button, formatCurrency, GenericListView, useCurrencyLocale, type GenericListColumn } from "@kaesava/ui/web";
+import { Badge, Button, FilterTabs, formatCurrency, GenericListView, useCurrencyLocale, type GenericListColumn } from "@kaesava/ui/web";
 import { trpc } from "../../../lib/trpc";
 import { NewQuoteModal } from "./components/NewQuoteModal";
 
@@ -48,8 +48,8 @@ export default function QuotesPage() {
     { key: "quoteNumber", header: t("tradieWeb.quoteNumberLabel"), render: (q) => <span className="font-mono text-xs font-bold text-[#2563eb]">{q.quoteNumber}</span> },
     { key: "title", header: t("tradieWeb.quoteTitleLabel"), render: (q) => <span className="font-semibold text-[#1B2B4B]">{q.title}</span> },
     { key: "status", header: t("tradieJobs.statusLabel"), render: (q) => <Badge variant={q.status === "ACCEPTED" ? "success" : q.status === "DECLINED" ? "danger" : "primary"}>{q.status}</Badge> },
-    { key: "total", header: t("tradieWeb.totalIncGstLabel"), align: "right", render: (q) => <span className="font-mono tabular-nums">{formatCurrency(Number(q.totalIncTax), currency, locale)}</span> },
-    { key: "deposit", header: t("tradieQuotes.depositRequired"), align: "right", render: (q) => <span className="font-mono tabular-nums text-slate-500">{Number(q.depositAmountDue) > 0 ? formatCurrency(Number(q.depositAmountDue), currency, locale) : "-"}</span> },
+    { key: "total", header: t("tradieWeb.totalIncGstLabel"), align: "right", sortValue: (q) => Number(q.totalIncTax), render: (q) => <span className="font-mono tabular-nums">{formatCurrency(Number(q.totalIncTax), locale, currency)}</span> },
+    { key: "deposit", header: t("tradieQuotes.depositRequired"), align: "right", sortValue: (q) => Number(q.depositAmountDue), render: (q) => <span className="font-mono tabular-nums text-slate-500">{Number(q.depositAmountDue) > 0 ? formatCurrency(Number(q.depositAmountDue), locale, currency) : "-"}</span> },
   ];
 
   return (
@@ -64,25 +64,17 @@ export default function QuotesPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {QUOTE_STATUSES.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => setStatusFilter(s.key)}
-            className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-              statusFilter === s.key ? "bg-[#2563eb] text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            {t(s.labelKey)}
-          </button>
-        ))}
-      </div>
-
       <GenericListView
         items={filtered as QuoteRow[]}
         columns={columns}
         isLoading={quotesQuery.isLoading}
+        toolbarActions={
+          <FilterTabs
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={QUOTE_STATUSES.map((s) => ({ value: s.key, label: t(s.labelKey) }))}
+          />
+        }
         searchValue={search}
         onSearchChange={setSearch}
         searchPlaceholder={t("tradieWeb.searchQuotesPlaceholder")}

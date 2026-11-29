@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Badge, Button, formatCurrency, GenericListView, useCurrencyLocale, type GenericListColumn } from "@kaesava/ui/web";
+import { Badge, Button, FilterTabs, formatCurrency, GenericListView, useCurrencyLocale, type GenericListColumn } from "@kaesava/ui/web";
 import { trpc } from "../../../lib/trpc";
 import { ConvertJobInvoiceModal } from "./components/ConvertJobInvoiceModal";
 
@@ -47,8 +47,8 @@ export default function InvoicesPage() {
     { key: "type", header: t("tradieWeb.invoiceTypeLabel"), render: (i) => <Badge variant="primary">{i.invoiceType}</Badge> },
     { key: "status", header: t("tradieJobs.statusLabel"), render: (i) => <Badge variant={i.status === "PAID" ? "success" : i.status === "OVERDUE" ? "danger" : "warning"}>{i.status}</Badge> },
     { key: "dueDate", header: t("tradieWeb.dueDateLabel"), render: (i) => <span className="text-xs text-slate-600">{i.dueDate}</span> },
-    { key: "total", header: t("tradieWeb.totalIncGstLabel"), align: "right", render: (i) => <span className="font-mono tabular-nums">{formatCurrency(Number(i.totalIncTax), currency, locale)}</span> },
-    { key: "balance", header: t("tradieInvoices.balanceDue"), align: "right", render: (i) => <span className="font-mono tabular-nums font-bold">{formatCurrency(Number(i.balanceDue), currency, locale)}</span> },
+    { key: "total", header: t("tradieWeb.totalIncGstLabel"), align: "right", sortValue: (i) => Number(i.totalIncTax), render: (i) => <span className="font-mono tabular-nums">{formatCurrency(Number(i.totalIncTax), locale, currency)}</span> },
+    { key: "balance", header: t("tradieInvoices.balanceDue"), align: "right", sortValue: (i) => Number(i.balanceDue), render: (i) => <span className="font-mono tabular-nums font-bold">{formatCurrency(Number(i.balanceDue), locale, currency)}</span> },
   ];
 
   return (
@@ -63,15 +63,23 @@ export default function InvoicesPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        {INVOICE_STATUSES.map((s) => (
-          <button key={s.key} type="button" onClick={() => setStatusFilter(s.key)} className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${statusFilter === s.key ? "bg-[#2563eb] text-white" : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"}`}>
-            {t(s.labelKey)}
-          </button>
-        ))}
-      </div>
-
-      <GenericListView items={filtered as InvoiceRow[]} columns={columns} isLoading={invoicesQuery.isLoading} searchValue={search} onSearchChange={setSearch} searchPlaceholder={t("tradieWeb.searchInvoicesPlaceholder")} emptyMessage={t("tradieWeb.noInvoicesEmpty")} onRowClick={(i) => router.push(`/dashboard/invoices/${i.id}`)} />
+      <GenericListView
+        items={filtered as InvoiceRow[]}
+        columns={columns}
+        isLoading={invoicesQuery.isLoading}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={t("tradieWeb.searchInvoicesPlaceholder")}
+        toolbarActions={
+          <FilterTabs
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={INVOICE_STATUSES.map((s) => ({ value: s.key, label: t(s.labelKey) }))}
+          />
+        }
+        emptyMessage={t("tradieWeb.noInvoicesEmpty")}
+        onRowClick={(i) => router.push(`/dashboard/invoices/${i.id}`)}
+      />
       <ConvertJobInvoiceModal isOpen={convertOpen} onClose={() => setConvertOpen(false)} />
     </div>
   );

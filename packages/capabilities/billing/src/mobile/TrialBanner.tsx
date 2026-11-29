@@ -2,15 +2,16 @@ import React, { useState } from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { t } from "@kaesava/i18n";
 import { DESIGN_TOKENS, PLATFORM_STYLE } from "@kaesava/ui/mobile";
-import type { SubscriptionStatusDto } from "@kaesava/types";
+import type { BillingStatusInput } from "../ui-types.js";
 
 export interface TrialBannerProps {
-  status?: SubscriptionStatusDto | null;
+  status?: BillingStatusInput | null;
   isLoading?: boolean;
   onUpgrade: () => void;
+  onResume?: () => void;
 }
 
-export function TrialBanner({ status, isLoading, onUpgrade }: TrialBannerProps) {
+export function TrialBanner({ status, isLoading, onUpgrade, onResume }: TrialBannerProps) {
   const [dismissed, setDismissed] = useState(false);
 
   if (isLoading || !status || status.isSubscribed || dismissed) return null;
@@ -18,11 +19,16 @@ export function TrialBanner({ status, isLoading, onUpgrade }: TrialBannerProps) 
   const days = status.daysRemainingInTrial ?? 60;
   const showForTrial = status.isTrialActive && days <= 7;
   const showForPastDue = status.isPastDue;
-  if (!showForTrial && !showForPastDue) return null;
+  const showForPaused = status.isPaused;
+  if (!showForTrial && !showForPastDue && !showForPaused) return null;
 
   const message = status.isTrialActive
     ? t("subscription.bannerUrgent", { days: String(days) })
-    : t("subscription.bannerPastDue");
+    : status.isPaused
+      ? t("subscription.bannerPaused")
+      : t("subscription.bannerPastDue");
+  const ctaLabel = status.isPaused ? t("subscription.resumeSubscription") : t("subscription.upgradeCta");
+  const handleCta = status.isPaused ? (onResume ?? onUpgrade) : onUpgrade;
   const bgColor = status.isTrialActive
     ? days <= 3
       ? DESIGN_TOKENS.colors.burnRed
@@ -37,8 +43,8 @@ export function TrialBanner({ status, isLoading, onUpgrade }: TrialBannerProps) 
         </Text>
       </View>
       <View style={styles.actions}>
-        <TouchableOpacity onPress={onUpgrade} style={styles.ctaBtn} accessibilityRole="button">
-          <Text style={styles.ctaText}>{t("subscription.upgradeCta")}</Text>
+        <TouchableOpacity onPress={handleCta} style={styles.ctaBtn} accessibilityRole="button">
+          <Text style={styles.ctaText}>{ctaLabel}</Text>
         </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setDismissed(true)}

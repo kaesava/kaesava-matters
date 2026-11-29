@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { tmCustomers, tmCustomerSites, tmSites, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { contacts, contactSites, sites, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
 import type {
   CreateCustomerInputType,
   CreateSiteInputType,
@@ -17,7 +17,7 @@ export interface CrmActor {
 export async function createCustomerCommand(db: DbOrTx, actor: CrmActor, input: CreateCustomerInputType) {
   const now = new Date();
   const [created] = await db
-    .insert(tmCustomers)
+    .insert(contacts)
     .values({
       ...input,
       creditBalance: input.creditBalance ?? "0.00",
@@ -35,14 +35,14 @@ export async function createCustomerCommand(db: DbOrTx, actor: CrmActor, input: 
 export async function updateCustomerCommand(db: DbOrTx, actor: CrmActor, input: UpdateCustomerInputType) {
   const { id, ...fields } = input;
   const [updated] = await db
-    .update(tmCustomers)
+    .update(contacts)
     .set({ ...fields, updatedAt: new Date(), updatedBy: actor.userId })
     .where(
       and(
-        eq(tmCustomers.id, id),
-        eq(tmCustomers.tenantId, actor.tenantId),
-        eq(tmCustomers.appId, actor.appId),
-        isNull(tmCustomers.archivedAt)
+        eq(contacts.id, id),
+        eq(contacts.tenantId, actor.tenantId),
+        eq(contacts.appId, actor.appId),
+        isNull(contacts.archivedAt)
       )
     )
     .returning();
@@ -53,14 +53,14 @@ export async function updateCustomerCommand(db: DbOrTx, actor: CrmActor, input: 
 export async function archiveCustomerCommand(db: DbOrTx, actor: CrmActor, id: string) {
   const now = new Date();
   const [archived] = await db
-    .update(tmCustomers)
+    .update(contacts)
     .set({ archivedAt: now, archivedBy: actor.userId, updatedAt: now, updatedBy: actor.userId })
     .where(
       and(
-        eq(tmCustomers.id, id),
-        eq(tmCustomers.tenantId, actor.tenantId),
-        eq(tmCustomers.appId, actor.appId),
-        isNull(tmCustomers.archivedAt)
+        eq(contacts.id, id),
+        eq(contacts.tenantId, actor.tenantId),
+        eq(contacts.appId, actor.appId),
+        isNull(contacts.archivedAt)
       )
     )
     .returning();
@@ -72,34 +72,37 @@ export async function linkCustomerSiteCommand(db: DbOrTx, actor: CrmActor, input
   const now = new Date();
   const [existing] = await db
     .select()
-    .from(tmCustomerSites)
+    .from(contactSites)
     .where(
       and(
-        eq(tmCustomerSites.tenantId, actor.tenantId),
-        eq(tmCustomerSites.appId, actor.appId),
-        eq(tmCustomerSites.customerId, input.customerId),
-        eq(tmCustomerSites.siteId, input.siteId),
-        isNull(tmCustomerSites.archivedAt)
+        eq(contactSites.tenantId, actor.tenantId),
+        eq(contactSites.appId, actor.appId),
+        eq(contactSites.contactId, input.customerId),
+        eq(contactSites.siteId, input.siteId),
+        isNull(contactSites.archivedAt)
       )
     )
     .limit(1);
   if (existing) {
     const [updated] = await db
-      .update(tmCustomerSites)
+      .update(contactSites)
       .set({
         relationshipRole: input.relationshipRole,
         isPrimary: input.isPrimary,
         updatedAt: now,
         updatedBy: actor.userId,
       })
-      .where(eq(tmCustomerSites.id, existing.id))
+      .where(eq(contactSites.id, existing.id))
       .returning();
     return updated;
   }
   const [created] = await db
-    .insert(tmCustomerSites)
+    .insert(contactSites)
     .values({
-      ...input,
+      contactId: input.customerId,
+      siteId: input.siteId,
+      relationshipRole: input.relationshipRole,
+      isPrimary: input.isPrimary,
       tenantId: actor.tenantId,
       appId: actor.appId,
       createdAt: now,
@@ -115,7 +118,7 @@ export async function createSiteCommand(db: DbOrTx, actor: CrmActor, input: Crea
   const { customerId, relationshipRole, isPrimary, ...siteFields } = input;
   const now = new Date();
   const [created] = await db
-    .insert(tmSites)
+    .insert(sites)
     .values({
       ...siteFields,
       tenantId: actor.tenantId,
@@ -140,14 +143,14 @@ export async function createSiteCommand(db: DbOrTx, actor: CrmActor, input: Crea
 export async function updateSiteCommand(db: DbOrTx, actor: CrmActor, input: UpdateSiteInputType) {
   const { id, ...fields } = input;
   const [updated] = await db
-    .update(tmSites)
+    .update(sites)
     .set({ ...fields, updatedAt: new Date(), updatedBy: actor.userId })
     .where(
       and(
-        eq(tmSites.id, id),
-        eq(tmSites.tenantId, actor.tenantId),
-        eq(tmSites.appId, actor.appId),
-        isNull(tmSites.archivedAt)
+        eq(sites.id, id),
+        eq(sites.tenantId, actor.tenantId),
+        eq(sites.appId, actor.appId),
+        isNull(sites.archivedAt)
       )
     )
     .returning();
@@ -158,14 +161,14 @@ export async function updateSiteCommand(db: DbOrTx, actor: CrmActor, input: Upda
 export async function archiveSiteCommand(db: DbOrTx, actor: CrmActor, id: string) {
   const now = new Date();
   const [archived] = await db
-    .update(tmSites)
+    .update(sites)
     .set({ archivedAt: now, archivedBy: actor.userId, updatedAt: now, updatedBy: actor.userId })
     .where(
       and(
-        eq(tmSites.id, id),
-        eq(tmSites.tenantId, actor.tenantId),
-        eq(tmSites.appId, actor.appId),
-        isNull(tmSites.archivedAt)
+        eq(sites.id, id),
+        eq(sites.tenantId, actor.tenantId),
+        eq(sites.appId, actor.appId),
+        isNull(sites.archivedAt)
       )
     )
     .returning();

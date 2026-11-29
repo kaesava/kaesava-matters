@@ -12,6 +12,7 @@ import {
   MobileVisitAgendaCard,
   MobileWeekStrip,
 } from "@kaesava/capability-calendar/mobile";
+import { TrialBanner } from "@kaesava/capability-billing/mobile";
 import { DESIGN_TOKENS, MobileButton, MobileDetailLinkRow } from "@kaesava/ui/mobile";
 import { TradieWorkspaceShell } from "../../components/TradieWorkspaceShell";
 import { OnMyWaySmsButton } from "../../components/jobs/OnMyWaySmsButton";
@@ -29,6 +30,7 @@ export default function TodayScreen() {
   const weekRange = useMemo(() => getWeekRange(selectedDateIso, 1), [selectedDateIso]);
   const governanceQuery = trpc.getGovernanceInfo.useQuery(undefined, { enabled: !!session?.user });
   const profileQuery = trpc.getBusinessProfile.useQuery(undefined, { enabled: !!session?.user });
+  const subQuery = trpc.getSubscriptionStatus.useQuery(undefined, { enabled: !!session?.user });
   const boardQuery = trpc.dispatch.getBoard.useQuery(
     {
       rangeStart: `${weekRange.startIso}T00:00:00.000Z`,
@@ -82,7 +84,7 @@ export default function TodayScreen() {
   const unscheduledCount = boardQuery.data?.unscheduledJobs.length ?? 0;
   const nextVisitJobId = nextVisitEvent ? visitJobMap.get(nextVisitEvent.id) : undefined;
   const nextVisitAddress = nextVisitEvent ? visitAddressMap.get(nextVisitEvent.id) : undefined;
-  const tradieName = session?.user?.name || profileQuery.data?.businessName || t("tradieMobile.appName");
+  const tradieName = profileQuery.data?.businessName || session?.user?.name || t("tradieMobile.appName");
 
   return (
     <TradieWorkspaceShell
@@ -91,11 +93,19 @@ export default function TodayScreen() {
       scrollable={true}
       onNavigateSettings={() => router.push("/(app)/settings" as Href)}
       topBannerSlot={
-        unscheduledCount > 0 ? (
-          <Text style={styles.bannerText}>
-            {t("tradieMobile.unscheduledBanner", { count: String(unscheduledCount) })}
-          </Text>
-        ) : undefined
+        <View>
+          <TrialBanner
+            status={subQuery.data}
+            isLoading={subQuery.isLoading}
+            onUpgrade={() => router.push("/(app)/subscription" as Href)}
+            onResume={() => router.push("/(app)/subscription" as Href)}
+          />
+          {unscheduledCount > 0 ? (
+            <Text style={styles.bannerText}>
+              {t("tradieMobile.unscheduledBanner", { count: String(unscheduledCount) })}
+            </Text>
+          ) : null}
+        </View>
       }
     >
       <View style={styles.container}>

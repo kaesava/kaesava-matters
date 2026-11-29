@@ -1,4 +1,4 @@
-export { DESIGN_TOKENS, createDesignTokens, type DesignTokens } from '../tokens';
+export { DESIGN_TOKENS, createDesignTokens, type DesignTokens, type DesignTokenOverrides } from '../tokens';
 export * from '../hooks/AppThemeContext';
 export * from './shells/PlatformSettingsShell';
 export * from './Button';
@@ -66,4 +66,7 @@ export * from './ActivityHistoryTable';
 export * from './DetailDrawer';
 export * from './ContactLinks';
 export * from './GenericListView';
+export * from './FilterTabs';
+export * from './EntityPicker';
 export * from './SignaturePad';
+export * from './AvatarCropModal';

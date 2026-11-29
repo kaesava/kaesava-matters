@@ -1,7 +1,7 @@
 import { pgTable, uuid, varchar, text, numeric, boolean, timestamp } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
-import { tmCustomers } from "./tm_customer.js";
-import { tmSites } from "./tm_site.js";
+import { contacts } from "./contact.js";
+import { sites } from "./site.js";
 import { users } from "./user.js";
 
 /**
@@ -16,8 +16,8 @@ export const tmJobs = pgTable("tm_jobs", {
   priority: varchar("priority", { length: 24 }).notNull().default("NORMAL"),
   customerId: uuid("customer_id")
     .notNull()
-    .references(() => tmCustomers.id),
-  siteId: uuid("site_id").references(() => tmSites.id),
+    .references(() => contacts.id),
+  siteId: uuid("site_id").references(() => sites.id),
   leadTradieUserId: uuid("lead_tradie_user_id").references(() => users.id),
   scheduledStart: timestamp("scheduled_start", { withTimezone: true }),
   scheduledEnd: timestamp("scheduled_end", { withTimezone: true }),

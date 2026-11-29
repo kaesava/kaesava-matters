@@ -59,8 +59,8 @@ type QI<I, O> = ReturnType<typeof _typeHelper<I, O>>["qi"];
 type M<O> = ReturnType<typeof _typeHelper<void, O>>["m"];
 type MI<I, O> = ReturnType<typeof _typeHelper<I, O>>["mi"];
 
-type CustomerOut = { id: string; name: string; companyName: string | null; customerType: string; email: string | null; phone: string | null; mobile: string | null; abn: string | null; billingAddress: string | null; paymentTermsDays: number | null; notes: string | null };
-type SiteOut = { id: string; name: string; addressLine1: string; suburb: string | null; state: string | null; postcode: string | null; country: string; accessNotes: string | null; keySafeCode: string | null; siteContactName: string | null; siteContactPhone: string | null };
+type CustomerOut = { id: string; name: string; companyName: string | null; contactType: string; email: string | null; phone: string | null; mobile: string | null; taxId: string | null; billingAddress: string | null; paymentTermsDays: number | null; notes: string | null };
+type SiteOut = { id: string; name: string; addressLine1: string; suburb: string | null; state: string | null; postcode: string | null; country: string; accessNotes: string | null; accessCode: string | null; siteContactName: string | null; siteContactPhone: string | null };
 type PricebookItemOut = { id: string; sku: string | null; name: string; description: string | null; itemType: string; category: string | null; unitOfMeasure: string; searchAliases: string | null; unitCostExTax: string; markupPct: string; sellPriceExTax: string; taxCode: string; isFavourite: boolean; supplierName: string | null };
 type JobOut = { id: string; jobNumber: string; title: string; status: string; priority: string; customerId: string; siteId: string | null; scheduledStart: string | Date | null; scheduledEnd: string | Date | null; quotedAmountExTax: string | null; hasUnbilledExtras: boolean };
 type VisitOut = { id: string; jobId: string; title: string; status: string; scheduledStart: string | Date; scheduledEnd: string | Date; assignees: Array<{ userId: string }> };
@@ -86,27 +86,28 @@ type ChatMessageOut = { id: string; roomId: string; senderUserId: string; body: 
 type ReviewRequestOut = { id: string; jobId: string | null; invoiceId: string | null; customerId: string; googleReviewUrl: string | null; ratingScore: number | null; sentAt: string | Date };
 
 type TypedProcedures = {
-  getTenantStatus: Q<{ hasTenant: boolean; setupCompleted: boolean; tenantId?: string | null; role?: string | null }>;
+  getTenantStatus: Q<{ hasTenant: boolean; setupCompleted: boolean; tenantId?: string | null; role?: string | null; features?: Record<string, unknown> }>;
   createTenant: MI<{ name: string; displayName?: string; country?: string; currency?: string; timezone?: string }, { tenantId: string }>;
   listUserTenants: Q<Array<{ id: string; name: string; role: string }>>;
-  getUserProfile: Q<{ id: string; email: string; displayName: string; phoneNumber?: string | null }>;
-  updateUserProfile: MI<{ displayName: string; notificationEmail?: string; phoneNumber?: string }, { success: boolean }>;
-  getUserPreferences: Q<{ language?: string; locale?: string; currency?: string; country?: string; timezone?: string; tenantTimezone?: string; showIcons?: boolean; notificationEmail?: string | null; telemetryConsent?: string | null; notificationPreferences?: Record<string, { email?: boolean; push?: boolean }>; appPreferences?: Record<string, Record<string, unknown>> }>;
-  updateUserPreferences: MI<{ telemetryConsent?: "granted" | "denied"; notificationPreferences?: Record<string, { email?: boolean; push?: boolean }>; appPreferences?: Record<string, Record<string, unknown>> }, { success: boolean }>;
-  getTenantDetails: Q<{ id: string; name: string; country: string; currency: string; timezone: string; state?: string | null; postcode?: string | null; currentUserRole: string }>;
-  updateTenantDetails: MI<{ name: string; timezone: string; state?: string; postcode?: string }, { success: boolean }>;
-  listTenantMembers: Q<Array<{ id: string; userId: string; displayName: string; email: string; role: string; appRole?: string | null }>>;
+  getUserProfile: Q<{ id: string; email: string; displayName: string; avatarUrl?: string | null; phoneCountryCode?: string | null; phoneNumber?: string | null }>;
+  updateUserProfile: MI<{ displayName: string; notificationEmail?: string; phoneCountryCode?: string; phoneNumber?: string; avatarUrl?: string | null }, { success: boolean }>;
+  getUserPreferences: Q<{ appId?: string; language?: string; locale?: string; currency?: string; country?: string; timezone?: string; tenantTimezone?: string; showIcons?: boolean; notificationEmail?: string | null; telemetryConsent?: string | null; notificationPreferences?: Record<string, { email?: boolean; push?: boolean }>; appPreferences?: Record<string, Record<string, unknown>> }>;
+  updateUserPreferences: MI<{ timezone?: string; language?: "en"; showIcons?: boolean; telemetryConsent?: "granted" | "denied"; notificationPreferences?: Record<string, { email?: boolean; push?: boolean }>; appPreferences?: Record<string, Record<string, unknown>> }, { success: boolean }>;
+  getAuthMethods: Q<{ hasPassword: boolean; hasGoogle: boolean; googleAccountId?: string | null }>;
+  setAccountPassword: MI<{ newPassword: string }, { success: boolean }>;
+  getTenant: Q<{ id: string; name: string; country: string; currency: string; timezone: string; state?: string | null; postcode?: string | null; users?: Array<{ id: string; userId: string; role: string; appRole?: string | null }> } | null>;
+  updateTenant: MI<{ name: string; timezone?: string; state?: string; postcode?: string }, { success: boolean }>;
   inviteMember: MI<{ email: string; role: "MEMBER" | "VIEWER"; appRole?: string }, { success: boolean }>;
   removeMember: MI<{ memberId: string }, { success: boolean }>;
   getInviteDetails: QI<{ inviteToken: string }, InviteAcceptFlowProps["inviteDetails"]>;
   acceptInvite: MI<{ inviteToken: string }, { tenantId: string }>;
   leaveTenant: M<{ success: boolean }>;
-  deleteTenant: M<{ success: boolean }>;
-  exportTenantData: Q<unknown>;
+  deleteMyAccount: M<{ success: boolean }>;
+  exportData: Q<unknown>;
   getBusinessProfile: Q<{ businessName?: string | null; tradeType: string; abn?: string | null; gstRegistered: boolean; defaultTaxRatePercent: string; quotePrefix: string; nextQuoteNumber: number; invoicePrefix: string; nextInvoiceNumber: number; defaultPaymentTermsDays: number; defaultHourlyChargeRate?: string | null; bankAccountName?: string | null; bankBsb?: string | null; bankAccountNumber?: string | null } | null>;
   completeBusinessSetup: MI<CompleteBusinessSetupInputType, { success: boolean }>;
   updateBusinessProfile: MI<UpdateBusinessProfileInputType, { success: boolean }>;
-  listTeamMembersWithRates: Q<Array<{ userId: string; displayName: string; tradeLicenseNumber?: string | null; licenseExpiryDate?: string | null; internalHourlyCostRate?: string | null; defaultChargeOutRate?: string | null; isFieldActive: boolean }>>;
+  listTeamMembersWithRates: Q<Array<{ userId: string; email: string; displayName: string | null; role: string; appRole?: string | null; tradeLicenseNumber?: string | null; licenseExpiryDate?: string | null; internalHourlyCostRate?: string | null; defaultChargeOutRate?: string | null; isFieldActive: boolean }>>;
   upsertTeamMemberProfile: MI<UpsertTeamMemberProfileInputType, { success: boolean }>;
   getSeatEntitlements: Q<{ planType: string; subscriptionStatus: string; activeSeatsUsed: number; viewerSeatsUsed: number; maxActiveSeats: number; freeViewerSeats: number }>;
 };
@@ -157,6 +158,9 @@ type NestedProcedures = {
   field: R<{
     checkInVisit: MI<CheckInVisitInputType, { success: boolean }>;
     checkOutVisit: MI<CheckOutVisitInputType, { success: boolean }>;
+    logManualTime: MI<{ jobId: string; visitId?: string | null; startedAt: string; endedAt: string; breakMinutes?: number; isBillable?: boolean; notes?: string | null }, { id: string }>;
+    updateTimeEntry: MI<{ id: string; startedAt: string; endedAt: string; breakMinutes?: number; isBillable?: boolean; notes?: string | null }, { id: string }>;
+    deleteTimeEntry: MI<{ id: string }, { id: string; archived: boolean }>;
     listTimeEntries: QI<{ id: string }, TimeEntryOut[]>;
     createVariation: MI<CreateVariationInputType, VariationOut>;
     approveVariation: MI<ApproveVariationInputType, VariationOut>;

@@ -47,16 +47,15 @@ async function probeDevApiBase(): Promise<string> {
     }
   }
 
-  for (const port of [3011, 8787, 3001]) {
-    const candidate = `http://127.0.0.1:${port}`;
-    if (await probeHealth(candidate)) {
-      cachedActiveBase = candidate;
-      lastProbeTime = Date.now();
-      return cachedActiveBase;
-    }
+  // Never fall back to Money Matters API ports (3001/8787) to prevent cross-app tenant pollution.
+  const tradieDevCandidate = "http://127.0.0.1:3011";
+  if (await probeHealth(tradieDevCandidate)) {
+    cachedActiveBase = tradieDevCandidate;
+    lastProbeTime = Date.now();
+    return cachedActiveBase;
   }
 
-  return "http://127.0.0.1:3011";
+  return tradieDevCandidate;
 }
 
 async function resolveApiBase(): Promise<string> {

@@ -150,13 +150,17 @@ export function createTenantHandler(db: DbOrTx, hooks?: TenantLifecycleHooks<DbO
     const [existingPref] = await db
       .select()
       .from(userPreferences)
-      .where(eq(userPreferences.userId, userId))
+      .where(and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)))
       .limit(1);
 
     if (existingPref) {
       await db
         .update(userPreferences)
         .set({
+          displayName: input.displayName?.trim() || existingPref.displayName || resolvedDisplayName,
+          termsAcceptedAt: existingPref.termsAcceptedAt ?? now,
+          termsVersion: existingPref.termsVersion ?? CURRENT_TERMS_VERSION,
+          privacyVersion: existingPref.privacyVersion ?? CURRENT_PRIVACY_VERSION,
           timezone,
           phoneCountryCode: existingPref.phoneCountryCode || phoneCountryCode,
           updatedAt: now,
@@ -168,6 +172,11 @@ export function createTenantHandler(db: DbOrTx, hooks?: TenantLifecycleHooks<DbO
         .insert(userPreferences)
         .values({
           userId,
+          appId,
+          displayName: resolvedDisplayName,
+          termsAcceptedAt: now,
+          termsVersion: CURRENT_TERMS_VERSION,
+          privacyVersion: CURRENT_PRIVACY_VERSION,
           timezone,
           phoneCountryCode,
           createdBy: userId,

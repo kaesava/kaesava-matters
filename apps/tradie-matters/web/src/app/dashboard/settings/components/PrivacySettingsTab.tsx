@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { t } from "@kaesava/i18n";
 import { DataPrivacyAndExportSection, TenantDangerZoneSection } from "@kaesava/capability-tenant/web";
 import { trpc } from "../../../../lib/trpc";
 import { ANALYTICS_CONSENT_KEY } from "../../../../components/GoogleAnalytics";
@@ -20,7 +21,7 @@ export function PrivacySettingsTab({ tenantName, isOwner, isSoleOwner }: Props) 
     onSuccess: () => void utils.getUserPreferences.invalidate(),
   });
   const leaveTenant = trpc.leaveTenant.useMutation({ onSuccess: () => router.push("/complete-profile") });
-  const deleteTenant = trpc.deleteTenant.useMutation({ onSuccess: () => router.push("/complete-profile") });
+  const deleteTenant = trpc.deleteMyAccount.useMutation({ onSuccess: () => router.push("/complete-profile") });
   const [isExporting, setIsExporting] = useState(false);
 
   const handleToggleTelemetry = async (granted: boolean) => {
@@ -37,7 +38,7 @@ export function PrivacySettingsTab({ tenantName, isOwner, isSoleOwner }: Props) 
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      const data = await utils.exportTenantData.fetch();
+      const data = await utils.exportData.fetch();
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -53,6 +54,7 @@ export function PrivacySettingsTab({ tenantName, isOwner, isSoleOwner }: Props) 
   return (
     <div className="space-y-6">
       <DataPrivacyAndExportSection
+        privacyDetail={t("tradieWeb.privacy.commitmentBody")}
         telemetryConsent={prefQuery.data?.telemetryConsent === "granted" ? "granted" : "denied"}
         isExporting={isExporting}
         onToggleTelemetry={handleToggleTelemetry}

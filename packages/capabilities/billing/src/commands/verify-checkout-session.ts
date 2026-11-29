@@ -7,6 +7,7 @@ import { billingInvoices, type DbOrTx } from "@kaesava/db/rings/capabilities";
 import { validateEnv, resolveAppConfigOrDefault } from "@kaesava/config";
 import { z } from "zod";
 import { activateSubscriptionCommand } from "./activate-subscription.js";
+import { resolvePlanKeyFromStripe } from "../plan-resolver.js";
 
 const sessionIdSchema = z.string().regex(/^cs_(test|live)_[A-Za-z0-9]+$/);
 
@@ -33,7 +34,7 @@ export async function verifyCheckoutSessionCommand(
 
   const sessionTenantId = session.client_reference_id || session.metadata?.tenantId;
   if (!sessionTenantId || sessionTenantId !== tenantId) {
-    throw new Error("Stripe checkout session does not belong to this household.");
+    throw new Error("Stripe checkout session does not belong to this workspace.");
   }
 
   const isComplete = session.status === "complete";
@@ -50,21 +51,31 @@ export async function verifyCheckoutSessionCommand(
 
   let currentPeriodEnd = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   let priceId = "";
-  const planTypeResult = z.enum(["monthly", "annual", "founding"]).safeParse(session.metadata?.planType);
-  let planType: "monthly" | "annual" | "founding" = planTypeResult.success ? planTypeResult.data : "annual";
+  let interval: string | null = null;
 
   if (subscriptionObj) {
-    priceId = subscriptionObj.items.data[0]?.price.id || "";
+    const itemPrice = subscriptionObj.items.data[0]?.price;
+    priceId = itemPrice?.id || "";
+    interval = itemPrice?.recurring?.interval ?? null;
     if (subscriptionObj.current_period_end) {
       currentPeriodEnd = new Date(subscriptionObj.current_period_end * 1000);
     }
   } else if (subscriptionId) {
     const sub = await stripe.subscriptions.retrieve(subscriptionId);
-    priceId = sub.items.data[0]?.price.id || "";
+    const itemPrice = sub.items.data[0]?.price;
+    priceId = itemPrice?.id || "";
+    interval = itemPrice?.recurring?.interval ?? null;
     if (sub.current_period_end) {
       currentPeriodEnd = new Date(sub.current_period_end * 1000);
     }
   }
+
+  const planType = resolvePlanKeyFromStripe({
+    appId: session.metadata?.appId,
+    priceId,
+    metadataPlanType: session.metadata?.planType,
+    interval,
+  });
 
   await activateSubscriptionCommand(db, {
     tenantId,

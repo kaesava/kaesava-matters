@@ -45,7 +45,7 @@ export function JobMaterialsTab({ jobId, materials }: { jobId: string; materials
     setOpen(false);
   };
 
-  const pbOpts = [{ value: "", label: t("tradieWeb.noLinkedCustomer") }, ...(pricebookQuery.data ?? []).map((i) => ({ value: i.id, label: `${i.name} (${formatCurrency(Number(i.sellPriceExTax), currency, locale)})` }))];
+  const pbOpts = [{ value: "", label: t("tradieWeb.noLinkedCustomer") }, ...(pricebookQuery.data ?? []).map((i) => ({ value: i.id, label: `${i.name} (${formatCurrency(Number(i.sellPriceExTax), locale, currency)})` }))];
 
   return (
     <div className="space-y-4">
@@ -61,7 +61,7 @@ export function JobMaterialsTab({ jobId, materials }: { jobId: string; materials
             <div key={m.id} className="ui-card flex items-center justify-between gap-3">
               <div>
                 <div className="font-semibold text-sm text-[#1B2B4B]">{m.description}</div>
-                <div className="text-xs font-mono text-slate-500">{m.quantity} × {formatCurrency(Number(m.unitSellPriceExTax), currency, locale)}</div>
+                <div className="text-xs font-mono text-slate-500">{m.quantity} × {formatCurrency(Number(m.unitSellPriceExTax), locale, currency)}</div>
               </div>
               <Badge variant={m.isBillable ? "success" : "warning"}>{m.isBillable ? t("tradieWeb.billableBadge") : t("tradieWeb.nonBillableBadge")}</Badge>
             </div>

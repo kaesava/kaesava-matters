@@ -1,6 +1,7 @@
 import { registerAppDictionary } from "@kaesava/i18n";
 import { calendar } from "@kaesava/capability-calendar";
 import { chat } from "@kaesava/capability-chat/i18n";
+import { crmEn } from "@kaesava/capability-crm/i18n";
 import { tradieSms, tradieSync } from "@tradie-matters/capability-integrations/i18n";
 import {
   tradieCrm,
@@ -21,6 +22,7 @@ registerAppDictionary(tradieInvoices);
 registerAppDictionary(tradiePulse);
 registerAppDictionary(calendar);
 registerAppDictionary(chat);
+registerAppDictionary(crmEn);
 registerAppDictionary(tradieSync);
 registerAppDictionary(tradieSms);
 

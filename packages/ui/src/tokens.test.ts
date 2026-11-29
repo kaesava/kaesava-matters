@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DESIGN_TOKENS } from './tokens';
+import { DESIGN_TOKENS, createDesignTokens } from './tokens';
 
 describe('UI Design Tokens', () => {
   it('exposes palette colors matching specification', () => {
@@ -27,5 +27,18 @@ describe('UI Design Tokens', () => {
         }
       }
     }
+  });
+
+  it('merges brand.spinnerSymbol and color overrides via createDesignTokens', () => {
+    expect(DESIGN_TOKENS.brand.spinnerSymbol).toBeUndefined();
+    const tradie = createDesignTokens({ brand: { spinnerSymbol: 'T' } });
+    expect(tradie.brand.spinnerSymbol).toBe('T');
+    expect(tradie.colors.primary).toBe(DESIGN_TOKENS.colors.primary);
+
+    const money = createDesignTokens({
+      brand: { spinnerSymbol: '$' },
+    });
+    expect(money.brand.spinnerSymbol).toBe('$');
+    expect(money.colors.accent).toBe(DESIGN_TOKENS.colors.accent);
   });
 });

@@ -6,7 +6,7 @@ import {
   tmAccountingConnections,
   tmBusinessProfiles,
   tmCommLogs,
-  tmCustomers,
+  contacts,
   tmInvoices,
   tmJobs,
   tmJobVisits,
@@ -44,8 +44,8 @@ export function createTradieCronFunctions(inngest: Inngest) {
 
         const [customer] = await db
           .select()
-          .from(tmCustomers)
-          .where(eq(tmCustomers.id, q.customerId))
+          .from(contacts)
+          .where(eq(contacts.id, q.customerId))
           .limit(1);
         const targetEmail = customer?.email ?? null;
         const appConfig = resolveAppConfigOrDefault(q.appId);
@@ -116,8 +116,8 @@ export function createTradieCronFunctions(inngest: Inngest) {
 
         const [customer] = await db
           .select()
-          .from(tmCustomers)
-          .where(eq(tmCustomers.id, inv.customerId))
+          .from(contacts)
+          .where(eq(contacts.id, inv.customerId))
           .limit(1);
         const targetEmail = customer?.email ?? null;
         const subject = `Payment reminder: ${inv.documentTitle} ${inv.invoiceNumber}`;
@@ -188,7 +188,7 @@ export function createTradieCronFunctions(inngest: Inngest) {
       for (const visit of upcomingVisits) {
         const [job] = await db.select().from(tmJobs).where(eq(tmJobs.id, visit.jobId)).limit(1);
         if (!job) continue;
-        const [customer] = await db.select().from(tmCustomers).where(eq(tmCustomers.id, job.customerId)).limit(1);
+        const [customer] = await db.select().from(contacts).where(eq(contacts.id, job.customerId)).limit(1);
         if (!customer?.email) continue;
         try {
           const res = await sendEmail({

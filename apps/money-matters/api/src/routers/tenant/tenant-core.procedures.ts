@@ -178,14 +178,19 @@ export const tenantCoreProcedures = {
   switchTenant: authenticatedProcedure
     .input(z.object({ tenantId: z.string().uuid() }).strict())
     .mutation(async ({ input, ctx }) => {
+      const appId = ctx.appId || MONEY_MATTERS_APP_ID;
       const [membership] = await ctx.db
-        .select()
+        .select({ tenantId: tenantUsers.tenantId })
         .from(tenantUsers)
+        .innerJoin(tenants, eq(tenantUsers.tenantId, tenants.id))
         .where(
           and(
             eq(tenantUsers.tenantId, input.tenantId),
             eq(tenantUsers.userId, ctx.userId!),
-            eq(tenantUsers.inviteStatus, "ACCEPTED")
+            eq(tenants.appId, appId),
+            eq(tenantUsers.inviteStatus, "ACCEPTED"),
+            isNull(tenantUsers.archivedAt),
+            isNull(tenants.archivedAt)
           )
         )
         .limit(1);

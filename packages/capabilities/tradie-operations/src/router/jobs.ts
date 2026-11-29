@@ -1,3 +1,5 @@
+import { tmJobs } from "@kaesava/db/rings/tradie-matters";
+import { unarchiveEntityCommand } from "../archive-utils.js";
 import { IdInput } from "../crm/schemas.js";
 import {
   CreateJobInput,
@@ -47,6 +49,11 @@ export function createJobsRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       const c = requireTradieCtx(ctx);
       assertTradiePermission(c, "jobs:write");
       return archiveJobCommand(c.db, c, input.id);
+    }),
+    unarchive: deps.tenantProcedure.input(IdInput).mutation(async ({ ctx, input }) => {
+      const c = requireTradieCtx(ctx);
+      assertTradiePermission(c, "jobs:write");
+      return unarchiveEntityCommand(c.db, tmJobs, tmJobs, c, input.id);
     }),
   };
 }

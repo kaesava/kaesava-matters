@@ -1,6 +1,11 @@
 import { TRPCError, type AnyProcedure } from "@trpc/server";
 import { checkRateLimit } from "@kaesava/core";
 import {
+  createContactsRouter,
+  createSitesRouter as createCrmSitesRouter,
+  type CrmProcedureBuilder,
+} from "@kaesava/capability-crm/router";
+import {
   createActivityRouter,
   createCustomersRouter,
   createDispatchRouter,
@@ -16,9 +21,9 @@ import {
   createTimesheetsRouter,
   type TradieProcedureBuilder,
 } from "@tradie-matters/capability-operations/router";
-import { publicProcedure, tenantProcedure } from "../trpc/trpc.js";
+import { publicProcedure, writableTenantProcedure } from "../trpc/trpc.js";
 
-const proc = tenantProcedure as unknown as TradieProcedureBuilder<AnyProcedure>;
+const proc = writableTenantProcedure as unknown as TradieProcedureBuilder<AnyProcedure>;
 
 const rateLimitedPortalProc = publicProcedure.use(async ({ ctx, next }) => {
   const reqCtx = ctx as { req?: Request; env?: { UPSTASH_REDIS_REST_URL?: string; UPSTASH_REDIS_REST_TOKEN?: string } };
@@ -33,8 +38,18 @@ const rateLimitedPortalProc = publicProcedure.use(async ({ ctx, next }) => {
   return next();
 }) as unknown as TradieProcedureBuilder<AnyProcedure>;
 
-export const customersRouter = createCustomersRouter<AnyProcedure>({ tenantProcedure: proc });
-export const sitesRouter = createSitesRouter<AnyProcedure>({ tenantProcedure: proc });
+const crmProc = writableTenantProcedure as unknown as CrmProcedureBuilder<AnyProcedure>;
+const legacyCustomersRouter = createCustomersRouter<AnyProcedure>({ tenantProcedure: proc });
+const legacySitesRouter = createSitesRouter<AnyProcedure>({ tenantProcedure: proc });
+
+export const customersRouter = {
+  ...createContactsRouter<AnyProcedure>({ tenantProcedure: crmProc }),
+  getHistory: legacyCustomersRouter.getHistory,
+};
+export const sitesRouter = {
+  ...createCrmSitesRouter<AnyProcedure>({ tenantProcedure: crmProc }),
+  getHistory: legacySitesRouter.getHistory,
+};
 export const pricebookRouter = createPricebookRouter<AnyProcedure>({ tenantProcedure: proc });
 export const jobsRouter = createJobsRouter<AnyProcedure>({ tenantProcedure: proc });
 export const dispatchRouter = createDispatchRouter<AnyProcedure>({ tenantProcedure: proc });

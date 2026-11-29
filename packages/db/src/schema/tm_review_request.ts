@@ -2,7 +2,7 @@ import { pgTable, uuid, text, integer, timestamp, varchar } from "drizzle-orm/pg
 import { tenantAndTimestamps } from "./base.js";
 import { tmJobs } from "./tm_job.js";
 import { tmInvoices } from "./tm_invoice.js";
-import { tmCustomers } from "./tm_customer.js";
+import { contacts } from "./contact.js";
 
 /**
  * Customer satisfaction & Google Business Review booster request.
@@ -13,7 +13,7 @@ export const tmReviewRequests = pgTable("tm_review_requests", {
   invoiceId: uuid("invoice_id").references(() => tmInvoices.id),
   customerId: uuid("customer_id")
     .notNull()
-    .references(() => tmCustomers.id),
+    .references(() => contacts.id),
   googleReviewUrl: text("google_review_url"),
   publicTokenHash: varchar("public_token_hash", { length: 128 }),
   ratingScore: integer("rating_score"),

@@ -34,6 +34,7 @@ export function BusinessSettingsTab() {
   const updateProfile = trpc.updateBusinessProfile.useMutation({
     onSuccess: () => {
       void utils.getBusinessProfile.invalidate();
+      void utils.getTenant.invalidate();
       showToast({ type: "success", message: t("tradieWeb.settingsSaved") });
     },
   });

@@ -1,19 +1,29 @@
 
+"use client";
+
+import type React from "react";
+import { useAppTheme } from "../hooks/AppThemeContext";
+
 export interface SpinnerProps {
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   className?: string;
   color?: string;
   label?: string;
   direction?: "row" | "col";
+  /** Optional center badge/symbol (e.g. "$" or "T"); defaults to the app theme's `brand.spinnerSymbol`. */
+  symbol?: React.ReactNode;
 }
 
-export function Spinner({ size = "md", className = "", color, label, direction = "row" }: SpinnerProps) {
+export function Spinner({ size = "md", className = "", color, label, direction = "row", symbol }: SpinnerProps) {
+  const { brand } = useAppTheme();
+  const resolvedSymbol = symbol !== undefined ? symbol : brand.spinnerSymbol;
+
   const dimensions = {
-    xs: { outer: "w-4 h-4", inner: "w-2 h-2", text: "text-[10px]" },
-    sm: { outer: "w-5 h-5", inner: "w-2.5 h-2.5", text: "text-xs" },
-    md: { outer: "w-8 h-8", inner: "w-4 h-4", text: "text-xs" },
-    lg: { outer: "w-12 h-12", inner: "w-6 h-6", text: "text-sm" },
-    xl: { outer: "w-16 h-16", inner: "w-8 h-8", text: "text-base" },
+    xs: { outer: "w-4 h-4", inner: "w-2 h-2", text: "text-[10px]", symbolText: "text-[6px]" },
+    sm: { outer: "w-5 h-5", inner: "w-2.5 h-2.5", text: "text-xs", symbolText: "text-[7px]" },
+    md: { outer: "w-8 h-8", inner: "w-4 h-4", text: "text-xs", symbolText: "text-[9px]" },
+    lg: { outer: "w-12 h-12", inner: "w-6 h-6", text: "text-sm", symbolText: "text-xs" },
+    xl: { outer: "w-16 h-16", inner: "w-8 h-8", text: "text-base", symbolText: "text-sm" },
   };
 
   const currentDim = dimensions[size] || dimensions.md;
@@ -43,12 +53,12 @@ export function Spinner({ size = "md", className = "", color, label, direction =
             animationDuration: "0.85s",
           }}
         />
-        {/* Inner Pulsing Money Core ($) */}
+        {/* Inner Pulsing Core */}
         <div
           className={`rounded-full flex items-center justify-center font-bold text-white shadow-sm animate-pulse ${currentDim.inner}`}
           style={{ backgroundColor: primaryColor }}
         >
-          <span className="text-[9px] leading-none font-mono font-black">$</span>
+          {resolvedSymbol ? <span className={`${currentDim.symbolText} leading-none font-mono font-black`}>{resolvedSymbol}</span> : null}
         </div>
       </div>
 

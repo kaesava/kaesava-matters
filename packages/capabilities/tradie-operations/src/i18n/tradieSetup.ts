@@ -17,13 +17,11 @@ export const tradieSetup = {
     bankBsbLabel: "BSB",
     bankAccountNumberLabel: "Account Number",
     completeSetupAction: "Complete Setup",
-    saveProfileAction: "Save Business Profile",
     teamTitle: "Crew & Rates",
     licenseNumberLabel: "Trade License Number",
     licenseExpiryLabel: "License Expiry Date",
     internalCostRateLabel: "Internal Hourly Cost Rate",
     chargeOutRateLabel: "Default Charge-Out Rate",
     fieldActiveLabel: "Active in Field",
-    costRateRestricted: "Restricted",
   },
 } as const;

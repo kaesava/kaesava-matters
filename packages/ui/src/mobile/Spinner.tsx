@@ -1,12 +1,15 @@
 import { useEffect, useRef } from "react";
 import { View, Text, StyleSheet, Animated, Easing, ViewStyle, StyleProp } from "react-native";
 import { DESIGN_TOKENS } from "../tokens";
+import { useAppTheme } from "../hooks/AppThemeContext";
 
 export interface SpinnerProps {
   size?: "small" | "large";
   color?: string;
   label?: string;
   style?: StyleProp<ViewStyle>;
+  /** Optional center badge/symbol (e.g. "$" or "T"); defaults to the app theme's `brand.spinnerSymbol`. */
+  symbol?: string | null;
 }
 
 export function Spinner({
@@ -14,7 +17,10 @@ export function Spinner({
   color = DESIGN_TOKENS.colors.accent,
   label,
   style,
+  symbol,
 }: SpinnerProps) {
+  const { brand } = useAppTheme();
+  const resolvedSymbol = symbol !== undefined ? symbol : brand.spinnerSymbol;
   const spinAnim = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
@@ -82,7 +88,7 @@ export function Spinner({
             },
           ]}
         />
-        {/* Inner Pulsing Money Core ($) */}
+        {/* Inner Pulsing Brand Core */}
         <Animated.View
           style={[
             styles.coinCore,
@@ -95,7 +101,7 @@ export function Spinner({
             },
           ]}
         >
-          <Text style={[styles.coinText, { fontSize }]}>$</Text>
+          {resolvedSymbol ? <Text style={[styles.coinText, { fontSize }]}>{resolvedSymbol}</Text> : null}
         </Animated.View>
       </View>
 

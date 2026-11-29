@@ -82,7 +82,7 @@ const updateProfileInput = z.object({
   notificationEmail: z.string().email(),
   phoneCountryCode: z.string().max(10).optional(),
   phoneNumber: z.string().max(30).optional(),
-  avatarUrl: z.string().nullable().optional(),
+  avatarUrl: z.string().max(300_000).nullable().optional(),
 }).strict();
 
 const updatePreferencesInput = z.object({
@@ -184,11 +184,11 @@ export function createTenantRouter<TProc>(deps: CreateTenantRouterDeps<TProc>) {
       );
     }),
     getUserProfile: deps.authenticatedProcedure.query(async ({ ctx }) =>
-      getUserProfileHandler(ctx.userId ?? "", ctx.tenantId, ctx.db)
+      getUserProfileHandler(ctx.userId ?? "", ctx.tenantId, ctx.db, ctx.appId)
     ),
     updateUserProfile: deps.authenticatedProcedure
       .input(updateProfileInput)
-      .mutation(async ({ ctx, input }) => updateUserProfileHandler(input, ctx.userId ?? "", ctx.db)),
+      .mutation(async ({ ctx, input }) => updateUserProfileHandler(input, ctx.userId ?? "", ctx.db, ctx.appId)),
     getUserPreferences: deps.tenantProcedure.query(async ({ ctx }) => {
       const tCtx = requireTenantCtx(ctx);
       return getUserPreferencesHandler(tCtx.userId, tCtx.tenantId, tCtx.appId, tCtx.db);

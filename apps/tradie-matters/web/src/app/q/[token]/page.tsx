@@ -74,13 +74,13 @@ export default function QuotePortalPage() {
           {activeLines.map((l) => (
             <div key={l.id} className="flex justify-between text-sm border-b border-slate-100 pb-2">
               <span className="text-[#1B2B4B]">{l.description} × {l.quantity}</span>
-              <span className="font-mono font-semibold">{formatCurrency(Number(l.lineTotalIncTax), currency, locale)}</span>
+              <span className="font-mono font-semibold">{formatCurrency(Number(l.lineTotalIncTax), locale, currency)}</span>
             </div>
           ))}
           <div className="pt-2 text-right space-y-1 text-sm">
-            <p className="text-slate-500">{t("tradieWeb.subtotalExGst")}: <span className="font-mono">{formatCurrency(totals.subtotalExTax, currency, locale)}</span></p>
-            <p className="text-slate-500">{t("tradieWeb.gstAmountLabel")}: <span className="font-mono">{formatCurrency(totals.totalTax, currency, locale)}</span></p>
-            <p className="text-lg font-extrabold text-[#1B2B4B]">{t("tradieWeb.totalIncGstLabel")}: <span className="font-mono">{formatCurrency(totals.totalIncTax, currency, locale)}</span></p>
+            <p className="text-slate-500">{t("tradieWeb.subtotalExGst")}: <span className="font-mono">{formatCurrency(totals.subtotalExTax, locale, currency)}</span></p>
+            <p className="text-slate-500">{t("tradieWeb.gstAmountLabel")}: <span className="font-mono">{formatCurrency(totals.totalTax, locale, currency)}</span></p>
+            <p className="text-lg font-extrabold text-[#1B2B4B]">{t("tradieWeb.totalIncGstLabel")}: <span className="font-mono">{formatCurrency(totals.totalIncTax, locale, currency)}</span></p>
           </div>
         </div>
 

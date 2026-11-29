@@ -24,7 +24,7 @@ export default function SchedulePage() {
   const crewQuery = trpc.listTeamMembersWithRates.useQuery();
   const rescheduleMut = trpc.dispatch.rescheduleVisit.useMutation({ onSuccess: () => utils.dispatch.getBoard.invalidate() });
 
-  const resources: CalendarResource[] = (crewQuery.data ?? []).map((m) => ({ id: m.userId, name: m.displayName }));
+  const resources: CalendarResource[] = (crewQuery.data ?? []).map((m) => ({ id: m.userId, name: m.displayName || m.email }));
   const visits = boardQuery.data?.visits ?? [];
   const visitEvents: CalendarEventItem[] = visits.map((v) => ({
     id: v.id,

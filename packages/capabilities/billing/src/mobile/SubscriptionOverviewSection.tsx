@@ -2,24 +2,28 @@ import React from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { t } from "@kaesava/i18n";
 import { MobileBadge, MobileButton, SettingsCard, fmtDate, useAppTheme } from "@kaesava/ui/mobile";
-import type { SubscriptionStatusDto } from "@kaesava/types";
+import type { BillingStatusInput } from "../ui-types.js";
 
 export interface SubscriptionOverviewSectionProps {
-  status?: SubscriptionStatusDto | null;
+  status?: BillingStatusInput | null;
   isLoading?: boolean;
   isSyncing?: boolean;
   isOpeningPortal?: boolean;
   supportEmail?: string;
+  planLabels?: Record<string, string>;
   onUpgrade: () => void;
   onManagePortal: () => void;
   onSync?: () => void;
 }
 
-function resolvePlanLabel(status: SubscriptionStatusDto): string {
+function resolvePlanLabel(status: BillingStatusInput, planLabels?: Record<string, string>): string {
+  if (status.isPaused) return t("subscription.tierPaused");
   if (status.isSubscribed) {
+    if (status.planType && planLabels?.[status.planType]) return planLabels[status.planType];
     if (status.planType === "founding") return t("subscription.tierFounding");
     if (status.planType === "monthly") return t("subscription.tierMonthly");
-    return t("subscription.tierAnnual");
+    if (status.planType === "annual") return t("subscription.tierAnnual");
+    return t("subscription.tierActive");
   }
   if (status.isPastDue) return t("subscription.tierPastDue");
   if (status.isTrialActive) return t("subscription.tierTrial", { days: String(status.daysRemainingInTrial ?? 0) });
@@ -32,6 +36,7 @@ export function SubscriptionOverviewSection({
   isSyncing,
   isOpeningPortal,
   supportEmail,
+  planLabels,
   onUpgrade,
   onManagePortal,
   onSync,
@@ -39,23 +44,29 @@ export function SubscriptionOverviewSection({
   const { colors } = useAppTheme();
   if (isLoading || !status) return null;
 
-  const badgeText = status.isSubscribed
-    ? status.cancelAtPeriodEnd
-      ? t("subscription.cancelingBadge")
-      : t("subscription.activeBadge")
-    : status.isTrialActive
-      ? t("subscription.trialBadge")
-      : t("subscription.upgradeBadge");
+  const badgeText = status.isPaused
+    ? t("subscription.pausedBadge")
+    : status.isSubscribed
+      ? status.cancelAtPeriodEnd
+        ? t("subscription.cancelingBadge")
+        : t("subscription.activeBadge")
+      : status.isTrialActive
+        ? t("subscription.trialBadge")
+        : t("subscription.upgradeBadge");
   const renewDate = status.nextBillingAt || status.subscriptionEndsAt;
+  const showPortalCta = status.isSubscribed || status.isPaused || status.isPastDue;
 
   return (
     <SettingsCard title={t("subscription.currentSubscription")}>
       <View style={styles.headerRow}>
-        <Text style={[styles.planLabel, { color: colors.textPrimary }]}>{resolvePlanLabel(status)}</Text>
+        <Text style={[styles.planLabel, { color: colors.textPrimary }]}>{resolvePlanLabel(status, planLabels)}</Text>
         <MobileBadge variant={status.isSubscribed && !status.cancelAtPeriodEnd ? "success" : "warning"}>
           {badgeText}
         </MobileBadge>
       </View>
+      {status.isPaused && (
+        <Text style={[styles.meta, { color: colors.textMuted }]}>{t("subscription.pausedBannerDesc")}</Text>
+      )}
       {renewDate && status.isSubscribed && (
         <Text style={[styles.meta, { color: colors.textMuted }]}>
           {status.cancelAtPeriodEnd
@@ -65,9 +76,9 @@ export function SubscriptionOverviewSection({
       )}
       <Text style={[styles.meta, { color: colors.textMuted }]}>{t("subscription.billingDesc")}</Text>
       <View style={styles.actions}>
-        {status.isSubscribed ? (
+        {showPortalCta ? (
           <MobileButton
-            title={status.cancelAtPeriodEnd ? t("subscription.resumeSubscription") : t("subscription.manageSubscription")}
+            title={status.cancelAtPeriodEnd || status.isPaused ? t("subscription.resumeSubscription") : t("subscription.manageSubscription")}
             onPress={onManagePortal}
             loading={isOpeningPortal}
           />

@@ -17,12 +17,22 @@ export interface UserProfileSettingsProps {
   displayName: string;
   loginEmail: string;
   notificationEmail: string;
+  phoneCountryCode?: string;
   phoneNumber?: string;
+  avatarUrl?: string | null;
+  timezone?: string;
+  language?: "en";
+  showIcons?: boolean;
   isSaving?: boolean;
   onSave: (input: {
     displayName: string;
     notificationEmail: string;
+    phoneCountryCode?: string;
     phoneNumber?: string;
+    avatarUrl?: string | null;
+    timezone?: string;
+    language?: "en";
+    showIcons?: boolean;
   }) => Promise<void>;
 }
 
@@ -35,6 +45,9 @@ export interface TenantDetailsProps {
   postcode?: string | null;
   isOwner: boolean;
   isSaving?: boolean;
+  title?: string;
+  nameLabel?: string;
+  saveLabel?: string;
   terminology?: Partial<AppTerminologyConfig>;
   onSave: (input: {
     name: string;
@@ -48,6 +61,7 @@ export interface TenantMembersProps {
   members: TenantMemberItem[];
   currentUserId: string;
   isOwner: boolean;
+  title?: string;
   roleOptions?: readonly AppRoleOption[];
   isInviting?: boolean;
   onInvite: (input: {
@@ -82,6 +96,7 @@ export interface ArchivedItemsProps {
 export interface DataPrivacyAndExportProps {
   telemetryConsent: "granted" | "denied" | null;
   isExporting?: boolean;
+  privacyDetail?: string;
   onToggleTelemetry: (granted: boolean) => Promise<void>;
   onExportData: () => Promise<void>;
   onOpenPrivacyPolicy?: () => void;

@@ -1,7 +1,7 @@
 import { pgTable, uuid, varchar, text, integer, numeric, boolean, date, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
-import { tmCustomers } from "./tm_customer.js";
-import { tmSites } from "./tm_site.js";
+import { contacts } from "./contact.js";
+import { sites } from "./site.js";
 import { tmJobs } from "./tm_job.js";
 import { tmQuotes } from "./tm_quote.js";
 import { fileNotes } from "./file_note.js";
@@ -16,8 +16,8 @@ export const tmInvoices = pgTable("tm_invoices", {
   status: varchar("status", { length: 32 }).notNull().default("DRAFT"),
   customerId: uuid("customer_id")
     .notNull()
-    .references(() => tmCustomers.id),
-  siteId: uuid("site_id").references(() => tmSites.id),
+    .references(() => contacts.id),
+  siteId: uuid("site_id").references(() => sites.id),
   jobId: uuid("job_id").references(() => tmJobs.id),
   quoteId: uuid("quote_id").references(() => tmQuotes.id),
   issueDate: date("issue_date").notNull(),

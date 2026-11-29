@@ -1,11 +1,11 @@
 import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
 import {
-  tmCustomers,
+  contacts,
   tmJobAttachments,
   tmJobs,
   tmJobVisits,
   tmMaterialUsages,
-  tmSites,
+  sites,
   tmTimeEntries,
   tmVariations,
   type DbOrTx,
@@ -80,9 +80,9 @@ export async function getJobDetailQuery(db: DbOrTx, tenantId: string, appId: str
     .limit(1);
   if (!job) return null;
 
-  const [customer] = await db.select().from(tmCustomers).where(eq(tmCustomers.id, job.customerId)).limit(1);
+  const [customer] = await db.select().from(contacts).where(eq(contacts.id, job.customerId)).limit(1);
   const site = job.siteId
-    ? (await db.select().from(tmSites).where(eq(tmSites.id, job.siteId)).limit(1))[0] ?? null
+    ? (await db.select().from(sites).where(eq(sites.id, job.siteId)).limit(1))[0] ?? null
     : null;
   const children = await fetchJobChildren(db, tenantId, appId, job.id);
 

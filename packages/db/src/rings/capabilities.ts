@@ -8,3 +8,8 @@ export * from "../schema/chat_room.js";
 export * from "../schema/chat_member.js";
 export * from "../schema/chat_message.js";
 export * from "../schema/chat_read.js";
+export * from "../schema/contact.js";
+export * from "../schema/site.js";
+export * from "../schema/contact_site.js";
+export * from "../schema/catalog_item.js";
+export * from "../schema/time_entry.js";

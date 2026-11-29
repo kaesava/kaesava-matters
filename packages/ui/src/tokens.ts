@@ -79,20 +79,30 @@ export const DESIGN_TOKENS = {
     heading: "Serene Finance",
     body: "Inter",
     mono: "JetBrains Mono, monospace"
-  }
+  },
+  brand: {
+    spinnerSymbol: undefined as string | undefined,
+  },
 } as const;
 
 export type DesignTokens = typeof DESIGN_TOKENS;
 
+export interface DesignTokenOverrides {
+  colors?: Partial<DesignTokens["colors"]>;
+  brand?: Partial<DesignTokens["brand"]>;
+}
+
 export function createDesignTokens(
-  colorOverrides?: Partial<DesignTokens["colors"]>
+  overrides?: DesignTokenOverrides
 ): DesignTokens {
-  if (!colorOverrides) return DESIGN_TOKENS;
+  if (!overrides) return DESIGN_TOKENS;
   return {
     ...DESIGN_TOKENS,
-    colors: {
-      ...DESIGN_TOKENS.colors,
-      ...colorOverrides,
-    },
+    colors: overrides.colors
+      ? { ...DESIGN_TOKENS.colors, ...overrides.colors }
+      : DESIGN_TOKENS.colors,
+    brand: overrides.brand
+      ? { ...DESIGN_TOKENS.brand, ...overrides.brand }
+      : DESIGN_TOKENS.brand,
   };
 }

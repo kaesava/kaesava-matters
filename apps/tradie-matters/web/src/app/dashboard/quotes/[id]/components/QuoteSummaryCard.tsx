@@ -90,11 +90,11 @@ export function QuoteSummaryCard({
       </label>
 
       <div className="border-t border-slate-100 pt-3 space-y-1 text-sm text-right">
-        <p className="text-slate-500">{t("tradieWeb.subtotalExGst")}: <span className="font-mono font-semibold text-[#1B2B4B]">{formatCurrency(totals.subtotalExTax, currency, locale)}</span></p>
-        <p className="text-slate-500">{t("tradieWeb.gstAmountLabel")}: <span className="font-mono font-semibold text-[#1B2B4B]">{formatCurrency(totals.totalTax, currency, locale)}</span></p>
-        <p className="text-base font-extrabold text-[#1B2B4B]">{t("tradieWeb.totalIncGstLabel")}: <span className="font-mono">{formatCurrency(totals.totalIncTax, currency, locale)}</span></p>
+        <p className="text-slate-500">{t("tradieWeb.subtotalExGst")}: <span className="font-mono font-semibold text-[#1B2B4B]">{formatCurrency(totals.subtotalExTax, locale, currency)}</span></p>
+        <p className="text-slate-500">{t("tradieWeb.gstAmountLabel")}: <span className="font-mono font-semibold text-[#1B2B4B]">{formatCurrency(totals.totalTax, locale, currency)}</span></p>
+        <p className="text-base font-extrabold text-[#1B2B4B]">{t("tradieWeb.totalIncGstLabel")}: <span className="font-mono">{formatCurrency(totals.totalIncTax, locale, currency)}</span></p>
         {totals.depositAmountDue > 0 && (
-          <p className="text-xs font-bold text-[#2563eb]">{t("tradieQuotes.depositRequired")}: <span className="font-mono">{formatCurrency(totals.depositAmountDue, currency, locale)}</span></p>
+          <p className="text-xs font-bold text-[#2563eb]">{t("tradieQuotes.depositRequired")}: <span className="font-mono">{formatCurrency(totals.depositAmountDue, locale, currency)}</span></p>
         )}
       </div>
 

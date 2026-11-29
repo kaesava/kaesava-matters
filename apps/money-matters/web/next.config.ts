@@ -13,6 +13,7 @@ const nextConfig: NextConfig = {
     "@kaesava/capability-notifications",
     "@kaesava/capability-assistant",
     "@kaesava/capability-auth",
+    "@kaesava/capability-billing",
     "@kaesava/capability-schedules",
     "@kaesava/capability-file-notes",
   ],

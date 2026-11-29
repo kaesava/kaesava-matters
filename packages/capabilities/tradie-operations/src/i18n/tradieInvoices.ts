@@ -1,14 +1,12 @@
 export const tradieInvoices = {
   tradieInvoices: {
     title: "Invoices",
-    taxInvoice: "Tax Invoice",
     invoice: "Invoice",
     noGstCharged: "No GST has been charged",
     convertJobToInvoice: "Create Invoice from Job",
     sendInvoice: "Send Invoice",
     recordPayment: "Record Payment",
     issueCreditNote: "Issue Credit Note",
-    applyCredit: "Apply Customer Credit",
     refundPayment: "Refund Payment",
     payOnline: "Pay Online",
     payByBankDirectDebit: "Pay by Bank Direct Debit (BECS)",
@@ -21,7 +19,5 @@ export const tradieInvoices = {
     statusPartiallyPaid: "Partially Paid",
     statusPaid: "Paid",
     statusOverdue: "Overdue",
-    statusDisputed: "Disputed",
-    statusVoid: "Void",
   },
 } as const;

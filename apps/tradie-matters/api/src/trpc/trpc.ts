@@ -54,6 +54,13 @@ export const authenticatedProcedure = t.procedure.use(async ({ ctx, next }) => {
   });
 });
 
+export const privateAuthenticatedProcedure = authenticatedProcedure.use(async ({ ctx, next }) => {
+  return ctx.db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT set_config('app.current_user_id', ${ctx.userId}, true)`);
+    return next({ ctx: { ...ctx, db: tx } });
+  });
+});
+
 export const tenantProcedure = t.procedure.use(async ({ ctx, next }) => {
   if (!ctx.session || !ctx.tenantId || !ctx.appId || !ctx.userId) {
     throw new TRPCError({
@@ -148,6 +155,7 @@ export function requiresWriteAccess(ctx: {
     ctx.subscriptionStatus.isTrialExpired ||
     ctx.subscriptionStatus.isGracePeriod ||
     ctx.subscriptionStatus.isPastDue ||
+    ctx.subscriptionStatus.isPaused ||
     ctx.subscriptionStatus.isDeactivated;
   const decision = evaluateSubscriptionWriteAccess({
     isReadOnly,
@@ -163,3 +171,10 @@ export function requiresWriteAccess(ctx: {
     });
   }
 }
+
+export const writableTenantProcedure = tenantProcedure.use(async ({ ctx, type, next }) => {
+  if (type === "mutation") {
+    requiresWriteAccess(ctx);
+  }
+  return next();
+});

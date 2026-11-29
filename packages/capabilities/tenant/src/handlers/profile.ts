@@ -9,7 +9,10 @@ function getCountryDefaults(country?: string | null) {
 }
 
 export async function getUserPreferencesHandler(userId: string, tenantId: string, appId: string, db: DbOrTx) {
-  const [globalPref] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+  const [globalPref] = await db
+    .select()
+    .from(userPreferences)
+    .where(and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)));
   const [tenantPref] = await db
     .select()
     .from(tenantUserPreferences)
@@ -47,11 +50,11 @@ export async function getUserPreferencesHandler(userId: string, tenantId: string
   };
 }
 
-export async function isUserTelemetryGranted(db: DbOrTx, userId: string): Promise<boolean> {
+export async function isUserTelemetryGranted(db: DbOrTx, userId: string, appId?: string): Promise<boolean> {
   const [pref] = await db
     .select({ telemetryConsent: userPreferences.telemetryConsent })
     .from(userPreferences)
-    .where(eq(userPreferences.userId, userId))
+    .where(appId ? and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)) : eq(userPreferences.userId, userId))
     .limit(1);
   return pref?.telemetryConsent === "granted";
 }
@@ -71,7 +74,10 @@ export async function updateUserPreferencesHandler(
   appId: string,
   db: DbOrTx
 ) {
-  const [existingGlobal] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+  const [existingGlobal] = await db
+    .select()
+    .from(userPreferences)
+    .where(and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)));
   if (existingGlobal) {
     await db
       .update(userPreferences)
@@ -90,6 +96,7 @@ export async function updateUserPreferencesHandler(
   } else {
     await db.insert(userPreferences).values({
       userId,
+      appId,
       showIcons: input.showIcons ?? true,
       telemetryConsent: input.telemetryConsent ?? null,
       hideAmountsInNotifications: input.hideAmountsInNotifications ?? false,
@@ -136,17 +143,20 @@ export async function updateUserPreferencesHandler(
   return { success: true };
 }
 
-export async function getUserProfileHandler(userId: string, tenantId: string | null | undefined, db: DbOrTx) {
+export async function getUserProfileHandler(userId: string, tenantId: string | null | undefined, db: DbOrTx, appId?: string) {
   const [u] = await db.select().from(users).where(eq(users.id, userId));
-  const [pref] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+  const [pref] = await db
+    .select()
+    .from(userPreferences)
+    .where(appId ? and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)) : eq(userPreferences.userId, userId));
   const [tenantObj] = tenantId ? await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1) : [null];
   const defaults = getCountryDefaults(tenantObj?.country);
 
   return {
     id: userId,
     email: u?.email || "",
-    displayName: u?.displayName || "",
-    avatarUrl: u?.avatarUrl || null,
+    displayName: pref?.displayName || u?.displayName || "",
+    avatarUrl: pref?.avatarUrl ?? u?.avatarUrl ?? null,
     notificationEmail: pref?.notificationEmail || u?.email || "",
     phoneCountryCode: pref?.phoneCountryCode && pref.phoneCountryCode !== "+61" ? pref.phoneCountryCode : (defaults?.phoneCountryCode || pref?.phoneCountryCode || "+61"),
     phoneNumber: pref?.phoneNumber || "",
@@ -158,7 +168,8 @@ export async function getUserProfileHandler(userId: string, tenantId: string | n
 export async function updateUserProfileHandler(
   input: { displayName: string; notificationEmail: string; phoneCountryCode?: string; phoneNumber?: string; avatarUrl?: string | null },
   userId: string,
-  db: DbOrTx
+  db: DbOrTx,
+  appId?: string
 ) {
   const normalizedAvatar = input.avatarUrl !== undefined ? (input.avatarUrl || null) : undefined;
   await db
@@ -180,20 +191,28 @@ export async function updateUserProfileHandler(
     // Non-blocking: neon_auth.user table may not exist in mock DB or test environments
   }
 
-  const [existingPref] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+  const [existingPref] = await db
+    .select()
+    .from(userPreferences)
+    .where(appId ? and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)) : eq(userPreferences.userId, userId));
   if (existingPref) {
     await db
       .update(userPreferences)
       .set({
+        displayName: input.displayName,
+        ...(normalizedAvatar !== undefined ? { avatarUrl: normalizedAvatar } : {}),
         notificationEmail: input.notificationEmail,
         phoneCountryCode: input.phoneCountryCode ?? existingPref.phoneCountryCode,
         phoneNumber: input.phoneNumber !== undefined ? (input.phoneNumber || null) : existingPref.phoneNumber,
         updatedAt: new Date(),
       })
       .where(eq(userPreferences.id, existingPref.id));
-  } else {
+  } else if (appId) {
     await db.insert(userPreferences).values({
       userId,
+      appId,
+      displayName: input.displayName,
+      avatarUrl: normalizedAvatar ?? null,
       notificationEmail: input.notificationEmail,
       phoneCountryCode: input.phoneCountryCode || "+61",
       phoneNumber: input.phoneNumber || null,

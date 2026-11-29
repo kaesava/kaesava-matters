@@ -14,13 +14,20 @@ const PROVIDERS: Array<{ id: "XERO" | "MYOB" | "QBO"; labelKey: string }> = [
 export function AccountingSyncSection() {
   const { success, error: showError } = useToast();
   const utils = trpc.useUtils();
-  const connectionsQuery = trpc.accounting.listConnections.useQuery();
+  const tenantStatus = trpc.getTenantStatus.useQuery(undefined, { retry: false });
+  const accountingSyncEnabled = Boolean(tenantStatus.data?.features?.accountingSync);
+  const connectionsQuery = trpc.accounting.listConnections.useQuery(undefined, {
+    enabled: accountingSyncEnabled,
+    retry: false,
+  });
   const saveMut = trpc.accounting.saveConnection.useMutation({
     onSuccess: async () => {
       await utils.accounting.listConnections.invalidate();
     },
     onError: (err) => showError(err.message),
   });
+
+  if (!accountingSyncEnabled) return null;
 
   const connections = connectionsQuery.data ?? [];
 

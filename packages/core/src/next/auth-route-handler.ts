@@ -64,8 +64,11 @@ function copyResponseCookies(response: Response, responseHeaders: Headers, isDev
   for (let cookie of rawCookies) {
     cookie = cookie.replace(/;\s*Domain=[^;]+/gi, "");
     if (isDev) {
-      cookie = cookie.replace(/__Secure-/gi, "").replace(/;\s*Secure/gi, "");
-      cookie = cookie.replace(/;\s*SameSite=None/gi, "; SameSite=Lax");
+      cookie = cookie
+        .replace(/__Secure-/gi, "")
+        .replace(/;\s*Secure/gi, "")
+        .replace(/;\s*Partitioned/gi, "")
+        .replace(/;\s*SameSite=None/gi, "; SameSite=Lax");
     }
     responseHeaders.append("set-cookie", cookie);
   }

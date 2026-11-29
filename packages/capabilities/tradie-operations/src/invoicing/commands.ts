@@ -5,7 +5,7 @@ import { generatePortalToken } from "@kaesava/core";
 import {
   tmBusinessProfiles,
   tmCommLogs,
-  tmCustomers,
+  contacts,
   tmInvoiceLines,
   tmInvoices,
   type DbOrTx,
@@ -71,8 +71,8 @@ export async function createInvoiceCommand(
   const { computed, subtotalExTax, totalTax, totalIncTax } = computeInvoiceLines(input.lines, gstRegistered);
   const [customer] = await db
     .select()
-    .from(tmCustomers)
-    .where(eq(tmCustomers.id, input.customerId))
+    .from(contacts)
+    .where(eq(contacts.id, input.customerId))
     .limit(1);
 
   const compliance = evaluateTaxInvoiceCompliance({
@@ -80,7 +80,7 @@ export async function createInvoiceCommand(
     supplierAbn: abn,
     totalIncTax,
     buyerName: customer?.companyName ?? customer?.name,
-    buyerAbn: customer?.abn,
+    buyerAbn: customer?.taxId,
   });
 
   const now = new Date();
@@ -235,8 +235,8 @@ export async function sendInvoiceCommand(
 
   const [customer] = await db
     .select()
-    .from(tmCustomers)
-    .where(eq(tmCustomers.id, invoice.customerId))
+    .from(contacts)
+    .where(eq(contacts.id, invoice.customerId))
     .limit(1);
   const [profile] = await db
     .select({ abn: tmBusinessProfiles.abn })
@@ -249,7 +249,7 @@ export async function sendInvoiceCommand(
     supplierAbn: profile?.abn,
     totalIncTax: Number(invoice.totalIncTax),
     buyerName: customer?.companyName ?? customer?.name,
-    buyerAbn: customer?.abn,
+    buyerAbn: customer?.taxId,
   });
   if (!compliance.valid) {
     throw new Error(compliance.errors.join(" "));

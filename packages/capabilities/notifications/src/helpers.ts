@@ -59,7 +59,7 @@ export function getNotificationChannelStatusHandler(db: DbOrTx) {
     const [pref] = await db
       .select({ notificationEmail: userPreferences.notificationEmail })
       .from(userPreferences)
-      .where(eq(userPreferences.userId, userId))
+      .where(appId ? and(eq(userPreferences.userId, userId), eq(userPreferences.appId, appId)) : eq(userPreferences.userId, userId))
       .limit(1);
 
     const conditions = [

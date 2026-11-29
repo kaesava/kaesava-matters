@@ -10,6 +10,7 @@ import { logger } from "@kaesava/core";
 import { validateEnv, resolveAppConfigOrDefault } from "@kaesava/config";
 import type { SubscriptionStatusDto } from "@kaesava/types";
 import { getSubscriptionStatus } from "../queries/get-subscription-status.js";
+import { deriveStripeSubscriptionState, resolvePlanKeyFromStripe } from "../plan-resolver.js";
 
 export async function syncSubscriptionCommand(
   db: DbOrTx,
@@ -50,57 +51,33 @@ export async function syncSubscriptionCommand(
       status: "all",
     });
 
-    // Select active/trialing/past_due subscription first, or most recent
+    // Select active/trialing/paused/past_due subscription first, or most recent
     const sub =
-      subList.data.find((s) => ["active", "trialing", "past_due", "unpaid"].includes(s.status)) ||
+      subList.data.find((s) => ["active", "trialing", "paused", "past_due", "unpaid"].includes(s.status)) ||
       subList.data[0];
 
     const now = new Date();
 
     if (sub) {
-      const cancelAtPeriodEnd = Boolean(sub.cancel_at_period_end);
-      const subscriptionEndsAt = sub.current_period_end
-        ? new Date(sub.current_period_end * 1000)
-        : null;
-      const nextBillingAt = cancelAtPeriodEnd ? null : subscriptionEndsAt;
-
-      // Determine plan type from metadata or recurring interval
+      const state = deriveStripeSubscriptionState(sub, now);
       const itemPrice = sub.items.data[0]?.price;
-      const interval = itemPrice?.recurring?.interval;
-      let planType: "monthly" | "annual" | "founding" = "annual";
-
-      if (sub.metadata?.planType === "founding") {
-        planType = "founding";
-      } else if (interval === "month") {
-        planType = "monthly";
-      } else {
-        planType = "annual";
-      }
-
-      let subscriptionStatus: "SUBSCRIBED" | "PAST_DUE" | "TRIAL_EXPIRED" = "SUBSCRIBED";
-      let premiumEnabled = true;
-
-      if (sub.status === "past_due" || sub.status === "unpaid") {
-        subscriptionStatus = "PAST_DUE";
-        premiumEnabled = false;
-      } else if (sub.status === "canceled") {
-        subscriptionStatus = "TRIAL_EXPIRED";
-        premiumEnabled = false;
-      } else if (cancelAtPeriodEnd && subscriptionEndsAt && now > subscriptionEndsAt) {
-        subscriptionStatus = "TRIAL_EXPIRED";
-        premiumEnabled = false;
-      }
+      const planType = resolvePlanKeyFromStripe({
+        appId: (tenant as { appId?: string }).appId ?? sub.metadata?.appId,
+        priceId: itemPrice?.id,
+        metadataPlanType: sub.metadata?.planType,
+        interval: itemPrice?.recurring?.interval,
+      });
 
       await db
         .update(tenants)
         .set({
-          subscriptionStatus,
-          premiumEnabled,
+          subscriptionStatus: state.subscriptionStatus,
+          premiumEnabled: state.premiumEnabled,
           stripeSubscriptionId: sub.id,
           stripePriceId: itemPrice?.id || tenant.stripePriceId,
-          cancelAtPeriodEnd,
-          subscriptionEndsAt,
-          nextBillingAt,
+          cancelAtPeriodEnd: state.cancelAtPeriodEnd,
+          subscriptionEndsAt: state.subscriptionEndsAt,
+          nextBillingAt: state.nextBillingAt,
           planType,
           updatedAt: now,
         })

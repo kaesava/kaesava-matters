@@ -1,6 +1,5 @@
 export const tradiePulse = {
   tradiePulse: {
-    title: "Business Pulse",
     weeklyPaydayPulse: "Weekly Payday Cash Pulse",
     dueReceivables: "Due Receivables",
     overdueReceivables: "Overdue Receivables",

@@ -5,9 +5,17 @@ import {
   CheckInVisitInput,
   CheckOutVisitInput,
   CreateVariationInput,
+  DeleteTimeEntryInput,
+  LogManualTimeEntryInput,
   LogMaterialUsageInput,
   SyncFieldMutationsInput,
+  UpdateTimeEntryInput,
 } from "../field/schemas.js";
+import {
+  deleteTimeEntryCommand,
+  logManualTimeEntryCommand,
+  updateTimeEntryCommand,
+} from "../field/time-entries.js";
 import {
   checkInVisitCommand,
   checkOutVisitCommand,
@@ -34,6 +42,21 @@ export function createFieldRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       const c = requireTradieCtx(ctx);
       assertTradiePermission(c, "jobs:read");
       return listTimeEntriesQuery(c.db, c.tenantId, c.appId, input.id);
+    }),
+    logManualTime: deps.tenantProcedure.input(LogManualTimeEntryInput).mutation(async ({ ctx, input }) => {
+      const c = requireTradieCtx(ctx);
+      assertTradiePermission(c, "timesheets:write");
+      return logManualTimeEntryCommand(c.db, c, input);
+    }),
+    updateTimeEntry: deps.tenantProcedure.input(UpdateTimeEntryInput).mutation(async ({ ctx, input }) => {
+      const c = requireTradieCtx(ctx);
+      assertTradiePermission(c, "timesheets:write");
+      return updateTimeEntryCommand(c.db, c, input);
+    }),
+    deleteTimeEntry: deps.tenantProcedure.input(DeleteTimeEntryInput).mutation(async ({ ctx, input }) => {
+      const c = requireTradieCtx(ctx);
+      assertTradiePermission(c, "timesheets:write");
+      return deleteTimeEntryCommand(c.db, c, input);
     }),
     createVariation: deps.tenantProcedure.input(CreateVariationInput).mutation(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);
