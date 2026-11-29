@@ -186,7 +186,19 @@ type NestedProcedures = {
     create: MI<CreateInvoiceInputType, InvoiceOut>;
     update: MI<UpdateInvoiceInputType, InvoiceOut>;
     send: MI<{ id: string }, InvoiceOut>;
-    convertJob: MI<{ jobId: string; sendImmediately?: boolean; allowCardPayment?: boolean; dueDate?: string }, InvoiceOut>;
+    previewFromJob: QI<{ jobId: string }, {
+      acceptedQuote: { id: string; quoteNumber: string; title: string; totalIncTax: string } | null;
+      pendingQuotes: Array<{ id: string; quoteNumber: string; title: string; status: string; totalIncTax: string }>;
+      approvedVariationsCount: number;
+      approvedVariationsTotal: number;
+      unapprovedVariations: Array<{ id: string; variationNumber: string; title: string; status: string; totalIncTax: string }>;
+      unbilledTimeCount: number;
+      unbilledTimeMinutes: number;
+      unbilledMaterialsCount: number;
+      unbilledMaterialsTotal: number;
+      priorDepositsTotal: number;
+    }>;
+    convertJob: MI<{ jobId: string; invoiceType?: "DEPOSIT" | "PROGRESS" | "FINAL"; sendImmediately?: boolean; allowCardPayment?: boolean; dueDate?: string; approveVariationIds?: string[]; includeTimeAndMaterials?: boolean }, InvoiceOut>;
     recordPayment: MI<{ invoiceId: string; amount: number; paymentMethod?: "STRIPE_CARD" | "STRIPE_BECS" | "BANK_TRANSFER" | "CASH" | "CUSTOMER_CREDIT"; reference?: string | null; notes?: string | null }, unknown>;
     issueCreditNote: MI<{ invoiceId: string; reason: string; amountExTax: number; includeGst?: boolean; creditDestination?: "INVOICE_BALANCE" | "CUSTOMER_CREDIT" }, CreditNoteOut>;
     applyCustomerCredit: MI<{ invoiceId: string; amount: number }, unknown>;

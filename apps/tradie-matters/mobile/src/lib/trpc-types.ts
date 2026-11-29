@@ -220,7 +220,10 @@ export interface InvoiceDto {
   documentTitle: string;
   status: string;
   customerId: string;
+  siteId?: string | null;
   jobId: string | null;
+  quoteId?: string | null;
+  allowCardPayment?: boolean;
   issueDate: string;
   dueDate: string;
   gstRegisteredSnapshot: boolean;
@@ -385,8 +388,23 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         create: MutationProc<CreateInvoiceInputType, InvoiceDto>;
         update: MutationProc<UpdateInvoiceInputType, InvoiceDto>;
         send: MutationProc<{ id: string }, { invoice: InvoiceDto; rawToken: string }>;
+        previewFromJob: QueryProc<
+          { jobId: string },
+          {
+            acceptedQuote: { id: string; quoteNumber: string; title: string; totalIncTax: string } | null;
+            pendingQuotes: Array<{ id: string; quoteNumber: string; title: string; status: string; totalIncTax: string }>;
+            approvedVariationsCount: number;
+            approvedVariationsTotal: number;
+            unapprovedVariations: Array<{ id: string; variationNumber: string; title: string; status: string; totalIncTax: string }>;
+            unbilledTimeCount: number;
+            unbilledTimeMinutes: number;
+            unbilledMaterialsCount: number;
+            unbilledMaterialsTotal: number;
+            priorDepositsTotal: number;
+          }
+        >;
         convertJob: MutationProc<
-          { jobId: string; invoiceType?: string; sendImmediately?: boolean; allowCardPayment?: boolean; dueDate?: string },
+          { jobId: string; invoiceType?: string; sendImmediately?: boolean; allowCardPayment?: boolean; dueDate?: string; approveVariationIds?: string[]; includeTimeAndMaterials?: boolean },
           { invoice: InvoiceDto; rawToken: string }
         >;
         recordPayment: MutationProc<

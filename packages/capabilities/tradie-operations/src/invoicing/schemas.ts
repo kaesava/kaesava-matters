@@ -55,6 +55,8 @@ export const ConvertJobToInvoiceInput = z
     sendImmediately: z.boolean().default(false),
     allowCardPayment: z.boolean().default(true),
     dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+    approveVariationIds: z.array(z.string().uuid()).optional(),
+    includeTimeAndMaterials: z.boolean().optional(),
   })
   .strict();
 

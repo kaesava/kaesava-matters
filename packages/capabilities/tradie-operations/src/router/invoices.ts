@@ -13,6 +13,7 @@ import {
 import {
   getInvoiceByIdQuery,
   getInvoiceByPortalTokenQuery,
+  getJobInvoicePreviewQuery,
   listInvoicesQuery,
 } from "../invoicing/queries.js";
 import {
@@ -84,6 +85,14 @@ export function createInvoicesRouter<TProc>(
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "invoices:write");
         return sendInvoiceCommand(c.db, c, input.id);
+      }),
+
+    previewFromJob: deps.tenantProcedure
+      .input(z.object({ jobId: z.string().uuid() }).strict())
+      .query(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "invoices:read");
+        return getJobInvoicePreviewQuery(c.db, c.tenantId, c.appId, input.jobId);
       }),
 
     convertJob: deps.tenantProcedure

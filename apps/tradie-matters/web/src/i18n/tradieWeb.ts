@@ -456,7 +456,7 @@ export const tradieWeb = {
     "selectPaymentLabel": "Select Payment",
     "invoiceSentSuccess": "Invoice sent and locked.",
     "backToInvoices": "Back to Invoices",
-    "downloadTaxInvoicePdf": "Download Tax Invoice PDF",
+    "downloadTaxInvoicePdf": "Download PDF",
     "creditNotesTitle": "Credit Notes",
     "copiedToClipboard": "Copied to clipboard.",
     "payIdBsbTitle": "PayID / Bank Transfer (Zero Fee)",

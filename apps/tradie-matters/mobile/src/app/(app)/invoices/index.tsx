@@ -12,6 +12,7 @@ import {
 } from "@kaesava/ui/mobile";
 import { TradieWorkspaceShell } from "../../../components/TradieWorkspaceShell";
 import { ConvertJobInvoiceSheet } from "../../../components/invoices/ConvertJobInvoiceSheet";
+import { NewInvoiceSheet } from "../../../components/invoices/NewInvoiceSheet";
 import { authClient } from "../../../lib/auth";
 import { formatMobileCurrency } from "../../../lib/format";
 import { trpc } from "../../../lib/trpc";
@@ -21,6 +22,7 @@ export default function InvoicesScreen() {
   const { data: session } = authClient.useSession();
   const [status, setStatus] = useState("ALL");
   const [convertOpen, setConvertOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
 
   const listQuery = trpc.invoices.list.useQuery(
     status === "ALL" ? undefined : { status },
@@ -42,7 +44,8 @@ export default function InvoicesScreen() {
             { label: t("tradieInvoices.statusOverdue"), value: "OVERDUE" },
           ]}
         />
-        <MobileButton title={t("tradieInvoices.convertJobToInvoice")} onPress={() => setConvertOpen(true)} />
+        <MobileButton title={t("tradieInvoices.newInvoice")} onPress={() => setNewOpen(true)} />
+        <MobileButton title={t("tradieInvoices.convertJobToInvoice")} variant="secondary" onPress={() => setConvertOpen(true)} />
         {listQuery.isLoading ? (
           <MobileSkeletonCard />
         ) : invoices.length === 0 ? (
@@ -61,6 +64,7 @@ export default function InvoicesScreen() {
         )}
       </View>
       <ConvertJobInvoiceSheet visible={convertOpen} onClose={() => setConvertOpen(false)} />
+      <NewInvoiceSheet visible={newOpen} onClose={() => setNewOpen(false)} />
     </TradieWorkspaceShell>
   );
 }

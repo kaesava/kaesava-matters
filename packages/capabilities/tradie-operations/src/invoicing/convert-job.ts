@@ -81,6 +81,8 @@ export async function convertJobToInvoiceCommand(
     allowCardPayment?: boolean;
     dueDate?: string;
     applyAvailableCredit?: boolean;
+    approveVariationIds?: string[];
+    includeTimeAndMaterials?: boolean;
   }
 ) {
   const [job] = await db
@@ -89,6 +91,27 @@ export async function convertJobToInvoiceCommand(
     .where(and(eq(tmJobs.id, input.jobId), eq(tmJobs.tenantId, ctx.tenantId), isNull(tmJobs.archivedAt)))
     .limit(1);
   if (!job) throw new Error("Job not found.");
+
+  const now = new Date();
+  if (input.approveVariationIds && input.approveVariationIds.length > 0) {
+    await db
+      .update(tmVariations)
+      .set({
+        status: "APPROVED",
+        approvedAt: now,
+        approvalMethod: "OFFICE_OVERRIDE",
+        updatedAt: now,
+        updatedBy: ctx.userId,
+      })
+      .where(
+        and(
+          inArray(tmVariations.id, input.approveVariationIds),
+          eq(tmVariations.jobId, job.id),
+          eq(tmVariations.tenantId, ctx.tenantId),
+          isNull(tmVariations.archivedAt)
+        )
+      );
+  }
 
   const [profile] = await db
     .select()
@@ -173,12 +196,12 @@ export async function convertJobToInvoiceCommand(
       };
     });
 
-  const allLines = [...quoteLines, ...varLines, ...timeLines, ...matLines, ...depositDeductions];
+  const includeTM = input.includeTimeAndMaterials ?? quoteLines.length === 0;
+  const allLines = [...quoteLines, ...varLines, ...(includeTM ? [...timeLines, ...matLines] : []), ...depositDeductions];
   if (allLines.length === 0) {
     throw new Error("No billable quote, variation, time, or material items found for this job.");
   }
 
-  const now = new Date();
   const issueDate = now.toISOString().slice(0, 10);
   const dueDate =
     input.dueDate ??
@@ -199,13 +222,13 @@ export async function convertJobToInvoiceCommand(
     lines: allLines,
   });
 
-  if (unbilledTime.length > 0) {
+  if (includeTM && unbilledTime.length > 0) {
     await db
       .update(timeEntries)
       .set({ invoicedInInvoiceId: invoice.id, updatedAt: now, updatedBy: ctx.userId })
       .where(inArray(timeEntries.id, unbilledTime.map((t) => t.id)));
   }
-  if (unbilledMaterials.length > 0) {
+  if (includeTM && unbilledMaterials.length > 0) {
     await db
       .update(tmMaterialUsages)
       .set({ invoicedInInvoiceId: invoice.id, updatedAt: now, updatedBy: ctx.userId })

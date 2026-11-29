@@ -12,6 +12,7 @@ import {
 } from "@kaesava/ui/mobile";
 import { TradieWorkspaceShell } from "../../../components/TradieWorkspaceShell";
 import { MobileCreditNoteSheet } from "../../../components/invoices/MobileCreditNoteSheet";
+import { EditDraftInvoiceSheet } from "../../../components/invoices/EditDraftInvoiceSheet";
 import { MobilePayIdShowCard } from "../../../components/invoices/MobilePayIdShowCard";
 import { MobileRecordPaymentSheet } from "../../../components/invoices/MobileRecordPaymentSheet";
 import { formatMobileCurrency } from "../../../lib/format";
@@ -24,6 +25,7 @@ export default function InvoiceDetailScreen() {
   const utils = trpc.useUtils();
   const [payOpen, setPayOpen] = useState(false);
   const [creditOpen, setCreditOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
 
   const detailQuery = trpc.invoices.getById.useQuery({ id: id ?? "" }, { enabled: Boolean(id) });
   const profileQuery = trpc.getBusinessProfile.useQuery();
@@ -53,7 +55,10 @@ export default function InvoiceDetailScreen() {
               <ReadOnlyField label={t("tradieInvoices.amountPaid")} value={formatMobileCurrency(data.invoice.amountPaid)} />
               {!data.invoice.gstRegisteredSnapshot ? <Text style={styles.note}>{t("tradieInvoices.noGstCharged")}</Text> : null}
               {data.invoice.status === "DRAFT" ? (
-                <MobileButton title={t("tradieInvoices.sendInvoice")} loading={sendMut.isPending} onPress={() => sendMut.mutate({ id: data.invoice.id })} />
+                <>
+                  <MobileButton title={t("tradieInvoices.editDraftLinesAction")} variant="secondary" onPress={() => setEditOpen(true)} />
+                  <MobileButton title={t("tradieInvoices.sendInvoice")} loading={sendMut.isPending} onPress={() => sendMut.mutate({ id: data.invoice.id })} />
+                </>
               ) : null}
               <MobileButton title={t("tradieInvoices.recordPayment")} onPress={() => setPayOpen(true)} />
               <MobileButton title={t("tradieInvoices.issueCreditNote")} variant="secondary" onPress={() => setCreditOpen(true)} />
@@ -75,6 +80,7 @@ export default function InvoiceDetailScreen() {
         <>
           <MobileRecordPaymentSheet visible={payOpen} invoiceId={data.invoice.id} defaultAmount={data.invoice.balanceDue} onClose={() => setPayOpen(false)} />
           <MobileCreditNoteSheet visible={creditOpen} invoiceId={data.invoice.id} onClose={() => setCreditOpen(false)} />
+          <EditDraftInvoiceSheet visible={editOpen} detail={data} onClose={() => setEditOpen(false)} />
         </>
       ) : null}
     </TradieWorkspaceShell>

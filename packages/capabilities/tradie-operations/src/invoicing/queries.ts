@@ -8,7 +8,10 @@ import {
   tmInvoicePayments,
   tmInvoiceRefunds,
   tmInvoices,
-  tmMaterialUsages, timeEntries,
+  tmMaterialUsages,
+  tmQuotes,
+  tmVariations,
+  timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import { resolveAllowedPaymentMethods } from "./stripe-connect.js";
@@ -186,4 +189,39 @@ export async function listFinancialActivityQuery(
   ];
 
   return rows.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
+}
+
+export async function getJobInvoicePreviewQuery(db: DbOrTx, tenantId: string, appId: string, jobId: string) {
+  const [quotes, variations, unbilledTime, unbilledMaterials, priorDeposits] = await Promise.all([
+    db.select().from(tmQuotes).where(and(eq(tmQuotes.jobId, jobId), eq(tmQuotes.tenantId, tenantId), eq(tmQuotes.appId, appId), isNull(tmQuotes.archivedAt))),
+    db.select().from(tmVariations).where(and(eq(tmVariations.jobId, jobId), eq(tmVariations.tenantId, tenantId), eq(tmVariations.appId, appId), isNull(tmVariations.archivedAt))),
+    db.select().from(timeEntries).where(and(eq(timeEntries.entityId, jobId), eq(timeEntries.isBillable, true), isNull(timeEntries.invoicedInInvoiceId), isNull(timeEntries.archivedAt))),
+    db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.jobId, jobId), eq(tmMaterialUsages.isBillable, true), isNull(tmMaterialUsages.invoicedInInvoiceId), isNull(tmMaterialUsages.archivedAt))),
+    db.select().from(tmInvoices).where(and(eq(tmInvoices.jobId, jobId), inArray(tmInvoices.invoiceType, ["DEPOSIT", "PROGRESS"]), isNull(tmInvoices.archivedAt))),
+  ]);
+
+  const acceptedQuote = quotes.find((q) => q.status === "ACCEPTED") ?? null;
+  const pendingQuotes = acceptedQuote
+    ? []
+    : quotes
+        .filter((q) => ["DRAFT", "SENT", "VIEWED", "CHANGES_REQUESTED"].includes(q.status))
+        .map((q) => ({ id: q.id, quoteNumber: q.quoteNumber, title: q.title, status: q.status, totalIncTax: q.totalIncTax }));
+
+  const approvedVars = variations.filter((v) => v.status === "APPROVED");
+  const unapprovedVariations = variations
+    .filter((v) => !["APPROVED", "REJECTED", "DECLINED"].includes(v.status))
+    .map((v) => ({ id: v.id, variationNumber: v.variationNumber, title: v.title, status: v.status, totalIncTax: v.totalIncTax }));
+
+  return {
+    acceptedQuote: acceptedQuote ? { id: acceptedQuote.id, quoteNumber: acceptedQuote.quoteNumber, title: acceptedQuote.title, totalIncTax: acceptedQuote.totalIncTax } : null,
+    pendingQuotes,
+    approvedVariationsCount: approvedVars.length,
+    approvedVariationsTotal: approvedVars.reduce((s, v) => s + Number(v.totalIncTax), 0),
+    unapprovedVariations,
+    unbilledTimeCount: unbilledTime.length,
+    unbilledTimeMinutes: unbilledTime.reduce((s, t) => s + t.durationMinutes, 0),
+    unbilledMaterialsCount: unbilledMaterials.length,
+    unbilledMaterialsTotal: unbilledMaterials.reduce((s, m) => s + Number(m.quantity) * Number(m.unitSellPriceExTax), 0),
+    priorDepositsTotal: priorDeposits.filter((d) => d.status !== "VOID").reduce((s, d) => s + Number(d.amountPaid), 0),
+  };
 }

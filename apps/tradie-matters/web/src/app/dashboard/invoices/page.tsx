@@ -7,6 +7,7 @@ import { t } from "@kaesava/i18n";
 import { Badge, Button, FilterTabs, formatCurrency, GenericListView, useCurrencyLocale, type GenericListColumn } from "@kaesava/ui/web";
 import { trpc } from "../../../lib/trpc";
 import { ConvertJobInvoiceModal } from "./components/ConvertJobInvoiceModal";
+import { NewInvoiceModal } from "./components/NewInvoiceModal";
 
 interface InvoiceRow {
   id: string;
@@ -33,6 +34,7 @@ export default function InvoicesPage() {
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [convertOpen, setConvertOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
 
   const invoicesQuery = trpc.invoices.list.useQuery(
     statusFilter === "ALL" ? undefined : { status: statusFilter }
@@ -58,9 +60,14 @@ export default function InvoicesPage() {
           <h1 className="text-2xl font-extrabold text-[#1B2B4B]">{t("tradieInvoices.title")}</h1>
           <p className="text-sm text-slate-500 mt-1">{t("tradieWeb.invoicesSubtitle")}</p>
         </div>
-        <Button type="button" onClick={() => setConvertOpen(true)}>
-          <Plus className="w-4 h-4" /><span>{t("tradieInvoices.convertJobToInvoice")}</span>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={() => setConvertOpen(true)}>
+            <Plus className="w-4 h-4" /><span>{t("tradieInvoices.convertJobToInvoice")}</span>
+          </Button>
+          <Button type="button" onClick={() => setNewOpen(true)}>
+            <Plus className="w-4 h-4" /><span>{t("tradieInvoices.newInvoice")}</span>
+          </Button>
+        </div>
       </div>
 
       <GenericListView
@@ -81,6 +88,7 @@ export default function InvoicesPage() {
         onRowClick={(i) => router.push(`/dashboard/invoices/${i.id}`)}
       />
       <ConvertJobInvoiceModal isOpen={convertOpen} onClose={() => setConvertOpen(false)} />
+      <NewInvoiceModal isOpen={newOpen} onClose={() => setNewOpen(false)} />
     </div>
   );
 }
