@@ -11,7 +11,11 @@ ALTER TABLE "user_preferences"
 -- Backfill existing rows with Money Matters default app_id and user profile/legal columns
 UPDATE "user_preferences" up
 SET
-  "app_id" = COALESCE(up."app_id", '00000000-0000-4000-8000-000000000001'::uuid),
+  "app_id" = COALESCE(
+    up."app_id",
+    (SELECT "id" FROM "apps" WHERE "slug" = 'money-matters' LIMIT 1),
+    (SELECT "id" FROM "apps" LIMIT 1)
+  ),
   "display_name" = COALESCE(up."display_name", u."display_name"),
   "avatar_url" = COALESCE(up."avatar_url", u."avatar_url"),
   "terms_accepted_at" = COALESCE(up."terms_accepted_at", u."terms_accepted_at"),
@@ -22,6 +26,7 @@ WHERE up."user_id" = u."id";
 
 -- Drop global unique constraint/index on user_id
 ALTER TABLE "user_preferences" DROP CONSTRAINT IF EXISTS "user_preferences_user_id_key";
+ALTER TABLE "user_preferences" DROP CONSTRAINT IF EXISTS "user_preferences_user_id_unique";
 DROP INDEX IF EXISTS "idx_user_prefs_user_id_unique";
 DROP INDEX IF EXISTS "user_preferences_user_id_unique";
 

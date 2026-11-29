@@ -14,9 +14,13 @@ CREATE INDEX IF NOT EXISTS "tm_jobs_repeat_reminder_due_idx"
   ON "tm_jobs" ("tenant_id", "app_id", "repeat_reminder_date")
   WHERE "repeat_reminder_status" = 'PENDING' AND "archived_at" IS NULL;
 
-ALTER TABLE "tm_pricebook_items"
-  ADD COLUMN IF NOT EXISTS "suggest_repeat" boolean NOT NULL DEFAULT false,
-  ADD COLUMN IF NOT EXISTS "default_repeat_days" integer;
+DO $$ BEGIN
+  IF to_regclass('public.tm_pricebook_items') IS NOT NULL THEN
+    ALTER TABLE "tm_pricebook_items"
+      ADD COLUMN IF NOT EXISTS "suggest_repeat" boolean NOT NULL DEFAULT false,
+      ADD COLUMN IF NOT EXISTS "default_repeat_days" integer;
+  END IF;
+END $$;
 
 ALTER TABLE "tm_business_profiles"
   ADD COLUMN IF NOT EXISTS "workflow_preset" varchar(32) NOT NULL DEFAULT 'QUICK_SERVICE',
