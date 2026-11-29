@@ -19,6 +19,8 @@ export interface PricebookItemRecord {
   sellPriceExTax: string;
   taxCode: string;
   isFavourite: boolean;
+  suggestRepeat?: boolean;
+  defaultRepeatDays?: number | null;
   supplierName: string | null;
 }
 
@@ -46,6 +48,8 @@ function PricebookItemModalInner({ isOpen, onClose, initial }: PricebookItemModa
   const [sellPriceExTax, setSellPriceExTax] = useState(initial?.sellPriceExTax ?? "0.00");
   const [supplierName, setSupplierName] = useState(initial?.supplierName ?? "");
   const [isFavourite, setIsFavourite] = useState(initial?.isFavourite ?? false);
+  const [suggestRepeat] = useState(initial?.suggestRepeat ?? false);
+  const [defaultRepeatDays] = useState(initial?.defaultRepeatDays ? String(initial.defaultRepeatDays) : "");
 
   const createMut = trpc.pricebook.create.useMutation({ onSuccess: () => utils.pricebook.invalidate() });
   const updateMut = trpc.pricebook.update.useMutation({ onSuccess: () => utils.pricebook.invalidate() });
@@ -54,7 +58,7 @@ function PricebookItemModalInner({ isOpen, onClose, initial }: PricebookItemModa
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const payload = { name: name.trim(), sku: sku.trim() || null, itemType, unitOfMeasure: unitOfMeasure.trim() || "EACH", unitCostExTax: unitCostExTax || "0.00", markupPct: initial?.markupPct ?? "0.00", sellPriceExTax: sellPriceExTax || "0.00", taxCode: "GST" as const, supplierName: supplierName.trim() || null, isFavourite };
+    const payload = { name: name.trim(), sku: sku.trim() || null, itemType, unitOfMeasure: unitOfMeasure.trim() || "EACH", unitCostExTax: unitCostExTax || "0.00", markupPct: initial?.markupPct ?? "0.00", sellPriceExTax: sellPriceExTax || "0.00", taxCode: "GST" as const, supplierName: supplierName.trim() || null, isFavourite, suggestRepeat, defaultRepeatDays: defaultRepeatDays ? Number(defaultRepeatDays) : null };
     if (isEdit && initial) await updateMut.mutateAsync({ id: initial.id, ...payload });
     else await createMut.mutateAsync(payload);
     success(t("tradieWeb.pricebookSaved"));
