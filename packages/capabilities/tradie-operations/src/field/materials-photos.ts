@@ -3,7 +3,7 @@ import {
   tmJobAttachments,
   tmJobs,
   tmMaterialUsages,
-  tmPricebookItems,
+  catalogItems,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import type { AttachJobPhotoInputType, LogMaterialUsageInputType } from "./schemas.js";
@@ -22,11 +22,11 @@ async function resolveMaterialSnapshots(
   }
   const [item] = await db
     .select({
-      unitCostExTax: tmPricebookItems.unitCostExTax,
-      sellPriceExTax: tmPricebookItems.sellPriceExTax,
+      unitCostExTax: catalogItems.unitCostExTax,
+      sellPriceExTax: catalogItems.sellPriceExTax,
     })
-    .from(tmPricebookItems)
-    .where(and(eq(tmPricebookItems.id, input.pricebookItemId), eq(tmPricebookItems.tenantId, tenantId)))
+    .from(catalogItems)
+    .where(and(eq(catalogItems.id, input.pricebookItemId), eq(catalogItems.tenantId, tenantId)))
     .limit(1);
 
   return {

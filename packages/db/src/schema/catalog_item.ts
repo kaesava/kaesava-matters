@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, numeric, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, text, numeric, boolean, integer, jsonb } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 
 /**
@@ -19,6 +19,8 @@ export const catalogItems = pgTable("catalog_items", {
   taxCode: varchar("tax_code", { length: 32 }).notNull().default("TAX"),
   isFavourite: boolean("is_favourite").notNull().default(false),
   supplierName: varchar("supplier_name", { length: 255 }),
+  suggestRepeat: boolean("suggest_repeat").notNull().default(false),
+  defaultRepeatDays: integer("default_repeat_days"),
   metadata: jsonb("metadata").$type<Record<string, unknown>>(),
   ...tenantAndTimestamps,
 });

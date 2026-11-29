@@ -3,8 +3,7 @@ import {
   tmCreditNotes,
   tmInvoicePayments,
   tmInvoiceRefunds,
-  tmInvoices,
-  tmTimeEntries,
+  tmInvoices, timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 
@@ -22,12 +21,12 @@ export async function buildAccountantExportPackQuery(
   tenantId: string,
   appId: string
 ): Promise<Record<string, string>> {
-  const [invoices, payments, credits, refunds, timeEntries] = await Promise.all([
+  const [invoices, payments, credits, refunds, exportedTimeEntries] = await Promise.all([
     db.select().from(tmInvoices).where(and(eq(tmInvoices.tenantId, tenantId), eq(tmInvoices.appId, appId), isNull(tmInvoices.archivedAt))),
     db.select().from(tmInvoicePayments).where(and(eq(tmInvoicePayments.tenantId, tenantId), eq(tmInvoicePayments.appId, appId), isNull(tmInvoicePayments.archivedAt))),
     db.select().from(tmCreditNotes).where(and(eq(tmCreditNotes.tenantId, tenantId), eq(tmCreditNotes.appId, appId), isNull(tmCreditNotes.archivedAt))),
     db.select().from(tmInvoiceRefunds).where(and(eq(tmInvoiceRefunds.tenantId, tenantId), eq(tmInvoiceRefunds.appId, appId), isNull(tmInvoiceRefunds.archivedAt))),
-    db.select().from(tmTimeEntries).where(and(eq(tmTimeEntries.tenantId, tenantId), eq(tmTimeEntries.appId, appId), isNull(tmTimeEntries.archivedAt))),
+    db.select().from(timeEntries).where(and(eq(timeEntries.tenantId, tenantId), eq(timeEntries.appId, appId), isNull(timeEntries.archivedAt))),
   ]);
 
   const totalSalesIncGst = invoices
@@ -66,7 +65,7 @@ export async function buildAccountantExportPackQuery(
     ),
     "Approved_Timesheets.csv": toCsv(
       ["EntryId", "JobId", "UserId", "StartedAt", "DurationMinutes", "IsBillable", "HourlyCost", "HourlyCharge"],
-      timeEntries.map((t) => [t.id, t.jobId, t.userId, t.startedAt.toISOString(), t.durationMinutes, t.isBillable, t.hourlyCostSnapshot, t.hourlyChargeSnapshot])
+      exportedTimeEntries.map((t) => [t.id, t.entityId, t.userId, t.startedAt.toISOString(), t.durationMinutes, t.isBillable, t.hourlyCostSnapshot, t.hourlyChargeSnapshot])
     ),
   };
 }

@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { tmPricebookItems, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { catalogItems, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
 
 export interface FuzzySearchOptions {
   query: string;
@@ -21,7 +21,7 @@ function isTokenMatch(haystack: string, token: string): boolean {
 }
 
 function scoreItem(
-  item: typeof tmPricebookItems.$inferSelect,
+  item: typeof catalogItems.$inferSelect,
   tokens: string[]
 ): number {
   const haystack = [
@@ -56,15 +56,15 @@ export async function listPricebookItemsQuery(
 ) {
   return db
     .select()
-    .from(tmPricebookItems)
+    .from(catalogItems)
     .where(
       and(
-        eq(tmPricebookItems.tenantId, tenantId),
-        eq(tmPricebookItems.appId, appId),
-        isNull(tmPricebookItems.archivedAt)
+        eq(catalogItems.tenantId, tenantId),
+        eq(catalogItems.appId, appId),
+        isNull(catalogItems.archivedAt)
       )
     )
-    .orderBy(desc(tmPricebookItems.isFavourite), tmPricebookItems.name)
+    .orderBy(desc(catalogItems.isFavourite), catalogItems.name)
     .limit(limit);
 }
 
@@ -76,14 +76,14 @@ export async function fuzzySearchPricebookQuery(
 ) {
   const rows = await db
     .select()
-    .from(tmPricebookItems)
+    .from(catalogItems)
     .where(
       and(
-        eq(tmPricebookItems.tenantId, tenantId),
-        eq(tmPricebookItems.appId, appId),
-        isNull(tmPricebookItems.archivedAt),
-        options.itemType ? eq(tmPricebookItems.itemType, options.itemType) : undefined,
-        options.favouritesOnly ? eq(tmPricebookItems.isFavourite, true) : undefined
+        eq(catalogItems.tenantId, tenantId),
+        eq(catalogItems.appId, appId),
+        isNull(catalogItems.archivedAt),
+        options.itemType ? eq(catalogItems.itemType, options.itemType) : undefined,
+        options.favouritesOnly ? eq(catalogItems.isFavourite, true) : undefined
       )
     );
 

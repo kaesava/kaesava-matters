@@ -1,7 +1,7 @@
 import { pgTable, uuid, varchar, integer, numeric } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 import { tmInvoices } from "./tm_invoice.js";
-import { tmPricebookItems } from "./tm_pricebook_item.js";
+import { catalogItems } from "./catalog_item.js";
 
 /**
  * Line item belonging to a Tradie Matters invoice (immutable once invoice lockedAt is set).
@@ -13,7 +13,7 @@ export const tmInvoiceLines = pgTable("tm_invoice_lines", {
     .references(() => tmInvoices.id),
   sourceType: varchar("source_type", { length: 32 }).notNull().default("MANUAL"),
   sourceId: uuid("source_id"),
-  pricebookItemId: uuid("pricebook_item_id").references(() => tmPricebookItems.id),
+  pricebookItemId: uuid("pricebook_item_id").references(() => catalogItems.id),
   description: varchar("description", { length: 500 }).notNull(),
   quantity: numeric("quantity", { precision: 10, scale: 2 }).notNull().default("1.00"),
   unitCostExTax: numeric("unit_cost_ex_tax", { precision: 12, scale: 2 }).notNull().default("0.00"),

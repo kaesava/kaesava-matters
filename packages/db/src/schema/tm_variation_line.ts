@@ -1,7 +1,7 @@
 import { pgTable, uuid, varchar, numeric, integer } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 import { tmVariations } from "./tm_variation.js";
-import { tmPricebookItems } from "./tm_pricebook_item.js";
+import { catalogItems } from "./catalog_item.js";
 
 /**
  * Line item belonging to a Tradie Matters job variation.
@@ -11,7 +11,7 @@ export const tmVariationLines = pgTable("tm_variation_lines", {
   variationId: uuid("variation_id")
     .notNull()
     .references(() => tmVariations.id),
-  pricebookItemId: uuid("pricebook_item_id").references(() => tmPricebookItems.id),
+  pricebookItemId: uuid("pricebook_item_id").references(() => catalogItems.id),
   description: varchar("description", { length: 500 }).notNull(),
   quantity: numeric("quantity", { precision: 10, scale: 2 }).notNull().default("1.00"),
   unitCostExTax: numeric("unit_cost_ex_tax", { precision: 12, scale: 2 }).notNull().default("0.00"),

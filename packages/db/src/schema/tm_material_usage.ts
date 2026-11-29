@@ -2,7 +2,7 @@ import { pgTable, uuid, varchar, numeric, boolean } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 import { tmJobs } from "./tm_job.js";
 import { tmJobVisits } from "./tm_job_visit.js";
-import { tmPricebookItems } from "./tm_pricebook_item.js";
+import { catalogItems } from "./catalog_item.js";
 
 /**
  * Field material or part usage logged against a job with immutable cost/sell snapshots.
@@ -13,7 +13,7 @@ export const tmMaterialUsages = pgTable("tm_material_usages", {
     .notNull()
     .references(() => tmJobs.id),
   visitId: uuid("visit_id").references(() => tmJobVisits.id),
-  pricebookItemId: uuid("pricebook_item_id").references(() => tmPricebookItems.id),
+  pricebookItemId: uuid("pricebook_item_id").references(() => catalogItems.id),
   description: varchar("description", { length: 500 }).notNull(),
   quantity: numeric("quantity", { precision: 10, scale: 2 }).notNull().default("1.00"),
   unitCostSnapshot: numeric("unit_cost_snapshot", { precision: 12, scale: 2 })

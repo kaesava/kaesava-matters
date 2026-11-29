@@ -6,7 +6,7 @@ import {
   tmMaterialUsages,
   tmQuoteLines,
   tmQuotes,
-  tmTimeEntries,
+  timeEntries,
   tmVariationLines,
   tmVariations,
   type DbOrTx,
@@ -101,13 +101,13 @@ export async function convertJobToInvoiceCommand(
     collectApprovedVariationLines(db, job.id),
     db
       .select()
-      .from(tmTimeEntries)
+      .from(timeEntries)
       .where(
         and(
-          eq(tmTimeEntries.jobId, job.id),
-          eq(tmTimeEntries.isBillable, true),
-          isNull(tmTimeEntries.invoicedInInvoiceId),
-          isNull(tmTimeEntries.archivedAt)
+          eq(timeEntries.entityId, job.id),
+          eq(timeEntries.isBillable, true),
+          isNull(timeEntries.invoicedInInvoiceId),
+          isNull(timeEntries.archivedAt)
         )
       ),
     db
@@ -201,9 +201,9 @@ export async function convertJobToInvoiceCommand(
 
   if (unbilledTime.length > 0) {
     await db
-      .update(tmTimeEntries)
+      .update(timeEntries)
       .set({ invoicedInInvoiceId: invoice.id, updatedAt: now, updatedBy: ctx.userId })
-      .where(inArray(tmTimeEntries.id, unbilledTime.map((t) => t.id)));
+      .where(inArray(timeEntries.id, unbilledTime.map((t) => t.id)));
   }
   if (unbilledMaterials.length > 0) {
     await db

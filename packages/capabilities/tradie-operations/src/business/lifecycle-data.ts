@@ -6,7 +6,7 @@ import {
   tmInvoiceRefunds,
   tmInvoices,
   tmJobs,
-  tmPricebookItems,
+  catalogItems,
   tmQuotes,
   sites,
   type DbOrTx,
@@ -29,9 +29,9 @@ export async function listTradieArchivedItems(
       .from(sites)
       .where(and(eq(sites.tenantId, tenantId), eq(sites.appId, appId), isNotNull(sites.archivedAt))),
     db
-      .select({ id: tmPricebookItems.id, name: tmPricebookItems.name, subtitle: tmPricebookItems.sku, archivedAt: tmPricebookItems.archivedAt })
-      .from(tmPricebookItems)
-      .where(and(eq(tmPricebookItems.tenantId, tenantId), eq(tmPricebookItems.appId, appId), isNotNull(tmPricebookItems.archivedAt))),
+      .select({ id: catalogItems.id, name: catalogItems.name, subtitle: catalogItems.sku, archivedAt: catalogItems.archivedAt })
+      .from(catalogItems)
+      .where(and(eq(catalogItems.tenantId, tenantId), eq(catalogItems.appId, appId), isNotNull(catalogItems.archivedAt))),
     db
       .select({ id: tmJobs.id, name: tmJobs.title, subtitle: tmJobs.jobNumber, archivedAt: tmJobs.archivedAt })
       .from(tmJobs)
@@ -64,7 +64,7 @@ export async function restoreTradieArchivedItem(
   const tables = [
     { key: "CUSTOMER", table: contacts },
     { key: "SITE", table: sites },
-    { key: "PRICEBOOK_ITEM", table: tmPricebookItems },
+    { key: "PRICEBOOK_ITEM", table: catalogItems },
     { key: "JOB", table: tmJobs },
     { key: "QUOTE", table: tmQuotes },
   ] as const;
@@ -110,7 +110,7 @@ export async function exportTradieTenantData(
     await Promise.all([
       db.select().from(contacts).where(and(eq(contacts.tenantId, tenantId), eq(contacts.appId, appId), isNull(contacts.archivedAt))),
       db.select().from(sites).where(and(eq(sites.tenantId, tenantId), eq(sites.appId, appId), isNull(sites.archivedAt))),
-      db.select().from(tmPricebookItems).where(and(eq(tmPricebookItems.tenantId, tenantId), eq(tmPricebookItems.appId, appId), isNull(tmPricebookItems.archivedAt))),
+      db.select().from(catalogItems).where(and(eq(catalogItems.tenantId, tenantId), eq(catalogItems.appId, appId), isNull(catalogItems.archivedAt))),
       db.select().from(tmJobs).where(and(eq(tmJobs.tenantId, tenantId), eq(tmJobs.appId, appId), isNull(tmJobs.archivedAt))),
       db.select().from(tmQuotes).where(and(eq(tmQuotes.tenantId, tenantId), eq(tmQuotes.appId, appId), isNull(tmQuotes.archivedAt))),
       db.select().from(tmInvoices).where(and(eq(tmInvoices.tenantId, tenantId), eq(tmInvoices.appId, appId), isNull(tmInvoices.archivedAt))),

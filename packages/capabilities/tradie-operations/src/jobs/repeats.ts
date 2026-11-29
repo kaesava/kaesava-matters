@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, lte } from "drizzle-orm";
-import { tmJobs, tmBusinessProfiles, tmPricebookItems, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { tmJobs, tmBusinessProfiles, catalogItems, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
 
 export interface RepeatJobContext {
   tenantId: string;
@@ -131,18 +131,18 @@ export async function listRepeatSuggestedPricebookItemsQuery(
 ) {
   return db
     .select({
-      id: tmPricebookItems.id,
-      name: tmPricebookItems.name,
-      suggestRepeat: tmPricebookItems.suggestRepeat,
-      defaultRepeatDays: tmPricebookItems.defaultRepeatDays,
+      id: catalogItems.id,
+      name: catalogItems.name,
+      suggestRepeat: catalogItems.suggestRepeat,
+      defaultRepeatDays: catalogItems.defaultRepeatDays,
     })
-    .from(tmPricebookItems)
+    .from(catalogItems)
     .where(
       and(
-        eq(tmPricebookItems.tenantId, tenantId),
-        eq(tmPricebookItems.appId, appId),
-        eq(tmPricebookItems.suggestRepeat, true),
-        isNull(tmPricebookItems.archivedAt)
+        eq(catalogItems.tenantId, tenantId),
+        eq(catalogItems.appId, appId),
+        eq(catalogItems.suggestRepeat, true),
+        isNull(catalogItems.archivedAt)
       )
     );
 }

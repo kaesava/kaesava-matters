@@ -5,8 +5,7 @@ import {
   tmJobs,
   tmJobVisits,
   tmMaterialUsages,
-  sites,
-  tmTimeEntries,
+  sites, timeEntries,
   tmVariations,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
@@ -47,15 +46,15 @@ export async function listJobsQuery(
 }
 
 async function fetchJobChildren(db: DbOrTx, tenantId: string, appId: string, jobId: string) {
-  const [visits, timeEntries, variations, materialUsages, attachments] = await Promise.all([
+  const [visits, jobTimeEntries, variations, materialUsages, attachments] = await Promise.all([
     db
       .select()
       .from(tmJobVisits)
       .where(and(eq(tmJobVisits.jobId, jobId), eq(tmJobVisits.tenantId, tenantId), isNull(tmJobVisits.archivedAt))),
     db
       .select()
-      .from(tmTimeEntries)
-      .where(and(eq(tmTimeEntries.jobId, jobId), eq(tmTimeEntries.tenantId, tenantId), isNull(tmTimeEntries.archivedAt))),
+      .from(timeEntries)
+      .where(and(eq(timeEntries.entityId, jobId), eq(timeEntries.tenantId, tenantId), isNull(timeEntries.archivedAt))),
     db
       .select()
       .from(tmVariations)
@@ -69,7 +68,7 @@ async function fetchJobChildren(db: DbOrTx, tenantId: string, appId: string, job
       .from(tmJobAttachments)
       .where(and(eq(tmJobAttachments.jobId, jobId), eq(tmJobAttachments.tenantId, tenantId), eq(tmJobAttachments.appId, appId), isNull(tmJobAttachments.archivedAt))),
   ]);
-  return { visits, timeEntries, variations, materialUsages, attachments };
+  return { visits, timeEntries: jobTimeEntries, variations, materialUsages, attachments };
 }
 
 export async function getJobDetailQuery(db: DbOrTx, tenantId: string, appId: string, jobId: string) {

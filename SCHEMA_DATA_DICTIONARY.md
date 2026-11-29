@@ -733,6 +733,8 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `taxCode` | varchar | No | Tax code |
 | `isFavourite` | boolean | No | Favourite flag |
 | `supplierName` | varchar | Yes | Supplier name |
+| `suggestRepeat` | boolean | No | Suggest repeat service flag |
+| `defaultRepeatDays` | integer | Yes | Default repeat interval in days |
 | `metadata` | jsonb | Yes | App-specific extension metadata |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |

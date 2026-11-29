@@ -3,8 +3,7 @@ import {
   tmInvoices,
   tmJobs,
   tmMaterialUsages,
-  tmSupplierBills,
-  tmTimeEntries,
+  tmSupplierBills, timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import { canReadInternalCostRates } from "../rbac/policy.js";
@@ -32,10 +31,10 @@ export async function getJobMarginQuery(
     return { redacted: true as const, revenueExTax: null, labourCost: null, materialCost: null, grossProfit: null, marginPct: null };
   }
 
-  const [job, invoices, timeEntries, materials, supplierBills] = await Promise.all([
+  const [job, invoices, pulseTimeEntries, materials, supplierBills] = await Promise.all([
     db.select().from(tmJobs).where(and(eq(tmJobs.id, params.jobId), eq(tmJobs.tenantId, params.tenantId))).limit(1),
     db.select().from(tmInvoices).where(and(eq(tmInvoices.jobId, params.jobId), ne(tmInvoices.status, "VOID"), isNull(tmInvoices.archivedAt))),
-    db.select().from(tmTimeEntries).where(and(eq(tmTimeEntries.jobId, params.jobId), isNull(tmTimeEntries.archivedAt))),
+    db.select().from(timeEntries).where(and(eq(timeEntries.entityId, params.jobId), isNull(timeEntries.archivedAt))),
     db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.jobId, params.jobId), isNull(tmMaterialUsages.archivedAt))),
     db.select().from(tmSupplierBills).where(and(eq(tmSupplierBills.jobId, params.jobId), isNull(tmSupplierBills.archivedAt))),
   ]);
@@ -43,7 +42,7 @@ export async function getJobMarginQuery(
   const invoicedExTax = invoices.reduce((s, inv) => s + Number(inv.subtotalExTax), 0);
   const revenueExTax = round2(invoicedExTax > 0 ? invoicedExTax : Number(job[0]?.quotedAmountExTax ?? 0));
   const labourCost = round2(
-    timeEntries.reduce((s, t) => s + (t.durationMinutes / 60) * Number(t.hourlyCostSnapshot), 0)
+    pulseTimeEntries.reduce((s, t) => s + (t.durationMinutes / 60) * Number(t.hourlyCostSnapshot), 0)
   );
   const materialCost = round2(
     materials.reduce((s, m) => s + Number(m.quantity) * Number(m.unitCostSnapshot), 0) +
@@ -60,7 +59,7 @@ export async function getWeeklyPaydayCashPulseQuery(
   tenantId: string,
   appId: string
 ) {
-  const [openInvoices, timeEntries] = await Promise.all([
+  const [openInvoices, pulseTimeEntries] = await Promise.all([
     db
       .select()
       .from(tmInvoices)
@@ -74,8 +73,8 @@ export async function getWeeklyPaydayCashPulseQuery(
       ),
     db
       .select()
-      .from(tmTimeEntries)
-      .where(and(eq(tmTimeEntries.tenantId, tenantId), eq(tmTimeEntries.appId, appId), isNull(tmTimeEntries.archivedAt))),
+      .from(timeEntries)
+      .where(and(eq(timeEntries.tenantId, tenantId), eq(timeEntries.appId, appId), isNull(timeEntries.archivedAt))),
   ]);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -88,7 +87,7 @@ export async function getWeeklyPaydayCashPulseQuery(
   }
 
   const accruedWages = round2(
-    timeEntries.reduce((s, t) => s + (t.durationMinutes / 60) * Number(t.hourlyCostSnapshot), 0)
+    pulseTimeEntries.reduce((s, t) => s + (t.durationMinutes / 60) * Number(t.hourlyCostSnapshot), 0)
   );
   const superContribution12Pct = round2(accruedWages * 0.12);
   const totalCrewObligation = round2(accruedWages + superContribution12Pct);

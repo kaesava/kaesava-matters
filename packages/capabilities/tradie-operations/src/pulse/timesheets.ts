@@ -1,5 +1,5 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
-import { tmJobs, tmTimeEntries, users, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { tmJobs, timeEntries, users, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
 
 export async function listTimesheetsQuery(
   db: DbOrTx,
@@ -8,25 +8,25 @@ export async function listTimesheetsQuery(
   jobId?: string
 ) {
   const filters = [
-    eq(tmTimeEntries.tenantId, tenantId),
-    eq(tmTimeEntries.appId, appId),
-    isNull(tmTimeEntries.archivedAt),
+    eq(timeEntries.tenantId, tenantId),
+    eq(timeEntries.appId, appId),
+    isNull(timeEntries.archivedAt),
   ];
-  if (jobId) filters.push(eq(tmTimeEntries.jobId, jobId));
+  if (jobId) filters.push(eq(timeEntries.entityId, jobId));
 
   return db
     .select({
-      entry: tmTimeEntries,
+      entry: timeEntries,
       jobNumber: tmJobs.jobNumber,
       jobTitle: tmJobs.title,
       workerName: users.displayName,
       workerEmail: users.email,
     })
-    .from(tmTimeEntries)
-    .leftJoin(tmJobs, eq(tmTimeEntries.jobId, tmJobs.id))
-    .leftJoin(users, eq(tmTimeEntries.userId, users.id))
+    .from(timeEntries)
+    .leftJoin(tmJobs, eq(timeEntries.entityId, tmJobs.id))
+    .leftJoin(users, eq(timeEntries.userId, users.id))
     .where(and(...filters))
-    .orderBy(desc(tmTimeEntries.startedAt));
+    .orderBy(desc(timeEntries.startedAt));
 }
 
 export async function approveTimesheetCommand(
@@ -36,7 +36,7 @@ export async function approveTimesheetCommand(
 ) {
   const now = new Date();
   const [updated] = await db
-    .update(tmTimeEntries)
+    .update(timeEntries)
     .set({
       isBillable: input.isBillable,
       ...(input.durationMinutes !== undefined ? { durationMinutes: input.durationMinutes } : {}),
@@ -46,10 +46,10 @@ export async function approveTimesheetCommand(
     })
     .where(
       and(
-        eq(tmTimeEntries.id, input.entryId),
-        eq(tmTimeEntries.tenantId, ctx.tenantId),
-        eq(tmTimeEntries.appId, ctx.appId),
-        isNull(tmTimeEntries.archivedAt)
+        eq(timeEntries.id, input.entryId),
+        eq(timeEntries.tenantId, ctx.tenantId),
+        eq(timeEntries.appId, ctx.appId),
+        isNull(timeEntries.archivedAt)
       )
     )
     .returning();

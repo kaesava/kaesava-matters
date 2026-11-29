@@ -2,7 +2,7 @@ import { pgTable, uuid, varchar, integer, numeric } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 import { tmQuotes } from "./tm_quote.js";
 import { tmQuoteOptionGroups } from "./tm_quote_option_group.js";
-import { tmPricebookItems } from "./tm_pricebook_item.js";
+import { catalogItems } from "./catalog_item.js";
 
 /**
  * Line item within a Tradie Matters quote (optionally scoped to an option group).
@@ -13,7 +13,7 @@ export const tmQuoteLines = pgTable("tm_quote_lines", {
     .notNull()
     .references(() => tmQuotes.id),
   optionGroupId: uuid("option_group_id").references(() => tmQuoteOptionGroups.id),
-  pricebookItemId: uuid("pricebook_item_id").references(() => tmPricebookItems.id),
+  pricebookItemId: uuid("pricebook_item_id").references(() => catalogItems.id),
   description: varchar("description", { length: 500 }).notNull(),
   quantity: numeric("quantity", { precision: 10, scale: 2 }).notNull().default("1.00"),
   unitCostExTax: numeric("unit_cost_ex_tax", { precision: 12, scale: 2 }).notNull().default("0.00"),

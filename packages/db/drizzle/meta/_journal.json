@@ -554,6 +554,13 @@
       "when": 1785309600000,
       "tag": "0079_tm_status_engine_presets_and_repeats",
       "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1785396000000,
+      "tag": "0080_promote_catalog_timesheets_ring2",
+      "breakpoints": true
     }
   ]
 }

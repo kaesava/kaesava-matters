@@ -8,8 +8,7 @@ import {
   tmInvoicePayments,
   tmInvoiceRefunds,
   tmInvoices,
-  tmMaterialUsages,
-  tmTimeEntries,
+  tmMaterialUsages, timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import { resolveAllowedPaymentMethods } from "./stripe-connect.js";
@@ -130,12 +129,12 @@ export async function listFinancialActivityQuery(
   appId: string,
   jobId?: string
 ): Promise<ActivityHistoryRow[]> {
-  const [payments, credits, refunds, materials, timeEntries] = await Promise.all([
+  const [payments, credits, refunds, materials, jobTimeEntries] = await Promise.all([
     db.select().from(tmInvoicePayments).where(and(eq(tmInvoicePayments.tenantId, tenantId), eq(tmInvoicePayments.appId, appId), isNull(tmInvoicePayments.archivedAt))),
     db.select().from(tmCreditNotes).where(and(eq(tmCreditNotes.tenantId, tenantId), eq(tmCreditNotes.appId, appId), isNull(tmCreditNotes.archivedAt))),
     db.select().from(tmInvoiceRefunds).where(and(eq(tmInvoiceRefunds.tenantId, tenantId), eq(tmInvoiceRefunds.appId, appId), isNull(tmInvoiceRefunds.archivedAt))),
     db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.tenantId, tenantId), eq(tmMaterialUsages.appId, appId), ...(jobId ? [eq(tmMaterialUsages.jobId, jobId)] : []), isNull(tmMaterialUsages.archivedAt))),
-    db.select().from(tmTimeEntries).where(and(eq(tmTimeEntries.tenantId, tenantId), eq(tmTimeEntries.appId, appId), ...(jobId ? [eq(tmTimeEntries.jobId, jobId)] : []), isNull(tmTimeEntries.archivedAt))),
+    db.select().from(timeEntries).where(and(eq(timeEntries.tenantId, tenantId), eq(timeEntries.appId, appId), ...(jobId ? [eq(timeEntries.entityId, jobId)] : []), isNull(timeEntries.archivedAt))),
   ]);
 
   const rows: ActivityHistoryRow[] = [
@@ -175,14 +174,14 @@ export async function listFinancialActivityQuery(
       occurredAt: m.createdAt.toISOString(),
       entityId: m.jobId,
     })),
-    ...timeEntries.map((t) => ({
+    ...jobTimeEntries.map((t) => ({
       id: t.id,
       kind: "LABOUR_COST" as const,
       title: t.notes ?? "Crew labour",
       subtitle: `${t.durationMinutes} mins`,
       amount: ((t.durationMinutes / 60) * Number(t.hourlyCostSnapshot)).toFixed(2),
       occurredAt: t.startedAt.toISOString(),
-      entityId: t.jobId,
+      entityId: t.entityId ?? t.id,
     })),
   ];
 

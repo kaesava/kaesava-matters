@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { tmTimeEntries, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { timeEntries, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
 import type {
   DeleteTimeEntryInputType,
   LogManualTimeEntryInputType,
@@ -37,12 +37,12 @@ export async function logManualTimeEntryCommand(
   const durationMinutes = computeDurationMinutes(startedAt, endedAt, input.breakMinutes);
 
   const [created] = await db
-    .insert(tmTimeEntries)
+    .insert(timeEntries)
     .values({
       tenantId: actor.tenantId,
       appId: actor.appId,
-      jobId: input.jobId,
-      visitId: input.visitId ?? null,
+      entityType: "WORK_ORDER", entityId: input.jobId,
+      subEntityId: input.visitId ?? null,
       userId: actor.userId,
       startedAt,
       endedAt,
@@ -65,19 +65,19 @@ export async function updateTimeEntryCommand(
 ) {
   const [existing] = await db
     .select()
-    .from(tmTimeEntries)
+    .from(timeEntries)
     .where(
       and(
-        eq(tmTimeEntries.id, input.id),
-        eq(tmTimeEntries.tenantId, actor.tenantId),
-        eq(tmTimeEntries.appId, actor.appId),
-        isNull(tmTimeEntries.archivedAt)
+        eq(timeEntries.id, input.id),
+        eq(timeEntries.tenantId, actor.tenantId),
+        eq(timeEntries.appId, actor.appId),
+        isNull(timeEntries.archivedAt)
       )
     )
     .limit(1);
 
   if (!existing) throw new Error("Time entry not found");
-  if ((existing.approvalStatus === "APPROVED" || existing.invoicedInInvoiceId) && !isOwnerOrAdmin(actor.role)) {
+  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isOwnerOrAdmin(actor.role)) {
     throw new Error("Approved or invoiced time entries cannot be edited");
   }
 
@@ -86,7 +86,7 @@ export async function updateTimeEntryCommand(
   const durationMinutes = computeDurationMinutes(startedAt, endedAt, input.breakMinutes);
 
   const [updated] = await db
-    .update(tmTimeEntries)
+    .update(timeEntries)
     .set({
       startedAt,
       endedAt,
@@ -97,7 +97,7 @@ export async function updateTimeEntryCommand(
       updatedBy: actor.userId,
       updatedAt: new Date(),
     })
-    .where(eq(tmTimeEntries.id, existing.id))
+    .where(eq(timeEntries.id, existing.id))
     .returning();
 
   return updated;
@@ -110,26 +110,26 @@ export async function deleteTimeEntryCommand(
 ) {
   const [existing] = await db
     .select()
-    .from(tmTimeEntries)
+    .from(timeEntries)
     .where(
       and(
-        eq(tmTimeEntries.id, input.id),
-        eq(tmTimeEntries.tenantId, actor.tenantId),
-        eq(tmTimeEntries.appId, actor.appId),
-        isNull(tmTimeEntries.archivedAt)
+        eq(timeEntries.id, input.id),
+        eq(timeEntries.tenantId, actor.tenantId),
+        eq(timeEntries.appId, actor.appId),
+        isNull(timeEntries.archivedAt)
       )
     )
     .limit(1);
 
   if (!existing) throw new Error("Time entry not found");
-  if ((existing.approvalStatus === "APPROVED" || existing.invoicedInInvoiceId) && !isOwnerOrAdmin(actor.role)) {
+  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isOwnerOrAdmin(actor.role)) {
     throw new Error("Approved or invoiced time entries cannot be deleted");
   }
 
   await db
-    .update(tmTimeEntries)
+    .update(timeEntries)
     .set({ archivedAt: new Date(), updatedBy: actor.userId, updatedAt: new Date() })
-    .where(eq(tmTimeEntries.id, existing.id));
+    .where(eq(timeEntries.id, existing.id));
 
   return { id: existing.id, archived: true };
 }

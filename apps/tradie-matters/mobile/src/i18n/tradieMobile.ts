@@ -1,6 +1,7 @@
 import { registerAppDictionary } from "@kaesava/i18n";
 import { calendar } from "@kaesava/capability-calendar";
 import { chat } from "@kaesava/capability-chat/i18n";
+import { crm } from "@kaesava/capability-crm/i18n";
 import { tradieSms, tradieSync } from "@tradie-matters/capability-integrations/i18n";
 import {
   tradieCrm,
@@ -204,6 +205,7 @@ export const tradieMobile = {
 registerAppDictionary(geo);
 registerAppDictionary(calendar);
 registerAppDictionary(chat);
+registerAppDictionary(crm);
 registerAppDictionary(tradieSync);
 registerAppDictionary(tradieSms);
 registerAppDictionary(tradieCrm);

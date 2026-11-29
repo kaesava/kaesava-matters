@@ -4,7 +4,7 @@ import {
   tmJobs,
   tmJobVisits,
   tmTeamMemberProfiles,
-  tmTimeEntries,
+  timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import type { CheckInVisitInputType, CheckOutVisitInputType } from "./schemas.js";
@@ -108,11 +108,11 @@ export async function checkOutVisitCommand(
   if (input.clientMutationId) {
     const [dupEntry] = await db
       .select()
-      .from(tmTimeEntries)
+      .from(timeEntries)
       .where(
         and(
-          eq(tmTimeEntries.tenantId, actor.tenantId),
-          eq(tmTimeEntries.clientMutationId, input.clientMutationId)
+          eq(timeEntries.tenantId, actor.tenantId),
+          eq(timeEntries.clientMutationId, input.clientMutationId)
         )
       )
       .limit(1);
@@ -146,10 +146,10 @@ export async function checkOutVisitCommand(
   const rates = await resolveRateSnapshots(db, actor);
 
   const [timeEntry] = await db
-    .insert(tmTimeEntries)
+    .insert(timeEntries)
     .values({
-      jobId: visit.jobId,
-      visitId: visit.id,
+      entityType: "WORK_ORDER", entityId: visit.jobId,
+      subEntityId: visit.id,
       userId: actor.userId,
       startedAt,
       endedAt: outTime,
@@ -180,14 +180,14 @@ export async function listTimeEntriesQuery(
 ) {
   return db
     .select()
-    .from(tmTimeEntries)
+    .from(timeEntries)
     .where(
       and(
-        eq(tmTimeEntries.tenantId, tenantId),
-        eq(tmTimeEntries.appId, appId),
-        eq(tmTimeEntries.jobId, jobId),
-        isNull(tmTimeEntries.archivedAt)
+        eq(timeEntries.tenantId, tenantId),
+        eq(timeEntries.appId, appId),
+        eq(timeEntries.entityId, jobId),
+        isNull(timeEntries.archivedAt)
       )
     )
-    .orderBy(desc(tmTimeEntries.startedAt));
+    .orderBy(desc(timeEntries.startedAt));
 }

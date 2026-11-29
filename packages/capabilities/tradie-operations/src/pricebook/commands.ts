@@ -1,5 +1,5 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { tmPricebookItems, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { catalogItems, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
 import type { CreatePricebookItemInputType, UpdatePricebookItemInputType } from "./schemas.js";
 import { TRADE_STARTER_PACKS, type TradePackKey } from "./starter-packs.js";
 import { mapPricebookCsv, type PricebookCsvSource } from "./csv-mappers.js";
@@ -17,7 +17,7 @@ export async function createPricebookItemCommand(
 ) {
   const now = new Date();
   const [created] = await db
-    .insert(tmPricebookItems)
+    .insert(catalogItems)
     .values({
       ...input,
       tenantId: actor.tenantId,
@@ -38,14 +38,14 @@ export async function updatePricebookItemCommand(
 ) {
   const { id, ...fields } = input;
   const [updated] = await db
-    .update(tmPricebookItems)
+    .update(catalogItems)
     .set({ ...fields, updatedAt: new Date(), updatedBy: actor.userId })
     .where(
       and(
-        eq(tmPricebookItems.id, id),
-        eq(tmPricebookItems.tenantId, actor.tenantId),
-        eq(tmPricebookItems.appId, actor.appId),
-        isNull(tmPricebookItems.archivedAt)
+        eq(catalogItems.id, id),
+        eq(catalogItems.tenantId, actor.tenantId),
+        eq(catalogItems.appId, actor.appId),
+        isNull(catalogItems.archivedAt)
       )
     )
     .returning();
@@ -60,14 +60,14 @@ export async function archivePricebookItemCommand(
 ) {
   const now = new Date();
   const [archived] = await db
-    .update(tmPricebookItems)
+    .update(catalogItems)
     .set({ archivedAt: now, archivedBy: actor.userId, updatedAt: now, updatedBy: actor.userId })
     .where(
       and(
-        eq(tmPricebookItems.id, id),
-        eq(tmPricebookItems.tenantId, actor.tenantId),
-        eq(tmPricebookItems.appId, actor.appId),
-        isNull(tmPricebookItems.archivedAt)
+        eq(catalogItems.id, id),
+        eq(catalogItems.tenantId, actor.tenantId),
+        eq(catalogItems.appId, actor.appId),
+        isNull(catalogItems.archivedAt)
       )
     )
     .returning();
@@ -83,7 +83,7 @@ async function batchInsertPricebookItems(
   if (items.length === 0) return [];
   const now = new Date();
   return db
-    .insert(tmPricebookItems)
+    .insert(catalogItems)
     .values(
       items.map((item) => ({
         ...item,
