@@ -91,7 +91,11 @@ export const common = {
     "allocateIncome": "Plan Payday",
     "keepEditing": "Keep Editing",
     "proceed": "Proceed",
-    "dueSoon": "Due Soon"
+    "dueSoon": "Due Soon",
+    "saved": "Saved",
+    "saving": "Saving...",
+    "noResults": "No results found",
+    "actions": "Actions"
   },
   "nav": {
     "dashboard": "Money Matters",

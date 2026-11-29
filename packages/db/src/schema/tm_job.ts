@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, numeric, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, text, numeric, boolean, timestamp, date, integer } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 import { contacts } from "./contact.js";
 import { sites } from "./site.js";
@@ -28,5 +28,10 @@ export const tmJobs = pgTable("tm_jobs", {
   hasUnbilledExtras: boolean("has_unbilled_extras").notNull().default(false),
   purchaseOrderNumber: varchar("purchase_order_number", { length: 80 }),
   internalNotes: text("internal_notes"),
+  statusReason: text("status_reason"),
+  repeatedFromJobId: uuid("repeated_from_job_id"),
+  repeatReminderDate: date("repeat_reminder_date"),
+  repeatIntervalDays: integer("repeat_interval_days"),
+  repeatReminderStatus: varchar("repeat_reminder_status", { length: 16 }),
   ...tenantAndTimestamps,
 });

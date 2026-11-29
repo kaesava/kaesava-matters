@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { t } from "@kaesava/i18n";
 import { PlatformSettingsShell, Spinner, useToast } from "@kaesava/ui/web";
 import { NotificationPreferencesView } from "@kaesava/capability-notifications/web";
@@ -27,15 +27,14 @@ const TRADIE_ROLE_OPTIONS = [
 export default function SettingsPage() {
   const { showToast } = useToast();
   const utils = trpc.useUtils();
-  const [tab, setTab] = useState<TabKey>("business");
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
+  const [tab, setTab] = useState<TabKey>(() => {
+    if (typeof window === "undefined") return "business";
     const requested = new URLSearchParams(window.location.search).get("tab");
     if (requested === "business" || requested === "profile" || requested === "billing" || requested === "account-data") {
-      setTab(requested);
+      return requested;
     }
-  }, []);
+    return "business";
+  });
 
   const profileQuery = trpc.getUserProfile.useQuery();
   const prefQuery = trpc.getUserPreferences.useQuery();

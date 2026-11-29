@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import {
   tmBusinessProfiles,
   tmCreditNotes,
@@ -41,6 +41,9 @@ export async function recordInvoicePaymentCommand(
     .where(and(eq(tmInvoices.id, input.invoiceId), eq(tmInvoices.tenantId, ctx.tenantId), isNull(tmInvoices.archivedAt)))
     .limit(1);
   if (!invoice) throw new Error("Invoice not found.");
+  if (["DRAFT", "VOID", "PAID", "REFUNDED"].includes(invoice.status)) {
+    throw new Error(`Cannot record payment on invoice with status ${invoice.status}.`);
+  }
 
   const now = new Date();
   const [payment] = await db
@@ -82,17 +85,90 @@ export async function recordInvoicePaymentCommand(
     .where(eq(tmInvoices.id, invoice.id));
 
   if (newBalanceDue === 0 && invoice.invoiceType === "FINAL" && invoice.jobId) {
-    await db
-      .update(tmJobs)
-      .set({
-        status: "PAID",
-        updatedAt: now,
-        updatedBy: ctx.userId,
-      })
-      .where(and(eq(tmJobs.id, invoice.jobId), eq(tmJobs.tenantId, ctx.tenantId)));
+    const unpaidSiblings = await db
+      .select({ id: tmInvoices.id, balanceDue: tmInvoices.balanceDue })
+      .from(tmInvoices)
+      .where(
+        and(
+          eq(tmInvoices.jobId, invoice.jobId),
+          eq(tmInvoices.tenantId, ctx.tenantId),
+          ne(tmInvoices.status, "VOID"),
+          isNull(tmInvoices.archivedAt)
+        )
+      );
+    const allSettled = unpaidSiblings.every((row) => Number(row.balanceDue) <= 0);
+    if (allSettled) {
+      await db
+        .update(tmJobs)
+        .set({
+          status: "PAID",
+          updatedAt: now,
+          updatedBy: ctx.userId,
+        })
+        .where(and(eq(tmJobs.id, invoice.jobId), eq(tmJobs.tenantId, ctx.tenantId)));
+    }
   }
 
   return payment;
+}
+
+export async function getCustomerAvailableCreditQuery(
+  db: DbOrTx,
+  tenantId: string,
+  appId: string,
+  customerId: string
+) {
+  const rows = await db
+    .select()
+    .from(tmCreditNotes)
+    .where(
+      and(
+        eq(tmCreditNotes.tenantId, tenantId),
+        eq(tmCreditNotes.appId, appId),
+        eq(tmCreditNotes.customerId, customerId),
+        eq(tmCreditNotes.creditDestination, "CUSTOMER_CREDIT"),
+        isNull(tmCreditNotes.archivedAt)
+      )
+    );
+  const availableCredit = round2(rows.reduce((sum, r) => sum + Number(r.totalIncTax ?? 0), 0));
+  return { availableCredit, credits: rows };
+}
+
+export async function recordCustomerPrepaymentCommand(
+  db: DbOrTx,
+  ctx: InvoiceCommandContext,
+  input: {
+    customerId: string;
+    invoiceId: string;
+    amount: number;
+    reason?: string | null;
+  }
+) {
+  if (input.amount <= 0) throw new Error("Prepayment amount must be positive.");
+  const now = new Date();
+  const creditNoteNumber = `PRE-${String(Math.floor(1000 + Math.random() * 9000))}`;
+  const [created] = await db
+    .insert(tmCreditNotes)
+    .values({
+      id: crypto.randomUUID(),
+      creditNoteNumber,
+      invoiceId: input.invoiceId,
+      customerId: input.customerId,
+      reason: input.reason ?? "PREPAYMENT",
+      amountExTax: input.amount.toFixed(2),
+      taxAmount: "0.00",
+      totalIncTax: input.amount.toFixed(2),
+      creditDestination: "CUSTOMER_CREDIT",
+      issuedAt: now,
+      tenantId: ctx.tenantId,
+      appId: ctx.appId,
+      createdAt: now,
+      createdBy: ctx.userId,
+      updatedAt: now,
+      updatedBy: ctx.userId,
+    })
+    .returning();
+  return created;
 }
 
 export async function issueCreditNoteCommand(
@@ -112,6 +188,9 @@ export async function issueCreditNoteCommand(
     .where(and(eq(tmInvoices.id, input.invoiceId), eq(tmInvoices.tenantId, ctx.tenantId), isNull(tmInvoices.archivedAt)))
     .limit(1);
   if (!invoice) throw new Error("Invoice not found.");
+  if (["DRAFT", "VOID", "PAID", "REFUNDED"].includes(invoice.status)) {
+    throw new Error(`Cannot record payment on invoice with status ${invoice.status}.`);
+  }
 
   const taxAmount = input.includeGst && invoice.gstRegisteredSnapshot ? round2(input.amountExTax * 0.1) : 0;
   const totalIncTax = round2(input.amountExTax + taxAmount);
@@ -181,6 +260,9 @@ export async function applyCustomerCreditCommand(
     .where(and(eq(tmInvoices.id, input.invoiceId), eq(tmInvoices.tenantId, ctx.tenantId), isNull(tmInvoices.archivedAt)))
     .limit(1);
   if (!invoice) throw new Error("Invoice not found.");
+  if (["DRAFT", "VOID", "PAID", "REFUNDED"].includes(invoice.status)) {
+    throw new Error(`Cannot record payment on invoice with status ${invoice.status}.`);
+  }
 
   const [customer] = await db
     .select()

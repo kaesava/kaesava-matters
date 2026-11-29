@@ -1,6 +1,7 @@
 export const tradieQuotes = {
   tradieQuotes: {
     title: "Quotes",
+    quotesTitle: "Quotes",
     newQuote: "New Quote",
     sendQuote: "Send Quote",
     acceptQuote: "Accept Quote",
@@ -15,5 +16,13 @@ export const tradieQuotes = {
     statusViewed: "Viewed",
     statusAccepted: "Accepted",
     statusDeclined: "Declined",
+    statusChangesRequested: "Changes Requested",
+    statusSuperseded: "Superseded",
+    statusExpired: "Expired",
+    reviseQuoteAction: "Revise Quote",
+    requestChangesAction: "Request Changes",
+    requestChangesPlaceholder: "Describe what you'd like changed...",
+    requestChangesSuccess: "Change request sent to the tradie.",
+    supersededNotice: "This quote has been superseded by a newer revision.",
   },
 } as const;

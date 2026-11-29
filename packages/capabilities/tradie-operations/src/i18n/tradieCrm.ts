@@ -19,6 +19,8 @@ export const tradieCrm = {
     siteNameLabel: "Site Name",
     accessNotesLabel: "Access Notes",
     keySafeCodeLabel: "Key Safe Code",
+    lockboxCodeLabel: "Lockbox Code",
+    hazardNotesLabel: "Hazard Notes",
     historyTitle: "Customer & Site History",
     pricebookTitle: "Pricebook",
     addPricebookItemAction: "Add Pricebook Item",

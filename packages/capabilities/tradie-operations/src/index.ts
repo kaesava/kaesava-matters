@@ -6,6 +6,7 @@ export * from "./business/schemas.js";
 export * from "./business/queries.js";
 export * from "./business/commands.js";
 export * from "./business/lifecycle.js";
+export * from "./business/presets.js";
 
 export * from "./crm/schemas.js";
 export * from "./crm/queries.js";
@@ -21,6 +22,7 @@ export * from "./jobs/workflow.js";
 export * from "./jobs/schemas.js";
 export * from "./jobs/queries.js";
 export * from "./jobs/commands.js";
+export * from "./jobs/repeats.js";
 
 export * from "./dispatch/schemas.js";
 export * from "./dispatch/queries.js";
@@ -38,6 +40,8 @@ export * from "./quotes/renderQuotePdf.js";
 export * from "./quotes/queries.js";
 export * from "./quotes/commands.js";
 export * from "./quotes/portal.js";
+export * from "./quotes/workflow.js";
+export * from "./quotes/revisions.js";
 
 export * from "./invoicing/schemas.js";
 export * from "./invoicing/tax-invoice-rules.js";
@@ -47,6 +51,7 @@ export * from "./invoicing/commands.js";
 export * from "./invoicing/convert-job.js";
 export * from "./invoicing/payments-credits.js";
 export * from "./invoicing/stripe-connect.js";
+export * from "./invoicing/workflow.js";
 
 export * from "./pulse/queries.js";
 export * from "./pulse/export-pack.js";

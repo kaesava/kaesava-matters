@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { requestQuoteChangesViaPortalCommand, reviseQuoteCommand } from "../quotes/revisions.js";
 import {
   AcceptQuoteViaPortalInput,
   CreateQuoteInput,
@@ -75,6 +76,13 @@ export function createQuotesRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
         assertTradiePermission(c, "quotes:write");
         return archiveQuoteCommand(c.db, c, input.id);
       }),
+    revise: deps.tenantProcedure
+      .input(z.object({ id: z.string().uuid() }).strict())
+      .mutation(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "quotes:write");
+        return reviseQuoteCommand(c.db, c, input.id);
+      }),
   };
 }
 
@@ -93,5 +101,9 @@ export function createPortalQuoteRouter<TProc>(deps: {
     decline: deps.publicProcedure
       .input(DeclineQuoteViaPortalInput)
       .mutation(async ({ ctx, input }) => declineQuoteViaPortalCommand(ctx.db, input)),
+
+    requestChanges: deps.publicProcedure
+      .input(z.object({ rawToken: z.string().min(1), note: z.string().min(1).max(2000) }).strict())
+      .mutation(async ({ ctx, input }) => requestQuoteChangesViaPortalCommand(ctx.db, input.rawToken, input.note)),
   };
 }

@@ -1,4 +1,4 @@
-import { pgTable, uuid, varchar, text, numeric, boolean } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, text, numeric, boolean, integer } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 
 /**
@@ -18,6 +18,8 @@ export const tmPricebookItems = pgTable("tm_pricebook_items", {
   sellPriceExTax: numeric("sell_price_ex_tax", { precision: 12, scale: 2 }).notNull().default("0.00"),
   taxCode: varchar("tax_code", { length: 32 }).notNull().default("GST"),
   isFavourite: boolean("is_favourite").notNull().default(false),
+  suggestRepeat: boolean("suggest_repeat").notNull().default(false),
+  defaultRepeatDays: integer("default_repeat_days"),
   supplierName: varchar("supplier_name", { length: 255 }),
   ...tenantAndTimestamps,
 });

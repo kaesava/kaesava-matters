@@ -510,6 +510,12 @@
 | :--- | :--- | :--- | :--- |
 | `id` | uuid | No | Primary Key |
 | `userId` | uuid | No | Domain column |
+| `appId` | uuid | No | Application ID (`apps.id`) |
+| `displayName` | text | Yes | App-scoped display name |
+| `avatarUrl` | text | Yes | App-scoped avatar URL |
+| `termsAcceptedAt` | timestamp | Yes | Terms acceptance timestamp |
+| `termsVersion` | text | Yes | Accepted terms version |
+| `privacyVersion` | text | Yes | Accepted privacy policy version |
 | `language` | varchar | No | Domain column |
 | `timezone` | varchar | Yes | Domain column |
 | `showIcons` | boolean | No | Domain column |
@@ -611,6 +617,9 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `updatedBy` | uuid | No | Modifier User ID |
 | `archivedAt` | timestamp | Yes | Soft delete timestamp |
 | `archivedBy` | uuid | Yes | Archiver User ID |
+| `workflowPreset` | varchar | No | Workflow preset (`QUICK_SERVICE`, `SERVICE_CREW`, `QUOTED_PROJECTS`) |
+| `requireTimesheetApproval` | boolean | No | Whether timesheets require approval before invoicing |
+| `autoSyncSingleVisit` | boolean | No | Auto-sync single-visit check-in/out with parent job status |
 
 ## Table: `tm_team_member_profiles` (`tm_team_member_profile.ts`)
 
@@ -634,22 +643,23 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `archivedAt` | timestamp | Yes | Soft delete timestamp |
 | `archivedBy` | uuid | Yes | Archiver User ID |
 
-## Table: `tm_customers` (`tm_customer.ts`)
+## Table: `contacts` (`contact.ts`)
 
 | Column | Type | Nullable | Description |
 | :--- | :--- | :--- | :--- |
 | `id` | uuid | No | Primary Key |
-| `name` | varchar | No | Customer full name |
-| `companyName` | varchar | Yes | Company or strata name |
-| `customerType` | varchar | No | Customer type |
+| `name` | varchar | No | Contact full name |
+| `companyName` | varchar | Yes | Company or organisation name |
+| `contactType` | varchar | No | Contact type |
 | `email` | varchar | Yes | Email address |
 | `phone` | varchar | Yes | Landline phone |
 | `mobile` | varchar | Yes | Mobile phone |
-| `abn` | varchar | Yes | Customer ABN |
+| `taxId` | varchar | Yes | Tax / business identifier (e.g. ABN) |
 | `billingAddress` | text | Yes | Billing address |
 | `paymentTermsDays` | integer | Yes | Custom payment terms in days |
-| `creditBalance` | numeric | No | Available customer credit balance |
+| `creditBalance` | numeric | No | Available contact credit balance |
 | `notes` | text | Yes | Internal notes |
+| `metadata` | jsonb | Yes | App-specific extension metadata |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
 | `createdAt` | timestamp | No | Creation timestamp |
@@ -659,7 +669,7 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `archivedAt` | timestamp | Yes | Soft delete timestamp |
 | `archivedBy` | uuid | Yes | Archiver User ID |
 
-## Table: `tm_sites` (`tm_site.ts`)
+## Table: `sites` (`site.ts`)
 
 | Column | Type | Nullable | Description |
 | :--- | :--- | :--- | :--- |
@@ -674,9 +684,10 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `latitude` | numeric | Yes | Latitude |
 | `longitude` | numeric | Yes | Longitude |
 | `accessNotes` | text | Yes | Site access notes |
-| `keySafeCode` | varchar | Yes | Key safe code |
+| `accessCode` | varchar | Yes | Access / key safe code |
 | `siteContactName` | varchar | Yes | On-site contact name |
 | `siteContactPhone` | varchar | Yes | On-site contact phone |
+| `metadata` | jsonb | Yes | App-specific extension metadata |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
 | `createdAt` | timestamp | No | Creation timestamp |
@@ -686,15 +697,75 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `archivedAt` | timestamp | Yes | Soft delete timestamp |
 | `archivedBy` | uuid | Yes | Archiver User ID |
 
-## Table: `tm_customer_sites` (`tm_customer_site.ts`)
+## Table: `contact_sites` (`contact_site.ts`)
 
 | Column | Type | Nullable | Description |
 | :--- | :--- | :--- | :--- |
 | `id` | uuid | No | Primary Key |
-| `customerId` | uuid | No | Customer Foreign Key |
-| `siteId` | uuid | No | Site Foreign Key |
+| `contactId` | uuid | No | Contact Foreign Key (`contacts.id`) |
+| `siteId` | uuid | No | Site Foreign Key (`sites.id`) |
 | `relationshipRole` | varchar | No | Relationship role |
 | `isPrimary` | boolean | No | Primary site flag |
+| `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
+| `appId` | uuid | No | Application ID |
+| `createdAt` | timestamp | No | Creation timestamp |
+| `createdBy` | uuid | No | Creator User ID |
+| `updatedAt` | timestamp | No | Last update timestamp |
+| `updatedBy` | uuid | No | Modifier User ID |
+| `archivedAt` | timestamp | Yes | Soft delete timestamp |
+| `archivedBy` | uuid | Yes | Archiver User ID |
+
+## Table: `catalog_items` (`catalog_item.ts`)
+
+| Column | Type | Nullable | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | uuid | No | Primary Key |
+| `sku` | varchar | Yes | SKU / item code |
+| `name` | varchar | No | Item name |
+| `description` | text | Yes | Item description |
+| `itemType` | varchar | No | Item type |
+| `category` | varchar | Yes | Category |
+| `unitOfMeasure` | varchar | No | Unit of measure |
+| `searchAliases` | text | Yes | Search aliases |
+| `unitCostExTax` | numeric | No | Unit cost (ex tax) |
+| `markupPct` | numeric | No | Markup percentage |
+| `sellPriceExTax` | numeric | No | Sell price (ex tax) |
+| `taxCode` | varchar | No | Tax code |
+| `isFavourite` | boolean | No | Favourite flag |
+| `supplierName` | varchar | Yes | Supplier name |
+| `metadata` | jsonb | Yes | App-specific extension metadata |
+| `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
+| `appId` | uuid | No | Application ID |
+| `createdAt` | timestamp | No | Creation timestamp |
+| `createdBy` | uuid | No | Creator User ID |
+| `updatedAt` | timestamp | No | Last update timestamp |
+| `updatedBy` | uuid | No | Modifier User ID |
+| `archivedAt` | timestamp | Yes | Soft delete timestamp |
+| `archivedBy` | uuid | Yes | Archiver User ID |
+
+## Table: `time_entries` (`time_entry.ts`)
+
+| Column | Type | Nullable | Description |
+| :--- | :--- | :--- | :--- |
+| `id` | uuid | No | Primary Key |
+| `entityType` | varchar | No | Linked entity type (`WORK_ORDER`, etc.) |
+| `entityId` | uuid | Yes | Linked entity ID |
+| `subEntityId` | uuid | Yes | Linked sub-entity ID |
+| `userId` | uuid | No | User Foreign Key (`users.id`) |
+| `startedAt` | timestamp | No | Start timestamp |
+| `endedAt` | timestamp | Yes | End timestamp |
+| `durationMinutes` | integer | No | Duration in minutes |
+| `breakMinutes` | integer | No | Break duration in minutes |
+| `isBillable` | boolean | No | Billable flag |
+| `status` | varchar | No | Entry status (`RUNNING`, `LOGGED`, `APPROVED`, `INVOICED`) |
+| `approvedBy` | uuid | Yes | Approver User ID |
+| `approvedAt` | timestamp | Yes | Approval timestamp |
+| `hourlyCostSnapshot` | numeric | No | Hourly cost snapshot |
+| `hourlyChargeSnapshot` | numeric | No | Hourly charge snapshot |
+| `invoicedInInvoiceId` | uuid | Yes | Linked invoice ID |
+| `notes` | text | Yes | Notes |
+| `clientMutationId` | varchar | Yes | Idempotency mutation ID |
+| `metadata` | jsonb | Yes | App-specific extension metadata |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
 | `createdAt` | timestamp | No | Creation timestamp |
@@ -721,6 +792,8 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `sellPriceExTax` | numeric | No | Sell price ex-tax |
 | `taxCode` | varchar | No | Tax code |
 | `isFavourite` | boolean | No | Favourite flag |
+| `suggestRepeat` | boolean | No | Whether completing a job with this item suggests a repeat reminder |
+| `defaultRepeatDays` | integer | Yes | Default repeat interval in days |
 | `supplierName` | varchar | Yes | Supplier name |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
@@ -753,6 +826,11 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `hasUnbilledExtras` | boolean | No | Unbilled extras flag |
 | `purchaseOrderNumber` | varchar | Yes | Purchase order number |
 | `internalNotes` | text | Yes | Internal notes |
+| `statusReason` | text | Yes | Optional reason for ON_HOLD or CANCELLED status |
+| `repeatedFromJobId` | uuid | Yes | Self-FK to previous job in repeat chain (`tm_jobs.id`) |
+| `repeatReminderDate` | date | Yes | Target date for repeat job reminder |
+| `repeatIntervalDays` | integer | Yes | Repeat interval in days |
+| `repeatReminderStatus` | varchar | Yes | Repeat reminder state (`PENDING`, `BOOKED`, `DISMISSED`) |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
 | `createdAt` | timestamp | No | Creation timestamp |
@@ -967,6 +1045,9 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `pdfFileNoteId` | uuid | Yes | Generated quote PDF file note FK (`file_notes.id`) |
 | `followUpSentAt` | timestamp | Yes | Timestamp automated follow-up was sent |
 | `notes` | text | Yes | Customer-facing notes |
+| `previousQuoteId` | uuid | Yes | Self-FK to superseded quote (`tm_quotes.id`) |
+| `changeRequestNote` | text | Yes | Customer change request note from portal |
+| `changeRequestedAt` | timestamp | Yes | Timestamp customer requested changes |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
 | `createdAt` | timestamp | No | Creation timestamp |

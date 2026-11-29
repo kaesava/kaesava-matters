@@ -186,6 +186,18 @@ export const tradieMobile = {
     markupPctLabel: "Job Markup (%)",
     supplierBillSavedToast: "Supplier bill saved to job.",
     crewChatBadge: "Internal Crew Only",
+    variationApprovedToast: "Variation approved.",
+    overviewTab: "Overview",
+    openInMapsAction: "Open in Maps",
+    approveVariationAction: "Approve Variation",
+    customerLabel: "Customer",
+    upcomingVisitsTitle: "Upcoming Visits",
+    unscheduledJobsTitle: "Unscheduled Jobs",
+    subscriptionTitle: "Subscription",
+    suppliersTitle: "Suppliers",
+    moreHubTitle: "More",
+    timesheetsTitle: "Timesheets",
+    activityTitle: "Activity",
   },
 } as const;
 

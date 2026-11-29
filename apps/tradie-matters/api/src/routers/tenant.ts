@@ -12,7 +12,6 @@ import {
   privateAuthenticatedProcedure,
   privateTenantProcedure,
   publicProcedure,
-  tenantProcedure,
 } from "../trpc/trpc.js";
 
 const baseTenantRouter = createTenantRouter<AnyProcedure>({

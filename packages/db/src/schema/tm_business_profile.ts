@@ -39,5 +39,8 @@ export const tmBusinessProfiles = pgTable("tm_business_profiles", {
   quoteFollowUpDaysJson: jsonb("quote_follow_up_days_json").$type<number[]>().notNull().default([2, 5, 10]),
   googleReviewUrl: text("google_review_url"),
   supplierInboxSlug: varchar("supplier_inbox_slug", { length: 80 }),
+  workflowPreset: varchar("workflow_preset", { length: 32 }).notNull().default("QUICK_SERVICE"),
+  requireTimesheetApproval: boolean("require_timesheet_approval").notNull().default(false),
+  autoSyncSingleVisit: boolean("auto_sync_single_visit").notNull().default(true),
   ...tenantAndTimestamps,
 });

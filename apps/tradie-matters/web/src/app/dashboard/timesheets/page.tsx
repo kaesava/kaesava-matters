@@ -7,13 +7,10 @@ import { Badge, Button, GenericListView, type GenericListColumn, useToast } from
 import { useLocale } from "../../../providers/LocaleProvider";
 import { trpc } from "../../../lib/trpc";
 
-const PAGE_SIZE = 20;
-
 export default function TimesheetsPage() {
   const { success } = useToast();
   const { fmtDateMedium } = useLocale();
   const utils = trpc.useUtils();
-  const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const listQuery = trpc.timesheets.list.useQuery();
   const approveMut = trpc.timesheets.approve.useMutation({
@@ -35,7 +32,6 @@ export default function TimesheetsPage() {
       .map((r) => ({ ...r, id: r.entry.id }));
   }, [listQuery.data, search]);
 
-  const pagedRows = useMemo(() => rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), [rows, page]);
   type Row = (typeof rows)[number];
 
   const columns: GenericListColumn<Row>[] = [

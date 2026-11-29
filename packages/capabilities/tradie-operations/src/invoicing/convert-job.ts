@@ -12,6 +12,7 @@ import {
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import { createInvoiceCommand, sendInvoiceCommand, type InvoiceCommandContext } from "./commands.js";
+import { getCustomerAvailableCreditQuery, recordInvoicePaymentCommand } from "./payments-credits.js";
 import type { InvoiceLineInputType } from "./schemas.js";
 
 async function collectAcceptedQuoteLines(db: DbOrTx, jobId: string): Promise<InvoiceLineInputType[]> {
@@ -79,6 +80,7 @@ export async function convertJobToInvoiceCommand(
     sendImmediately?: boolean;
     allowCardPayment?: boolean;
     dueDate?: string;
+    applyAvailableCredit?: boolean;
   }
 ) {
   const [job] = await db
@@ -221,7 +223,20 @@ export async function convertJobToInvoiceCommand(
     .where(eq(tmJobs.id, job.id));
 
   if (input.sendImmediately) {
-    return sendInvoiceCommand(db, ctx, invoice.id);
+    const sent = await sendInvoiceCommand(db, ctx, invoice.id);
+    if (input.applyAvailableCredit !== false) {
+      const { availableCredit } = await getCustomerAvailableCreditQuery(db, ctx.tenantId, ctx.appId, job.customerId);
+      const toApply = Math.min(availableCredit, Number(sent.invoice.balanceDue));
+      if (toApply > 0) {
+        await recordInvoicePaymentCommand(db, ctx, {
+          invoiceId: sent.invoice.id,
+          amount: toApply,
+          paymentMethod: "CUSTOMER_CREDIT",
+          notes: "Auto-applied customer credit",
+        });
+      }
+    }
+    return sent;
   }
   return { invoice, rawToken: null };
 }

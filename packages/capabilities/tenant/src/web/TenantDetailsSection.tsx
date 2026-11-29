@@ -13,8 +13,8 @@ export function TenantDetailsSection({
   postcode: initialPostcode = "",
   isOwner,
   isSaving = false,
-  title,
-  nameLabel,
+  title: _title,
+  nameLabel: _nameLabel,
   saveLabel,
   onSave,
 }: TenantDetailsProps) {

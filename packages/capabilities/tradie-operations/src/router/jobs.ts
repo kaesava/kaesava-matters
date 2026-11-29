@@ -1,4 +1,10 @@
+import { z } from "zod";
 import { tmJobs } from "@kaesava/db/rings/tradie-matters";
+import {
+  bookRepeatJobCommand,
+  listDueRepeatRemindersQuery,
+  snoozeOrDismissRepeatReminderCommand,
+} from "../jobs/repeats.js";
 import { unarchiveEntityCommand } from "../archive-utils.js";
 import { IdInput } from "../crm/schemas.js";
 import {
@@ -55,5 +61,26 @@ export function createJobsRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       assertTradiePermission(c, "jobs:write");
       return unarchiveEntityCommand(c.db, tmJobs, tmJobs, c, input.id);
     }),
+    listDueRepeatReminders: deps.tenantProcedure
+      .input(z.object({ horizonDays: z.number().int().min(1).max(90).optional() }).strict().optional())
+      .query(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "jobs:read");
+        return listDueRepeatRemindersQuery(c.db, c.tenantId, c.appId, input?.horizonDays ?? 14);
+      }),
+    bookRepeatJob: deps.tenantProcedure
+      .input(z.object({ sourceJobId: z.string().uuid(), scheduledStart: z.string().datetime().nullable().optional() }).strict())
+      .mutation(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "jobs:write");
+        return bookRepeatJobCommand(c.db, c, input.sourceJobId, input.scheduledStart);
+      }),
+    snoozeOrDismissRepeatReminder: deps.tenantProcedure
+      .input(z.object({ jobId: z.string().uuid(), action: z.enum(["SNOOZE_7D", "DISMISS"]) }).strict())
+      .mutation(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "jobs:write");
+        return snoozeOrDismissRepeatReminderCommand(c.db, c, input.jobId, input.action);
+      }),
   };
 }

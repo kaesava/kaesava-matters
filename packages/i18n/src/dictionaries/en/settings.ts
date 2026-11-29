@@ -2,6 +2,8 @@ export const settings = {
   "settings": {
     "title": "Settings",
     "loadingSettings": "Loading settings...",
+    "changePhoto": "Change Photo",
+    "diagnosticsCopied": "Diagnostics copied to clipboard.",
     "tabs": {
       "profile": "Profile",
       "household": "Household",

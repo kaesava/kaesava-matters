@@ -371,6 +371,7 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         update: MutationProc<UpdateQuoteInputType, QuoteDto>;
         send: MutationProc<{ id: string; recipientEmail?: string }, { quote: QuoteDto; rawToken: string }>;
         archive: MutationProc<{ id: string }, { id: string }>;
+        revise: MutationProc<{ id: string }, QuoteDto>;
       };
       portalQuote: {
         accept: MutationProc<

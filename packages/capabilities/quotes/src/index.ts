@@ -1,23 +1,49 @@
 import { z } from "zod";
+import { assertTransition, type StatusWorkflowConfig } from "@kaesava/types/platform";
 
-export const DEFAULT_QUOTE_TRANSITIONS: Record<string, readonly string[]> = {
-  DRAFT: ["SENT", "EXPIRED"],
-  SENT: ["VIEWED", "ACCEPTED", "DECLINED", "EXPIRED"],
-  VIEWED: ["ACCEPTED", "DECLINED", "EXPIRED"],
-  ACCEPTED: [],
-  DECLINED: ["DRAFT"],
-  EXPIRED: ["DRAFT"],
+export type QuoteStatus =
+  | "DRAFT"
+  | "SENT"
+  | "VIEWED"
+  | "CHANGES_REQUESTED"
+  | "ACCEPTED"
+  | "DECLINED"
+  | "SUPERSEDED";
+
+export const DEFAULT_QUOTE_WORKFLOW: StatusWorkflowConfig<QuoteStatus> = {
+  initialStatus: "DRAFT",
+  statuses: {
+    DRAFT: { tone: "neutral", labelKey: "tradieQuotes.statusDraft" },
+    SENT: { tone: "info", labelKey: "tradieQuotes.statusSent" },
+    VIEWED: { tone: "info", labelKey: "tradieQuotes.statusViewed" },
+    CHANGES_REQUESTED: { tone: "warning", labelKey: "tradieQuotes.statusChangesRequested" },
+    ACCEPTED: { tone: "success", labelKey: "tradieQuotes.statusAccepted" },
+    DECLINED: { tone: "danger", labelKey: "tradieQuotes.statusDeclined" },
+    SUPERSEDED: { tone: "neutral", labelKey: "tradieQuotes.statusSuperseded" },
+  },
+  transitions: {
+    DRAFT: ["SENT"],
+    SENT: ["VIEWED", "CHANGES_REQUESTED", "ACCEPTED", "DECLINED", "SUPERSEDED"],
+    VIEWED: ["CHANGES_REQUESTED", "ACCEPTED", "DECLINED", "SUPERSEDED"],
+    CHANGES_REQUESTED: ["SUPERSEDED"],
+    ACCEPTED: [],
+    DECLINED: ["SUPERSEDED"],
+    SUPERSEDED: [],
+  },
 };
+
+export const DEFAULT_QUOTE_TRANSITIONS = DEFAULT_QUOTE_WORKFLOW.transitions;
 
 export function assertValidQuoteTransition(
   from: string,
   to: string,
-  graph: Record<string, readonly string[]> = DEFAULT_QUOTE_TRANSITIONS
+  workflowOrGraph: StatusWorkflowConfig<QuoteStatus> | Record<string, readonly string[]> = DEFAULT_QUOTE_WORKFLOW
 ): void {
-  const allowed = graph[from] ?? [];
-  if (!allowed.includes(to)) {
-    throw new Error(`Invalid quote status transition: ${from} -> ${to}`);
-  }
+  const workflow: StatusWorkflowConfig<QuoteStatus> =
+    "transitions" in workflowOrGraph
+      ? (workflowOrGraph as StatusWorkflowConfig<QuoteStatus>)
+      : { ...DEFAULT_QUOTE_WORKFLOW, transitions: workflowOrGraph as Record<QuoteStatus, readonly QuoteStatus[]> };
+  assertTransition(workflow, from as QuoteStatus, to as QuoteStatus, "quote");
 }
 
 export const QuoteSummarySchema = z.object({

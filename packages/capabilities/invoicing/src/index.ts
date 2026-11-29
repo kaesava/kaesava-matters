@@ -1,23 +1,49 @@
 import { z } from "zod";
+import { assertTransition, type StatusWorkflowConfig } from "@kaesava/types/platform";
 
-export const DEFAULT_INVOICE_TRANSITIONS: Record<string, readonly string[]> = {
-  DRAFT: ["SENT", "VOID"],
-  SENT: ["PARTIALLY_PAID", "PAID", "OVERDUE", "VOID"],
-  PARTIALLY_PAID: ["PAID", "OVERDUE", "VOID"],
-  OVERDUE: ["PARTIALLY_PAID", "PAID", "VOID"],
-  PAID: [],
-  VOID: [],
+export type InvoiceStatus =
+  | "DRAFT"
+  | "SENT"
+  | "PARTIALLY_PAID"
+  | "PAID"
+  | "DISPUTED"
+  | "REFUNDED"
+  | "VOID";
+
+export const DEFAULT_INVOICE_WORKFLOW: StatusWorkflowConfig<InvoiceStatus> = {
+  initialStatus: "DRAFT",
+  statuses: {
+    DRAFT: { tone: "neutral", labelKey: "tradieInvoices.statusDraft" },
+    SENT: { tone: "info", labelKey: "tradieInvoices.statusSent" },
+    PARTIALLY_PAID: { tone: "warning", labelKey: "tradieInvoices.statusPartiallyPaid" },
+    PAID: { tone: "success", labelKey: "tradieInvoices.statusPaid" },
+    DISPUTED: { tone: "danger", labelKey: "tradieInvoices.statusDisputed" },
+    REFUNDED: { tone: "warning", labelKey: "tradieInvoices.statusRefunded" },
+    VOID: { tone: "neutral", labelKey: "tradieInvoices.statusVoid" },
+  },
+  transitions: {
+    DRAFT: ["SENT", "VOID"],
+    SENT: ["PARTIALLY_PAID", "PAID", "DISPUTED", "VOID"],
+    PARTIALLY_PAID: ["PAID", "DISPUTED", "VOID"],
+    DISPUTED: ["SENT", "PARTIALLY_PAID", "PAID", "VOID"],
+    PAID: ["REFUNDED", "PARTIALLY_PAID"],
+    REFUNDED: [],
+    VOID: [],
+  },
 };
+
+export const DEFAULT_INVOICE_TRANSITIONS = DEFAULT_INVOICE_WORKFLOW.transitions;
 
 export function assertValidInvoiceTransition(
   from: string,
   to: string,
-  graph: Record<string, readonly string[]> = DEFAULT_INVOICE_TRANSITIONS
+  workflowOrGraph: StatusWorkflowConfig<InvoiceStatus> | Record<string, readonly string[]> = DEFAULT_INVOICE_WORKFLOW
 ): void {
-  const allowed = graph[from] ?? [];
-  if (!allowed.includes(to)) {
-    throw new Error(`Invalid invoice status transition: ${from} -> ${to}`);
-  }
+  const workflow: StatusWorkflowConfig<InvoiceStatus> =
+    "transitions" in workflowOrGraph
+      ? (workflowOrGraph as StatusWorkflowConfig<InvoiceStatus>)
+      : { ...DEFAULT_INVOICE_WORKFLOW, transitions: workflowOrGraph as Record<InvoiceStatus, readonly InvoiceStatus[]> };
+  assertTransition(workflow, from as InvoiceStatus, to as InvoiceStatus, "invoice");
 }
 
 export const InvoiceSummarySchema = z.object({

@@ -29,3 +29,25 @@ export function getNextStatuses<TStatus extends string>(
 ): readonly TStatus[] {
   return config.transitions[current] ?? [];
 }
+
+export function isTerminalStatus<TStatus extends string>(
+  config: StatusWorkflowConfig<TStatus>,
+  status: TStatus,
+): boolean {
+  return getNextStatuses(config, status).length === 0;
+}
+
+export function assertTransition<TStatus extends string>(
+  config: StatusWorkflowConfig<TStatus>,
+  from: TStatus,
+  to: TStatus,
+  entityLabel = "entity",
+): void {
+  if (from === to) return;
+  if (!canTransition(config, from, to)) {
+    throw new Error(`Invalid ${entityLabel} status transition: ${from} -> ${to}`);
+  }
+}
+
+export type TradieWorkflowPreset = "QUICK_SERVICE" | "SERVICE_CREW" | "QUOTED_PROJECTS";
+export type RepeatReminderStatus = "PENDING" | "BOOKED" | "DISMISSED";

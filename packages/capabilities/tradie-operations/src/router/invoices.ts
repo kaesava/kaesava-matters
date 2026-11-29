@@ -25,7 +25,9 @@ import {
 import { convertJobToInvoiceCommand } from "../invoicing/convert-job.js";
 import {
   applyCustomerCreditCommand,
+  getCustomerAvailableCreditQuery,
   issueCreditNoteCommand,
+  recordCustomerPrepaymentCommand,
   recordInvoicePaymentCommand,
   refundInvoicePaymentCommand,
 } from "../invoicing/payments-credits.js";
@@ -106,6 +108,22 @@ export function createInvoicesRouter<TProc>(
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "invoices:write");
         return issueCreditNoteCommand(c.db, c, input);
+      }),
+
+    getCustomerCredit: deps.tenantProcedure
+      .input(z.object({ customerId: z.string().uuid() }).strict())
+      .query(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "invoices:read");
+        return getCustomerAvailableCreditQuery(c.db, c.tenantId, c.appId, input.customerId);
+      }),
+
+    recordPrepayment: deps.tenantProcedure
+      .input(z.object({ customerId: z.string().uuid(), invoiceId: z.string().uuid(), amount: z.number().positive(), reason: z.string().max(255).nullable().optional() }).strict())
+      .mutation(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "invoices:write");
+        return recordCustomerPrepaymentCommand(c.db, c, input);
       }),
 
     applyCustomerCredit: deps.tenantProcedure

@@ -1,5 +1,4 @@
 import type { FetchCreateContextFnOptions } from "@trpc/server/adapters/fetch";
-import { resolveAppConfig } from "@kaesava/config";
 import { tenantUsers, tenants, type DbClient } from "@kaesava/db/rings/platform";
 import { eq, and, isNull, sql, asc } from "drizzle-orm";
 import { verifyJwt } from "../auth.js";

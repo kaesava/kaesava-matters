@@ -20,6 +20,7 @@ function makeSubscriptionStatus(
     isSubscribed: false,
     isGracePeriod: false,
     isPastDue: false,
+    isPaused: false,
     isDeactivated: false,
     daysRemainingInTrial: 14,
     trialEndsAt: new Date(Date.now() + 86400 * 1000 * 14),

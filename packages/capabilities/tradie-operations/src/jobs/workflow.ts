@@ -1,4 +1,4 @@
-import { canTransition, type StatusWorkflowConfig } from "@kaesava/types/platform";
+import { assertTransition, type StatusWorkflowConfig } from "@kaesava/types/platform";
 
 export type JobStatus =
   | "LEAD"
@@ -35,14 +35,11 @@ export const JOB_STATUS_WORKFLOW: StatusWorkflowConfig<JobStatus> = {
     ON_HOLD: ["SCHEDULED", "IN_PROGRESS", "CANCELLED"],
     COMPLETED: ["INVOICED", "IN_PROGRESS"],
     INVOICED: ["PAID"],
-    PAID: [],
+    PAID: ["INVOICED"],
     CANCELLED: ["LEAD"],
   },
 };
 
 export function assertJobTransition(from: JobStatus, to: JobStatus): void {
-  if (from === to) return;
-  if (!canTransition(JOB_STATUS_WORKFLOW, from, to)) {
-    throw new Error(`Invalid job status transition from ${from} to ${to}.`);
-  }
+  assertTransition(JOB_STATUS_WORKFLOW, from, to, "job");
 }

@@ -37,7 +37,7 @@ function QuoteDetailEditor({ data, id }: { data: QuoteDetailData; id: string }) 
     },
   });
 
-  const isLocked = data.quote.status === "ACCEPTED";
+  const isLocked = ["ACCEPTED", "SUPERSEDED"].includes(data.quote.status);
   const handleSave = () => updateMut.mutate({ id: data.quote.id, title: data.quote.title, customerId: data.quote.customerId, siteId: data.quote.siteId, jobId: data.quote.jobId, gstMode, depositType, depositValue, notes: data.quote.notes, optionGroups: groups.map((g, i) => ({ ...g, sortOrder: i })), lines: lines.map((l, i) => ({ ...l, sortOrder: i })) });
   const handlePreviewPdf = async () => {
     if (!data.quote.pdfFileNoteId) return;

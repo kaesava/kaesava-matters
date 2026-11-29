@@ -153,17 +153,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, []);
   
   const [mounted, setMounted] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    try {
-      if (localStorage.getItem("sidebar_collapsed") === "true") {
-        setSidebarCollapsed(true);
-      }
-    } catch {
-      // Ignore storage access error
-    }
   }, []);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [quickExpenseOpen, setQuickExpenseOpen] = useState(false);
@@ -287,10 +279,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return null;
   }
 
-  const initials = session?.user?.name
-    ? session.user.name.split(" ").map((w) => w[0]).join("").toUpperCase().slice(0, 2)
-    : "?";
-
   const activeItem = navItems.find((item) =>
     item.href === "/dashboard"
       ? pathname === "/dashboard"
@@ -331,7 +319,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       />
       {hasAiAssistant && (
         <Button type="button" variant="ghost" size="sm" className="w-full" onClick={() => setAskPennyOpen(true)}>
-          {t("penny.title")}
+          {t("commandPalette.askPennyPrefix")}
         </Button>
       )}
       <Button type="button" variant="secondary" size="sm" className="w-full" onClick={handleSignOut}>
