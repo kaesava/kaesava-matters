@@ -83,7 +83,7 @@
 | `/dashboard/pricebook` | `apps/tradie-matters/web/src/app/dashboard/pricebook/page.tsx` | Authenticated + Tenant | Pricebook items, starter pack installer, `CsvImportWizardModal` |
 | `/dashboard/timesheets` | `apps/tradie-matters/web/src/app/dashboard/timesheets/page.tsx` | Authenticated + Tenant | Crew time entries & approval (`timesheets.list`, `timesheets.approve`) |
 | `/dashboard/suppliers` | `apps/tradie-matters/web/src/app/dashboard/suppliers/page.tsx` | Authenticated + Tenant | Supplier Bills, Purchase Orders, Receipt OCR extraction |
-| `/dashboard/activity` | `apps/tradie-matters/web/src/app/dashboard/activity/page.tsx` | Authenticated + Tenant | Activity & Comms log (`ActivityHistoryTable`) |
+| `/dashboard/activity` | `apps/tradie-matters/web/src/app/dashboard/activity/page.tsx` | Authenticated + Tenant | 7-column Activity & Audit History (`ActivitySummaryStrip`, `ActivityFiltersBar`, `ActivityTable`, `ActivityDetailDrawer`, filtered CSV export) |
 | `/dashboard/settings`, `/dashboard/settings/notifications` | `apps/tradie-matters/web/src/app/dashboard/settings/{page,notifications/page}.tsx` | Authenticated + Tenant | `PlatformSettingsShell` (Business/ABN/GST, Crew & Rates, Accounting Sync Xero/MYOB/QBO, SMS Credits, Billing, Notifications) |
 | `/api/{auth/[...auth],trpc/[trpc],file-notes/[...path]}` | `apps/tradie-matters/web/src/app/api/*` | Proxy | Same-origin Next.js edge proxies to Neon Auth and Tradie Matters Worker API |
 
@@ -142,7 +142,7 @@
 | `/(app)/invoices`, `/(app)/invoices/[id]` | `apps/tradie-matters/mobile/src/app/(app)/invoices/{index,[id]}.tsx` | Authenticated + Tenant | `ConvertJobInvoiceSheet`, `NewInvoiceSheet`, `EditDraftInvoiceSheet`, `MobileRecordPaymentSheet`, `MobileCreditNoteSheet`, `MobilePayIdShowCard` |
 | `/(app)/customers`, `/(app)/customers/[id]` | `apps/tradie-matters/mobile/src/app/(app)/customers/{index,[id]}.tsx` | Authenticated + Tenant | `CustomerFormModal`, `SiteFormModal`, `MobileSmartAddressField` |
 | `/(app)/pricebook` | `apps/tradie-matters/mobile/src/app/(app)/pricebook.tsx` | Authenticated + Tenant | `PricebookItemModal`, starter pack & search |
-| `/(app)/timesheets`, `/(app)/activity` | `apps/tradie-matters/mobile/src/app/(app)/{timesheets,activity}.tsx` | Authenticated + Tenant | Crew timesheet approval; `MobileActivityHistoryList`, `MobileActivityDetailSheet` |
+| `/(app)/timesheets`, `/(app)/activity` | `apps/tradie-matters/mobile/src/app/(app)/{timesheets,activity}.tsx` | Authenticated + Tenant | Crew timesheet approval; `ActivitySummaryStrip`, `ActivityFilterBar`, `ActivityCard`, `ActivityDetailSheet`, `MobilePaginationBar` |
 | `/(app)/settings`, `/(app)/settings/{archived,notifications}` | `apps/tradie-matters/mobile/src/app/(app)/settings*.tsx` | Authenticated + Tenant | `MobilePlatformSettingsShell`, `SettingsAccountTab`, archived items, notification preferences |
 
 ---
@@ -262,7 +262,7 @@
 | **Tax Invoices & Stripe Connect** | `/dashboard/invoices`, `/dashboard/invoices/[id]`, `/i/[token]` | `/(app)/invoices`, `/(app)/invoices/[id]` | `invoices`, `portalInvoice` | ATO GSTR 2013/1 compliance, credit notes, PayID show card, public portal `/i/[token]` with AU BECS / conditional card checkout. |
 | **Customers & Sites CRM** | `/dashboard/customers` | `/(app)/customers`, `/(app)/customers/[id]` | `customers`, `sites`, `geo` | `SmartAddressField` / `MobileSmartAddressField` via `@kaesava/capability-geo`. |
 | **Pricebook** | `/dashboard/pricebook` | `/(app)/pricebook` | `pricebook` | Starter packs + fuzzy search on both; CSV import wizard on Web. |
-| **Timesheets & Activity** | `/dashboard/timesheets`, `/dashboard/activity` | `/(app)/timesheets`, `/(app)/activity` | `timesheets`, `activity` | Shared `ActivityHistoryTable` (Web) and `MobileActivityHistoryList` + `MobileActivityDetailSheet` (Mobile). |
+| **Timesheets & Activity** | `/dashboard/timesheets`, `/dashboard/activity` | `/(app)/timesheets`, `/(app)/activity` | `timesheets`, `activity` | Shared `ActivityTable` + `ActivityDetailDrawer` (Web) and `ActivityCard` + `ActivityDetailSheet` (Mobile) with category/date/search filters & CSV export. |
 | **Suppliers & Accounting** | `/dashboard/suppliers`, `/dashboard/settings` | `/(app)/settings` | `suppliers`, `accounting`, `business`, `tenant`, `billing`, `notifications` | Supplier bills/POs & Xero/MYOB/QBO connection settings. |
 
 ---

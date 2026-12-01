@@ -72,9 +72,9 @@ export default function InboxPage() {
         </form>
         <div className="ui-card space-y-3">
           <h2 className="text-base font-bold text-[#1B2B4B]">{t("tradieWeb.customerFeedTitle")}</h2>
-          {activityQuery.isLoading ? <Spinner size="md" /> : (activityQuery.data ?? []).length === 0 ? <p className="text-xs text-slate-500">{t("tradieWeb.noJobsForSmsEmpty")}</p> : (
+          {activityQuery.isLoading ? <Spinner size="md" /> : (activityQuery.data?.items ?? []).length === 0 ? <p className="text-xs text-slate-500">{t("tradieWeb.noJobsForSmsEmpty")}</p> : (
             <ul className="divide-y divide-slate-200 max-h-80 overflow-y-auto">
-              {(activityQuery.data ?? []).map((item) => (
+              {(activityQuery.data?.items ?? []).map((item) => (
                 <li key={item.id} className="py-2.5 flex items-center justify-between text-xs">
                   <div><p className="font-semibold text-[#1B2B4B]">{item.title}</p><p className="text-slate-500">{item.subtitle ?? "-"}</p></div>
                   <span className="text-slate-400">{fmtDateMedium(item.occurredAt)}</span>

@@ -11,6 +11,8 @@ description: End-to-end implementation, Web/Mobile parity enforcement, aggressiv
    * Do **not** output a walkthrough or fancy summary report when finished. State only the final validation status and commit hash.
 2. **Full Web & Mobile Parity:**
    * Implement every feature, change, or fix across **both Web and Mobile** unless explicitly prefixed with `Web:` or `Mobile:`. Share logic in `packages/*` while keeping native UI primitives (`@kaesava/ui/web` and `@kaesava/ui/mobile`).
+   * **Tradie Matters Manual tRPC Type Mirrors & Caller Audit:** Whenever adding or changing any tRPC procedure signature in `@tradie-matters/capability-operations` or `@tradie-matters/capability-integrations`, immediately update both manual client type mirrors (`apps/tradie-matters/web/src/lib/trpc.ts` and `apps/tradie-matters/mobile/src/lib/trpc-types.ts`) and grep all existing callers across `apps/tradie-matters/{web,mobile}/src` before running typecheck.
+   * **Verify `@kaesava/ui` Prop Interfaces Before Authoring Components:** Before instantiating shared primitives (`DetailDrawer`, `FilterTabs`, `SkeletonTable`, `SortHeader`, `PaginationBar`, `MobilePaginationBar`, `MobileDetailLinkRow`, `ChipSelect`), read their exported `*Props` interface in `packages/ui/src/{web,mobile}/` rather than assuming prop names.
 3. **i18n & Aggressive Cleanup:**
    * Reuse existing `en.ts` keys for like-for-like UI literals (titles, labels, tooltips, placeholders, errors, toasts) across Web and Mobile. Rationalise duplicates.
    * Aggressively delete unused code, unused `en.ts` keys, orphaned files, and dead DB tables/fields (`SCHEMA_DATA_DICTIONARY.md` must stay 100% synced).

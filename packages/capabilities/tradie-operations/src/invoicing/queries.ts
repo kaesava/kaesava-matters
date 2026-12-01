@@ -16,16 +16,6 @@ import {
 } from "@kaesava/db/rings/tradie-matters";
 import { resolveAllowedPaymentMethods } from "./stripe-connect.js";
 
-export interface ActivityHistoryRow {
-  id: string;
-  kind: "PAYMENT" | "DEPOSIT" | "CREDIT_NOTE" | "REFUND" | "MATERIAL_COST" | "LABOUR_COST";
-  title: string;
-  subtitle: string | null;
-  amount: string;
-  occurredAt: string;
-  entityId: string;
-}
-
 export async function listInvoicesQuery(
   db: DbOrTx,
   tenantId: string,
@@ -124,71 +114,6 @@ export async function findInvoicesDueForChasingQuery(db: DbOrTx, _asOfDate?: str
         isNull(tmInvoices.archivedAt)
       )
     );
-}
-
-export async function listFinancialActivityQuery(
-  db: DbOrTx,
-  tenantId: string,
-  appId: string,
-  jobId?: string
-): Promise<ActivityHistoryRow[]> {
-  const [payments, credits, refunds, materials, jobTimeEntries] = await Promise.all([
-    db.select().from(tmInvoicePayments).where(and(eq(tmInvoicePayments.tenantId, tenantId), eq(tmInvoicePayments.appId, appId), isNull(tmInvoicePayments.archivedAt))),
-    db.select().from(tmCreditNotes).where(and(eq(tmCreditNotes.tenantId, tenantId), eq(tmCreditNotes.appId, appId), isNull(tmCreditNotes.archivedAt))),
-    db.select().from(tmInvoiceRefunds).where(and(eq(tmInvoiceRefunds.tenantId, tenantId), eq(tmInvoiceRefunds.appId, appId), isNull(tmInvoiceRefunds.archivedAt))),
-    db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.tenantId, tenantId), eq(tmMaterialUsages.appId, appId), ...(jobId ? [eq(tmMaterialUsages.jobId, jobId)] : []), isNull(tmMaterialUsages.archivedAt))),
-    db.select().from(timeEntries).where(and(eq(timeEntries.tenantId, tenantId), eq(timeEntries.appId, appId), ...(jobId ? [eq(timeEntries.entityId, jobId)] : []), isNull(timeEntries.archivedAt))),
-  ]);
-
-  const rows: ActivityHistoryRow[] = [
-    ...payments.map((p) => ({
-      id: p.id,
-      kind: (p.paymentMethod === "CUSTOMER_CREDIT" ? "PAYMENT" : "PAYMENT") as ActivityHistoryRow["kind"],
-      title: `Payment (${p.paymentMethod})`,
-      subtitle: p.reference ?? p.notes,
-      amount: p.amount,
-      occurredAt: p.paymentDate.toISOString(),
-      entityId: p.invoiceId,
-    })),
-    ...credits.map((c) => ({
-      id: c.id,
-      kind: "CREDIT_NOTE" as const,
-      title: `Credit Note ${c.creditNoteNumber}`,
-      subtitle: c.reason,
-      amount: `-${c.totalIncTax}`,
-      occurredAt: c.issuedAt.toISOString(),
-      entityId: c.invoiceId,
-    })),
-    ...refunds.map((r) => ({
-      id: r.id,
-      kind: "REFUND" as const,
-      title: `Refund (${r.refundMethod})`,
-      subtitle: r.reason,
-      amount: `-${r.amount}`,
-      occurredAt: r.refundedAt.toISOString(),
-      entityId: r.invoiceId,
-    })),
-    ...materials.map((m) => ({
-      id: m.id,
-      kind: "MATERIAL_COST" as const,
-      title: m.description,
-      subtitle: `Qty ${m.quantity}`,
-      amount: (Number(m.quantity) * Number(m.unitCostSnapshot)).toFixed(2),
-      occurredAt: m.createdAt.toISOString(),
-      entityId: m.jobId,
-    })),
-    ...jobTimeEntries.map((t) => ({
-      id: t.id,
-      kind: "LABOUR_COST" as const,
-      title: t.notes ?? "Crew labour",
-      subtitle: `${t.durationMinutes} mins`,
-      amount: ((t.durationMinutes / 60) * Number(t.hourlyCostSnapshot)).toFixed(2),
-      occurredAt: t.startedAt.toISOString(),
-      entityId: t.entityId ?? t.id,
-    })),
-  ];
-
-  return rows.sort((a, b) => b.occurredAt.localeCompare(a.occurredAt));
 }
 
 export async function getJobInvoicePreviewQuery(db: DbOrTx, tenantId: string, appId: string, jobId: string) {

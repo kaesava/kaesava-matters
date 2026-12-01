@@ -1,6 +1,9 @@
 import type { SearchAddressesResult } from "@kaesava/capability-geo";
 import type {
-  ActivityHistoryRow,
+  ActivityItem,
+  ActivityListResponse,
+  ExportActivityInput,
+  ListActivityInput,
   ApproveVariationInputType,
   AttachJobPhotoInputType,
   CheckInVisitInputType,
@@ -443,7 +446,8 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         >;
       };
       activity: {
-        list: QueryProc<{ jobId?: string } | undefined, ActivityHistoryRow[]>;
+        list: QueryProc<Partial<ListActivityInput> | undefined, ActivityListResponse>;
+        exportRows: QueryProc<Partial<ExportActivityInput> | undefined, ActivityItem[]>;
       };
       pulse: {
         getJobMargin: QueryProc<{ jobId: string; canViewMargins?: boolean }, JobMarginDto>;

@@ -77,7 +77,12 @@ type InvoiceLineOut = { id: string; invoiceId: string; sourceType: string; descr
 type InvoicePaymentOut = { id: string; invoiceId: string; amount: string; paymentMethod: string; paymentDate: string | Date; reference: string | null; refundedAmount: string; notes: string | null };
 type CreditNoteOut = { id: string; creditNoteNumber: string; invoiceId: string; reason: string; amountExTax: string; taxAmount: string; totalIncTax: string; creditDestination: string; issuedAt: string | Date };
 type InvoiceRefundOut = { id: string; paymentId: string; amount: string; refundMethod: string; reason: string | null; refundedAt: string | Date };
-type ActivityHistoryOut = { id: string; kind: "PAYMENT" | "DEPOSIT" | "CREDIT_NOTE" | "REFUND" | "MATERIAL_COST" | "LABOUR_COST"; title: string; subtitle: string | null; amount: string; occurredAt: string; entityId: string };
+import type {
+  ActivityItem,
+  ActivityListResponse,
+  ExportActivityInput,
+  ListActivityInput,
+} from "@tradie-matters/capability-operations";
 type AccountingConnectionOut = { id: string; provider: string; externalTenantId: string; externalTenantName: string | null; lastSyncedAt: string | Date | null; syncCursor: string | null };
 type SupplierBillOut = { id: string; jobId: string | null; supplierName: string; supplierAbn: string | null; billNumber: string | null; issueDate: string; dueDate: string | null; subtotalExTax: string; taxAmount: string; totalIncTax: string; source: string; status: string };
 type PurchaseOrderOut = { id: string; poNumber: string; jobId: string | null; supplierName: string; supplierEmail: string | null; totalExTax: string; status: string; sentAt: string | Date | null; notes: string | null; linesJson: string };
@@ -216,7 +221,8 @@ type NestedProcedures = {
     approve: MI<{ entryId: string; isBillable: boolean; durationMinutes?: number; notes?: string }, TimeEntryOut>;
   }>;
   activity: R<{
-    list: QI<{ jobId?: string } | void, ActivityHistoryOut[]>;
+    list: QI<Partial<ListActivityInput> | void, ActivityListResponse>;
+    exportRows: QI<Partial<ExportActivityInput> | void, ActivityItem[]>;
   }>;
   pulse: R<{
     getJobMargin: QI<{ jobId: string; canViewMargins?: boolean }, { redacted: true; revenueExTax: null; labourCost: null; materialCost: null; grossProfit: null; marginPct: null } | { redacted: false; revenueExTax: number; labourCost: number; materialCost: number; grossProfit: number; marginPct: number }>;

@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { listFinancialActivityQuery } from "../invoicing/queries.js";
+import { exportActivityCsvRowsQuery, listActivityQuery } from "../activity/queries.js";
+import { exportActivityInputSchema, listActivityInputSchema } from "../activity/schemas.js";
+import { canReadInternalCostRates } from "../rbac/policy.js";
 import { buildAccountantExportPackQuery } from "../pulse/export-pack.js";
 import { getJobMarginQuery, getWeeklyPaydayCashPulseQuery } from "../pulse/queries.js";
 import { approveTimesheetCommand, listTimesheetsQuery } from "../pulse/timesheets.js";
@@ -41,11 +43,23 @@ export function createTimesheetsRouter<TProc>(deps: CreateTradieRouterDeps<TProc
 export function createActivityRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
   return {
     list: deps.tenantProcedure
-      .input(z.object({ jobId: z.string().uuid().optional() }).strict().optional())
+      .input(listActivityInputSchema.optional())
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "invoices:read");
-        return listFinancialActivityQuery(c.db, c.tenantId, c.appId, input?.jobId);
+        return listActivityQuery(c.db, c.tenantId, c.appId, input ?? {}, {
+          canReadCostRates: canReadInternalCostRates(c.role, c.appRole),
+        });
+      }),
+
+    exportRows: deps.tenantProcedure
+      .input(exportActivityInputSchema.optional())
+      .query(async ({ ctx, input }) => {
+        const c = requireTradieCtx(ctx);
+        assertTradiePermission(c, "invoices:read");
+        return exportActivityCsvRowsQuery(c.db, c.tenantId, c.appId, input ?? {}, {
+          canReadCostRates: canReadInternalCostRates(c.role, c.appRole),
+        });
       }),
   };
 }

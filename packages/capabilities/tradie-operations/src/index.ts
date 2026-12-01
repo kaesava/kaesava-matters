@@ -56,3 +56,20 @@ export * from "./invoicing/workflow.js";
 export * from "./pulse/queries.js";
 export * from "./pulse/export-pack.js";
 export * from "./pulse/timesheets.js";
+
+export {
+  activityCategorySchema,
+  activityEntityTypeSchema,
+  activityKindSchema,
+  exportActivityInputSchema,
+  listActivityInputSchema,
+  type ActivityCategory,
+  type ActivityEntityType,
+  type ActivityItem,
+  type ActivityKind,
+  type ActivityListResponse,
+  type ActivitySummary,
+  type ExportActivityInput,
+  type ListActivityInput,
+} from "./activity/schemas.js";
+export { exportActivityCsvRowsQuery, listActivityQuery } from "./activity/queries.js";
