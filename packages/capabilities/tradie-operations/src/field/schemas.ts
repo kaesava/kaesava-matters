@@ -13,6 +13,7 @@ export const PhotoCategoryEnum = z.enum([
 ]);
 export const AttachmentVisibilityEnum = z.enum(["INTERNAL", "CUSTOMER_PORTAL", "INVOICE"]);
 export const TaxCodeEnum = z.enum(["GST", "GST_FREE", "EXEMPT"]);
+export const MaterialSourceEnum = z.enum(["MANUAL", "PRICEBOOK", "RECEIPT_OCR"]);
 
 export const CheckInVisitInput = z
   .object({
@@ -125,11 +126,35 @@ export const LogMaterialUsageInput = z
     unitSellPriceExTax: decimalString.optional(),
     taxCode: TaxCodeEnum.default("GST"),
     isBillable: z.boolean().default(true),
+    supplierName: z.string().trim().max(255).nullable().optional(),
+    receiptDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    receiptFileNoteId: z.string().uuid().nullable().optional(),
+    source: MaterialSourceEnum.default("MANUAL"),
     clientMutationId: z.string().max(120).optional(),
   })
   .strict();
 
 export type LogMaterialUsageInputType = z.infer<typeof LogMaterialUsageInput>;
+
+export const UpdateMaterialUsageInput = z
+  .object({
+    id: z.string().uuid(),
+    description: z.string().trim().min(1).max(500).optional(),
+    quantity: decimalString.optional(),
+    unitCostSnapshot: decimalString.optional(),
+    unitSellPriceExTax: decimalString.optional(),
+    taxCode: TaxCodeEnum.optional(),
+    isBillable: z.boolean().optional(),
+    supplierName: z.string().trim().max(255).nullable().optional(),
+    receiptDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
+    receiptFileNoteId: z.string().uuid().nullable().optional(),
+  })
+  .strict();
+
+export type UpdateMaterialUsageInputType = z.infer<typeof UpdateMaterialUsageInput>;
+
+export const ArchiveMaterialUsageInput = z.object({ id: z.string().uuid() }).strict();
+export type ArchiveMaterialUsageInputType = z.infer<typeof ArchiveMaterialUsageInput>;
 
 export const AttachJobPhotoInput = z
   .object({

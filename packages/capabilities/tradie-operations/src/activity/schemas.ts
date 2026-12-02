@@ -16,8 +16,6 @@ export const activityKindSchema = z.enum([
   "VARIATION_APPROVED",
   "VARIATION_DECLINED",
   "TIMESHEET_APPROVED",
-  "SUPPLIER_BILL_APPROVED",
-  "PO_SENT",
   "JOB_COMPLETED",
   "JOB_CANCELLED",
   "COMM_SENT",
@@ -31,8 +29,6 @@ export const activityEntityTypeSchema = z.enum([
   "JOB",
   "VARIATION",
   "TIMESHEET",
-  "SUPPLIER_BILL",
-  "PURCHASE_ORDER",
   "CUSTOMER",
 ]);
 export type ActivityEntityType = z.infer<typeof activityEntityTypeSchema>;

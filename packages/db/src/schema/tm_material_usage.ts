@@ -1,8 +1,9 @@
-import { pgTable, uuid, varchar, numeric, boolean } from "drizzle-orm/pg-core";
+import { pgTable, uuid, varchar, numeric, boolean, date } from "drizzle-orm/pg-core";
 import { tenantAndTimestamps } from "./base.js";
 import { tmJobs } from "./tm_job.js";
 import { tmJobVisits } from "./tm_job_visit.js";
 import { catalogItems } from "./catalog_item.js";
+import { fileNotes } from "./file_note.js";
 
 /**
  * Field material or part usage logged against a job with immutable cost/sell snapshots.
@@ -25,6 +26,10 @@ export const tmMaterialUsages = pgTable("tm_material_usages", {
   taxCode: varchar("tax_code", { length: 32 }).notNull().default("GST"),
   isBillable: boolean("is_billable").notNull().default(true),
   invoicedInInvoiceId: uuid("invoiced_in_invoice_id"),
+  supplierName: varchar("supplier_name", { length: 255 }),
+  receiptDate: date("receipt_date"),
+  receiptFileNoteId: uuid("receipt_file_note_id").references(() => fileNotes.id),
+  source: varchar("source", { length: 24 }).notNull().default("MANUAL"),
   clientMutationId: varchar("client_mutation_id", { length: 120 }),
   ...tenantAndTimestamps,
 });

@@ -1,4 +1,3 @@
-import type { PurchaseOrderLine } from "@kaesava/db/rings/tradie-matters";
 import type { ActivityItem } from "./schemas.js";
 
 export interface ActivityLookupMaps {
@@ -121,8 +120,6 @@ export interface ApprovalMapperInput {
   quotes: Array<{ id: string; quoteNumber: string; title: string; status: string; customerId: string; jobId: string | null; totalIncTax: string; signerName: string | null; declineReason: string | null; notes: string | null; acceptedAt: Date | null; declinedAt: Date | null; updatedAt: Date }>;
   variations: Array<{ id: string; jobId: string; variationNumber: string; title: string; description: string | null; status: string; totalIncTax: string; approvedByName: string | null; approvalMethod: string | null; approvedAt: Date | null; updatedAt: Date }>;
   timesheets: Array<{ id: string; entityId: string | null; userId: string; durationMinutes: number; hourlyCostSnapshot: string; approvedBy: string | null; approvedAt: Date | null; endedAt: Date | null; startedAt: Date; notes: string | null }>;
-  supplierBills: Array<{ id: string; jobId: string | null; supplierName: string; billNumber: string | null; totalIncTax: string; status: string; source: string; updatedAt: Date }>;
-  purchaseOrders: Array<{ id: string; poNumber: string; jobId: string | null; supplierName: string; status: string; linesJson: PurchaseOrderLine[]; notes: string | null; sentAt: Date | null; updatedAt: Date }>;
   canReadCostRates: boolean;
 }
 
@@ -202,53 +199,6 @@ export function mapApprovalActivity(data: ApprovalMapperInput, maps: ActivityLoo
       entityType: "TIMESHEET",
       entityId: ts.id,
       statusBadge: "APPROVED",
-    });
-  }
-  for (const b of data.supplierBills) {
-    const job = b.jobId ? maps.jobs.get(b.jobId) : undefined;
-    items.push({
-      id: `bill:${b.id}`,
-      category: "APPROVALS",
-      kind: "SUPPLIER_BILL_APPROVED",
-      reference: b.billNumber,
-      title: b.billNumber ?? b.supplierName,
-      subtitle: b.supplierName,
-      detailNotes: null,
-      customerId: job?.customerId ?? null,
-      partyName: b.supplierName,
-      jobId: b.jobId,
-      jobNumber: job?.jobNumber ?? null,
-      actorOrMethod: b.source,
-      amount: `-${b.totalIncTax}`,
-      direction: "OUT",
-      occurredAt: b.updatedAt.toISOString(),
-      entityType: "SUPPLIER_BILL",
-      entityId: b.id,
-      statusBadge: b.status,
-    });
-  }
-  for (const po of data.purchaseOrders) {
-    const job = po.jobId ? maps.jobs.get(po.jobId) : undefined;
-    const total = po.linesJson.reduce((sum, l) => sum + Number(l.quantity) * Number(l.unitCostExTax), 0).toFixed(2);
-    items.push({
-      id: `po:${po.id}`,
-      category: "APPROVALS",
-      kind: "PO_SENT",
-      reference: po.poNumber,
-      title: po.poNumber,
-      subtitle: po.notes ?? po.supplierName,
-      detailNotes: po.notes,
-      customerId: job?.customerId ?? null,
-      partyName: po.supplierName,
-      jobId: po.jobId,
-      jobNumber: job?.jobNumber ?? null,
-      actorOrMethod: po.status,
-      amount: total,
-      direction: "NEUTRAL",
-      occurredAt: (po.sentAt ?? po.updatedAt).toISOString(),
-      entityType: "PURCHASE_ORDER",
-      entityId: po.id,
-      statusBadge: po.status,
     });
   }
   return items;

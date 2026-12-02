@@ -8,9 +8,11 @@ import {
   contacts,
   tmInvoiceLines,
   tmInvoices,
+  tmMaterialUsages,
   timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
+import { reconcileJobUnbilledExtras } from "../field/materials-photos.js";
 import { evaluateTaxInvoiceCompliance } from "./tax-invoice-rules.js";
 import { renderInvoicePdf } from "./renderInvoicePdf.js";
 import type { CreateInvoiceInputType, InvoiceLineInputType, UpdateInvoiceInputType } from "./schemas.js";
@@ -394,6 +396,19 @@ export async function voidInvoiceCommand(
       updatedBy: ctx.userId,
     })
     .where(and(eq(timeEntries.invoicedInInvoiceId, invoiceId), eq(timeEntries.tenantId, ctx.tenantId)));
+
+  await db
+    .update(tmMaterialUsages)
+    .set({
+      invoicedInInvoiceId: null,
+      updatedAt: now,
+      updatedBy: ctx.userId,
+    })
+    .where(and(eq(tmMaterialUsages.invoicedInInvoiceId, invoiceId), eq(tmMaterialUsages.tenantId, ctx.tenantId)));
+
+  if (updated?.jobId) {
+    await reconcileJobUnbilledExtras(db, ctx.tenantId, updated.jobId, ctx.userId);
+  }
 
   return updated;
 }

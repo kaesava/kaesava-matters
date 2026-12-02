@@ -7,6 +7,8 @@ import { ArrowLeft, Camera, Clock, FileCheck, MessageSquare, Package } from "luc
 import { t } from "@kaesava/i18n";
 import { JOB_STATUS_WORKFLOW, type JobStatus } from "@tradie-matters/capability-operations";
 import { Badge, Button, formatCurrency, Spinner, Tabs, useCurrencyLocale, useToast } from "@kaesava/ui/web";
+import { authClient } from "../../../../lib/auth";
+import { getTradieRoleFlags } from "../../../../lib/permissions";
 import { trpc } from "../../../../lib/trpc";
 import { JobInternalChatTab } from "./components/JobInternalChatTab";
 import { JobLiveProfitBar } from "./components/JobLiveProfitBar";
@@ -22,6 +24,12 @@ export default function JobDetailPage() {
   const utils = trpc.useUtils();
   const [tab, setTab] = useState("visits");
 
+  const { data: session } = authClient.useSession();
+  const tenantStatus = trpc.getTenantStatus.useQuery(undefined, { enabled: !!session?.user, retry: false });
+  const { canReadCostRates, canWriteMaterials } = getTradieRoleFlags(
+    tenantStatus.data?.role,
+    tenantStatus.data?.appRole
+  );
   const detailQuery = trpc.jobs.getDetail.useQuery({ id }, { enabled: Boolean(id) });
   const transitionMut = trpc.jobs.transitionStatus.useMutation({
     onSuccess: async () => {
@@ -91,7 +99,15 @@ export default function JobDetailPage() {
 
       {tab === "visits" && <JobVisitsTimersTab jobId={job.id} jobTitle={job.title} visits={visits} timeEntries={timeEntries} />}
       {tab === "variations" && <JobVariationsTab jobId={job.id} variations={variations} />}
-      {tab === "materials" && <JobMaterialsTab jobId={job.id} materials={materialUsages} />}
+      {tab === "materials" && (
+        <JobMaterialsTab
+          jobId={job.id}
+          materials={materialUsages}
+          canReadCostRates={canReadCostRates}
+          canWriteMaterials={canWriteMaterials}
+          currentUserId={session?.user?.id ?? ""}
+        />
+      )}
       {tab === "photos" && <JobPhotosTab jobId={job.id} photos={attachments} />}
       {tab === "chat" && <JobInternalChatTab jobId={job.id} jobTitle={job.title} />}
     </div>

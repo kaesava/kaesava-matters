@@ -53,13 +53,6 @@ export function MoreMenuModal({ visible, onClose }: MoreMenuModalProps) {
           value=""
           onPress={() => navigateTo("/(app)/timesheets")}
         />
-        {isOwnerOrAdmin ? (
-          <MobileDetailLinkRow
-            label={t("tradieMobile.suppliersTitle")}
-            value=""
-            onPress={() => navigateTo("/(app)/suppliers")}
-          />
-        ) : null}
         <MobileDetailLinkRow
           label={t("tradieMobile.activityTitle")}
           value=""

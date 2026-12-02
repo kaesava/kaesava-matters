@@ -41,7 +41,7 @@ function makeActivityMockDb() {
 describe("listActivityQuery", () => {
   it("aggregates Billing, Approvals, and Closed Jobs for ALL and computes summary", async () => {
     const res = await listActivityQuery(makeActivityMockDb(), "t1", "a1", { category: "ALL" }, { canReadCostRates: true });
-    expect(res.total).toBe(7);
+    expect(res.total).toBe(6);
     expect(res.summary.paymentsIn).toBe("550.00");
     expect(res.summary.creditsAndRefunds).toBe("50.00");
     expect(res.summary.approvedValue).toBe("1500.00");

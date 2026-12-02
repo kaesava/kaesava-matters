@@ -1,87 +1,91 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus } from "lucide-react";
+import { Camera, ExternalLink, Pencil, Plus } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { AmountField, Badge, Button, formatCurrency, FormLabel, GenericSelectField, Input, ModalDialog, useCurrencyLocale, useToast } from "@kaesava/ui/web";
+import { Badge, Button, formatCurrency, useCurrencyLocale } from "@kaesava/ui/web";
 import { trpc } from "../../../../../lib/trpc";
+import { JobMaterialFormModal, type JobMaterialItem } from "./JobMaterialFormModal";
+import { JobReceiptModal } from "./JobReceiptModal";
 
-export interface JobMaterialItem {
-  id: string;
-  description: string;
-  quantity: string;
-  unitSellPriceExTax: string;
-  isBillable: boolean;
-}
-
-export function JobMaterialsTab({ jobId, materials }: { jobId: string; materials: readonly JobMaterialItem[] }) {
-  const { success } = useToast();
+export function JobMaterialsTab({
+  jobId,
+  materials,
+  canReadCostRates,
+  canWriteMaterials,
+  currentUserId,
+}: {
+  jobId: string;
+  materials: readonly JobMaterialItem[];
+  canReadCostRates: boolean;
+  canWriteMaterials: boolean;
+  currentUserId: string;
+}) {
   const { currency, locale } = useCurrencyLocale();
   const utils = trpc.useUtils();
-  const [open, setOpen] = useState(false);
-  const [pricebookItemId, setPricebookItemId] = useState("");
-  const [description, setDescription] = useState("");
-  const [quantity, setQuantity] = useState("1.00");
-  const [unitPrice, setUnitPrice] = useState("0.00");
+  const [formOpen, setFormOpen] = useState(false);
+  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [editing, setEditing] = useState<JobMaterialItem | null>(null);
 
-  const pricebookQuery = trpc.pricebook.list.useQuery(undefined, { enabled: open });
-  const logMut = trpc.field.logMaterialUsage.useMutation({ onSuccess: () => utils.jobs.getDetail.invalidate({ id: jobId }) });
-
-  const handlePickPricebook = (id: string) => {
-    setPricebookItemId(id);
-    const found = pricebookQuery.data?.find((i) => i.id === id);
-    if (found) {
-      setDescription(found.name);
-      setUnitPrice(found.sellPriceExTax);
-    }
+  const openReceipt = async (fileNoteId: string) => {
+    const { downloadUrl } = await utils.fileNotes.getDownloadUrl.fetch({ id: fileNoteId });
+    window.open(downloadUrl, "_blank", "noopener,noreferrer");
   };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await logMut.mutateAsync({ jobId, pricebookItemId: pricebookItemId || null, description: description.trim(), quantity: quantity || "1.00", unitSellPriceExTax: unitPrice || "0.00", taxCode: "GST", isBillable: true });
-    success(t("tradieWeb.materialLogged"));
-    setDescription("");
-    setPricebookItemId("");
-    setOpen(false);
-  };
-
-  const pbOpts = [{ value: "", label: t("tradieWeb.noLinkedCustomer") }, ...(pricebookQuery.data ?? []).map((i) => ({ value: i.id, label: `${i.name} (${formatCurrency(Number(i.sellPriceExTax), locale, currency)})` }))];
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-sm font-bold text-[#1B2B4B]">{t("tradieJobs.materialsTitle")}</h2>
-        <Button type="button" size="sm" onClick={() => setOpen(true)}><Plus className="w-4 h-4" /><span>{t("tradieJobs.logMaterialAction")}</span></Button>
+        {canWriteMaterials && (
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" variant="secondary" onClick={() => setReceiptOpen(true)}>
+              <Camera className="w-4 h-4" /><span>{t("tradieWeb.snapReceiptAction")}</span>
+            </Button>
+            <Button type="button" size="sm" onClick={() => { setEditing(null); setFormOpen(true); }}>
+              <Plus className="w-4 h-4" /><span>{t("tradieJobs.logMaterialAction")}</span>
+            </Button>
+          </div>
+        )}
       </div>
       {materials.length === 0 ? (
         <div className="ui-card text-center py-8 text-xs text-slate-500">{t("tradieWeb.noMaterialsEmpty")}</div>
       ) : (
         <div className="space-y-2">
-          {materials.map((m) => (
-            <div key={m.id} className="ui-card flex items-center justify-between gap-3">
-              <div>
-                <div className="font-semibold text-sm text-[#1B2B4B]">{m.description}</div>
-                <div className="text-xs font-mono text-slate-500">{m.quantity} × {formatCurrency(Number(m.unitSellPriceExTax), locale, currency)}</div>
+          {materials.map((m) => {
+            const isReceipt = m.source === "RECEIPT_OCR" || Boolean(m.receiptFileNoteId);
+            const canEdit = canWriteMaterials && !m.invoicedInInvoiceId && (canReadCostRates || m.createdBy === currentUserId);
+            return (
+              <div key={m.id} className="ui-card flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-sm text-[#1B2B4B] truncate">{m.description}</div>
+                  <div className="text-xs font-mono text-slate-500">
+                    {isReceipt
+                      ? `${m.supplierName ?? "-"} · ${m.receiptDate ?? ""} · ${formatCurrency(Number(m.unitCostSnapshot ?? 0), locale, currency)}`
+                      : `${m.quantity} × ${formatCurrency(Number(m.unitSellPriceExTax), locale, currency)}`}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {m.receiptFileNoteId && (
+                    <Button type="button" size="sm" variant="ghost" onClick={() => void openReceipt(m.receiptFileNoteId!)}>
+                      <ExternalLink className="w-3.5 h-3.5" /><span>{t("tradieWeb.viewReceiptAction")}</span>
+                    </Button>
+                  )}
+                  <Badge variant={m.invoicedInInvoiceId ? "primary" : m.isBillable ? "success" : "warning"}>
+                    {m.invoicedInInvoiceId ? t("tradieWeb.invoicedBadge") : m.isBillable ? t("tradieWeb.billableBadge") : t("tradieWeb.costOnlyBadge")}
+                  </Badge>
+                  {canEdit && (
+                    <Button type="button" size="sm" variant="ghost" onClick={() => { setEditing(m); setFormOpen(true); }}>
+                      <Pencil className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
+                </div>
               </div>
-              <Badge variant={m.isBillable ? "success" : "warning"}>{m.isBillable ? t("tradieWeb.billableBadge") : t("tradieWeb.nonBillableBadge")}</Badge>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
-      <ModalDialog isOpen={open} onClose={() => setOpen(false)} isDirty={description.trim().length > 0} title={t("tradieJobs.logMaterialAction")}>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div><FormLabel>{t("tradieWeb.materialPricebookPickLabel")}</FormLabel><GenericSelectField value={pricebookItemId} onChange={handlePickPricebook} options={pbOpts} /></div>
-          <div><FormLabel required>{t("tradieWeb.materialDescLabel")}</FormLabel><Input value={description} onChange={(e) => setDescription(e.target.value)} required /></div>
-          <div className="grid grid-cols-2 gap-3">
-            <div><FormLabel>{t("tradieWeb.materialQtyLabel")}</FormLabel><Input value={quantity} onChange={(e) => setQuantity(e.target.value)} /></div>
-            <AmountField label={t("tradieWeb.materialUnitPriceLabel")} value={unitPrice} onChange={setUnitPrice} />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <Button type="button" variant="secondary" onClick={() => setOpen(false)}>{t("common.cancel")}</Button>
-            <Button type="submit" disabled={!description.trim() || logMut.isPending} loading={logMut.isPending}>{t("common.save")}</Button>
-          </div>
-        </form>
-      </ModalDialog>
+      <JobMaterialFormModal isOpen={formOpen} onClose={() => { setFormOpen(false); setEditing(null); }} jobId={jobId} item={editing} canReadCostRates={canReadCostRates} />
+      <JobReceiptModal isOpen={receiptOpen} onClose={() => setReceiptOpen(false)} jobId={jobId} />
     </div>
   );
 }

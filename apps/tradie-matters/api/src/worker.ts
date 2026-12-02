@@ -17,11 +17,9 @@ import { appRouter } from "./routers/_app.js";
 import { createEdgeContext } from "./trpc/context.js";
 import {
   handleAccountingWebhook,
-  handleInboundSupplierEmailEvent,
   handleSmsPackOneTimeCheckout,
   handleTwilioSmsWebhook,
   handleTwilioVoiceWebhook,
-  type InboundEmailMessage,
 } from "./webhooks.js";
 
 export interface TradieWorkerEnv extends PlatformWorkerEnvBase {
@@ -191,12 +189,4 @@ const platformWorker = createPlatformWorker<TradieWorkerEnv>({
   ],
 });
 
-export default {
-  ...platformWorker,
-  async email(message: InboundEmailMessage, env: TradieWorkerEnv): Promise<void> {
-    await handleInboundSupplierEmailEvent(
-      message,
-      env.TRADIE_MATTERS_APP_ID || TRADIE_MATTERS_APP_ID
-    );
-  },
-};
+export default platformWorker;

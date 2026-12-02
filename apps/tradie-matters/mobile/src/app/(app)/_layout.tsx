@@ -128,7 +128,6 @@ export default function AppLayout() {
       <Tabs.Screen name="timesheets" options={{ href: null }} />
       <Tabs.Screen name="activity" options={{ href: null }} />
       <Tabs.Screen name="schedule" options={{ href: null }} />
-      <Tabs.Screen name="suppliers" options={{ href: null }} />
       <Tabs.Screen name="subscription" options={{ href: null }} />
       <Tabs.Screen name="settings/notifications" options={{ href: null }} />
       <Tabs.Screen name="settings/archived" options={{ href: null }} />

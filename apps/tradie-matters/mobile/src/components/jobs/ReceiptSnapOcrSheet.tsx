@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from "react-native";
 import { t } from "@kaesava/i18n";
 import {
   DESIGN_TOKENS,
-  MobileAbnInput,
   MobileAmountInput,
   MobileButton,
   MobileInput,
@@ -18,7 +17,7 @@ interface ReceiptSnapOcrSheetProps {
 }
 
 export function ReceiptSnapOcrSheet({ visible, jobId, onClose }: ReceiptSnapOcrSheetProps) {
-  const { form, setField, scanning, saving, receiptFileNoteId, pickReceipt, saveBill, reset } =
+  const { form, setField, scanning, saving, receiptFileNoteId, pickReceipt, saveReceipt, reset } =
     useReceiptOcrCapture(jobId, onClose);
 
   const handleClose = () => {
@@ -39,7 +38,7 @@ export function ReceiptSnapOcrSheet({ visible, jobId, onClose }: ReceiptSnapOcrS
           title={t("tradieMobile.saveAction")}
           loading={saving}
           disabled={scanning || saving || !form.supplierName.trim()}
-          onPress={() => void saveBill()}
+          onPress={() => void saveReceipt()}
         />
       }
     >
@@ -50,24 +49,15 @@ export function ReceiptSnapOcrSheet({ visible, jobId, onClose }: ReceiptSnapOcrS
         </View>
         {scanning ? <Text style={styles.status}>{t("tradieMobile.receiptScanningLabel")}</Text> : null}
         <MobileInput label={t("tradieMobile.supplierNameLabel")} value={form.supplierName} onChangeText={(v) => setField("supplierName", v)} />
-        <MobileAbnInput label={t("tradieMobile.supplierAbnLabel")} value={form.supplierAbn} onChangeText={(v) => setField("supplierAbn", v)} />
-        <MobileInput label={t("tradieMobile.issueDateLabel")} value={form.issueDate} onChangeText={(v) => setField("issueDate", v)} />
         <View style={styles.row}>
+          <View style={styles.half}>
+            <MobileInput label={t("tradieMobile.issueDateLabel")} value={form.issueDate} onChangeText={(v) => setField("issueDate", v)} />
+          </View>
           <View style={styles.half}>
             <MobileAmountInput label={t("tradieMobile.subtotalExTaxLabel")} value={form.subtotalExTax} onChangeText={(v) => setField("subtotalExTax", v)} />
           </View>
-          <View style={styles.half}>
-            <MobileAmountInput label={t("tradieMobile.taxAmountLabel")} value={form.taxAmount} onChangeText={(v) => setField("taxAmount", v)} />
-          </View>
         </View>
-        <View style={styles.row}>
-          <View style={styles.half}>
-            <MobileAmountInput label={t("tradieMobile.totalIncTaxLabel")} value={form.totalIncTax} onChangeText={(v) => setField("totalIncTax", v)} />
-          </View>
-          <View style={styles.half}>
-            <MobileInput label={t("tradieMobile.markupPctLabel")} keyboardType="decimal-pad" value={form.markupPct} onChangeText={(v) => setField("markupPct", v)} />
-          </View>
-        </View>
+        <MobileInput label={t("tradieMobile.descriptionLabel")} value={form.description} onChangeText={(v) => setField("description", v)} />
       </View>
     </MobileModalDialog>
   );

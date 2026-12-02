@@ -26,9 +26,7 @@ export function ActivityDetailDrawer({ item, onClose }: ActivityDetailDrawerProp
         ? t("tradiePulse.activityDetailViewQuote")
         : item.entityType === "TIMESHEET"
           ? t("tradiePulse.activityDetailViewTimesheets")
-          : item.entityType === "SUPPLIER_BILL" || item.entityType === "PURCHASE_ORDER"
-            ? t("tradiePulse.activityDetailViewSuppliers")
-            : t("tradiePulse.activityDetailViewJob");
+          : t("tradiePulse.activityDetailViewJob");
 
   return (
     <DetailDrawer onClose={onClose} title={t("tradiePulse.activityDetailTitle")}>

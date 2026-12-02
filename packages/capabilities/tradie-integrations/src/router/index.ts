@@ -14,14 +14,6 @@ import {
   upsertAccountingEntityLinkCommand,
   ExtractReceiptInput,
   extractReceiptViaAiVisionQuery,
-  CreatePurchaseOrderInput,
-  CreateSupplierBillInput,
-  createPurchaseOrderCommand,
-  sendPurchaseOrderCommand,
-  convertPurchaseOrderToBillCommand,
-  listPurchaseOrdersQuery,
-  listSupplierBillsQuery,
-  createSupplierBillCommand,
   getSmsCreditBalanceQuery,
   getPhoneConfigQuery,
   savePhoneConfigCommand,
@@ -39,7 +31,6 @@ import {
   submitCustomerSatisfactionCommand,
   type AccountingOAuthEnv,
   type AiGatewayEnv,
-  type PurchaseOrderEmailEnv,
   type ReviewBoosterEnv,
   type TwilioRestEnv,
 } from "../index.js";
@@ -59,10 +50,7 @@ export type TradieIntegrationsPermission =
   | "accounting:read"
   | "accounting:sync"
   | "accounting:manage"
-  | "suppliers:read"
-  | "suppliers:write"
-  | "suppliers:submit_draft_receipt"
-  | "suppliers:manage_po"
+  | "receipts:extract"
   | "sms:inbox"
   | "sms:on_my_way"
   | "sms:review_booster";
@@ -82,7 +70,7 @@ export interface IntegrationsProcedureContext {
     isDeactivated?: boolean;
   };
   appFeatureFlags?: Partial<Record<string, unknown>> | null;
-  env?: AiGatewayEnv & TwilioRestEnv & AccountingOAuthEnv & PurchaseOrderEmailEnv & ReviewBoosterEnv;
+  env?: AiGatewayEnv & TwilioRestEnv & AccountingOAuthEnv & ReviewBoosterEnv;
 }
 
 export interface IntegrationsProcedureBuilder<TProc> {
@@ -131,10 +119,7 @@ const DEFAULT_PERMISSION_ROLES: Record<TradieIntegrationsPermission, readonly st
   "accounting:read": ["OWNER", "ADMIN", "BOOKKEEPER"],
   "accounting:sync": ["OWNER", "ADMIN", "BOOKKEEPER"],
   "accounting:manage": ["OWNER", "ADMIN"],
-  "suppliers:read": ["OWNER", "ADMIN", "BOOKKEEPER"],
-  "suppliers:write": ["OWNER", "ADMIN", "BOOKKEEPER"],
-  "suppliers:submit_draft_receipt": ["OWNER", "ADMIN", "TRADIE"],
-  "suppliers:manage_po": ["OWNER", "ADMIN"],
+  "receipts:extract": ["OWNER", "ADMIN", "TRADIE"],
   "sms:inbox": ["OWNER", "ADMIN"],
   "sms:on_my_way": ["OWNER", "ADMIN", "TRADIE"],
   "sms:review_booster": ["OWNER", "ADMIN"],
@@ -220,62 +205,18 @@ export function createAccountingRouter<TProc>(deps: {
   };
 }
 
-export function createSuppliersRouter<TProc>(deps: {
+export function createReceiptsRouter<TProc>(deps: {
   tenantProcedure: IntegrationsProcedureBuilder<TProc>;
   assertPermission?: AssertIntegrationsPermission;
 }) {
   return {
-    listBills: deps.tenantProcedure.query(async ({ ctx }) => {
-      await checkPermission(ctx, "suppliers:read", deps.assertPermission);
-      const c = requireCtx(ctx);
-      return listSupplierBillsQuery(c.db, c);
-    }),
-    createBill: deps.tenantProcedure.input(CreateSupplierBillInput).mutation(async ({ ctx, input }) => {
-      requireWrite(ctx);
-      await checkPermission(ctx, "suppliers:write", deps.assertPermission);
-      const c = requireCtx(ctx);
-      return createSupplierBillCommand(c.db, c, input);
-    }),
-    submitDraftReceipt: deps.tenantProcedure.input(CreateSupplierBillInput).mutation(async ({ ctx, input }) => {
-      requireWrite(ctx);
-      await checkPermission(ctx, "suppliers:submit_draft_receipt", deps.assertPermission);
-      const c = requireCtx(ctx);
-      return createSupplierBillCommand(c.db, c, input);
-    }),
-    extractReceipt: deps.tenantProcedure.input(ExtractReceiptInput).mutation(async ({ ctx, input }) => {
+    extract: deps.tenantProcedure.input(ExtractReceiptInput).mutation(async ({ ctx, input }) => {
       requireFlag(ctx, "receiptOcr");
       requireWrite(ctx);
-      await checkPermission(ctx, "suppliers:submit_draft_receipt", deps.assertPermission);
+      await checkPermission(ctx, "receipts:extract", deps.assertPermission);
       const c = requireCtx(ctx);
       return extractReceiptViaAiVisionQuery(c.env, input);
     }),
-    listPurchaseOrders: deps.tenantProcedure.query(async ({ ctx }) => {
-      await checkPermission(ctx, "suppliers:read", deps.assertPermission);
-      const c = requireCtx(ctx);
-      return listPurchaseOrdersQuery(c.db, c);
-    }),
-    createPurchaseOrder: deps.tenantProcedure.input(CreatePurchaseOrderInput).mutation(async ({ ctx, input }) => {
-      requireWrite(ctx);
-      await checkPermission(ctx, "suppliers:manage_po", deps.assertPermission);
-      const c = requireCtx(ctx);
-      return createPurchaseOrderCommand(c.db, c, input);
-    }),
-    sendPurchaseOrder: deps.tenantProcedure
-      .input(z.object({ id: z.string().uuid() }).strict())
-      .mutation(async ({ ctx, input }) => {
-        requireWrite(ctx);
-        await checkPermission(ctx, "suppliers:manage_po", deps.assertPermission);
-        const c = requireCtx(ctx);
-        return sendPurchaseOrderCommand(c.db, c, input.id, c.env);
-      }),
-    convertPurchaseOrderToBill: deps.tenantProcedure
-      .input(z.object({ id: z.string().uuid() }).strict())
-      .mutation(async ({ ctx, input }) => {
-        requireWrite(ctx);
-        await checkPermission(ctx, "suppliers:write", deps.assertPermission);
-        const c = requireCtx(ctx);
-        return convertPurchaseOrderToBillCommand(c.db, c, input.id);
-      }),
   };
 }
 

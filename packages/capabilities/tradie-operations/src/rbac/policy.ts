@@ -30,10 +30,6 @@ export type TradiePermission =
   | "accounting:read"
   | "accounting:sync"
   | "accounting:manage"
-  | "suppliers:read"
-  | "suppliers:write"
-  | "suppliers:submit_draft_receipt"
-  | "suppliers:manage_po"
   | "sms:inbox"
   | "sms:on_my_way"
   | "files:archive"
@@ -77,10 +73,6 @@ export const tradieRolePolicy = defineAppRolePolicy<TradieAppRole, TradiePermiss
       "accounting:read",
       "accounting:sync",
       "accounting:manage",
-      "suppliers:read",
-      "suppliers:write",
-      "suppliers:submit_draft_receipt",
-      "suppliers:manage_po",
       "sms:inbox",
       "sms:on_my_way",
       "files:archive",
@@ -99,7 +91,6 @@ export const tradieRolePolicy = defineAppRolePolicy<TradieAppRole, TradiePermiss
       "timesheets:read_own",
       "timesheets:write_own",
       "timesheets:write",
-      "suppliers:submit_draft_receipt",
       "sms:on_my_way",
     ],
   },
@@ -118,8 +109,6 @@ export const tradieRolePolicy = defineAppRolePolicy<TradieAppRole, TradiePermiss
       "timesheets:export_payroll",
       "accounting:read",
       "accounting:sync",
-      "suppliers:read",
-      "suppliers:write",
       "reports:read",
     ],
   },

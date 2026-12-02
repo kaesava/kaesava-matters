@@ -121,7 +121,7 @@ export async function getJobInvoicePreviewQuery(db: DbOrTx, tenantId: string, ap
     db.select().from(tmQuotes).where(and(eq(tmQuotes.jobId, jobId), eq(tmQuotes.tenantId, tenantId), eq(tmQuotes.appId, appId), isNull(tmQuotes.archivedAt))),
     db.select().from(tmVariations).where(and(eq(tmVariations.jobId, jobId), eq(tmVariations.tenantId, tenantId), eq(tmVariations.appId, appId), isNull(tmVariations.archivedAt))),
     db.select().from(timeEntries).where(and(eq(timeEntries.entityId, jobId), eq(timeEntries.isBillable, true), isNull(timeEntries.invoicedInInvoiceId), isNull(timeEntries.archivedAt))),
-    db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.jobId, jobId), eq(tmMaterialUsages.isBillable, true), isNull(tmMaterialUsages.invoicedInInvoiceId), isNull(tmMaterialUsages.archivedAt))),
+    db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.jobId, jobId), eq(tmMaterialUsages.tenantId, tenantId), eq(tmMaterialUsages.isBillable, true), isNull(tmMaterialUsages.invoicedInInvoiceId), isNull(tmMaterialUsages.archivedAt))),
     db.select().from(tmInvoices).where(and(eq(tmInvoices.jobId, jobId), inArray(tmInvoices.invoiceType, ["DEPOSIT", "PROGRESS"]), isNull(tmInvoices.archivedAt))),
     db.select({ requireTimesheetApproval: tmBusinessProfiles.requireTimesheetApproval }).from(tmBusinessProfiles).where(and(eq(tmBusinessProfiles.tenantId, tenantId), eq(tmBusinessProfiles.appId, appId))).limit(1),
   ]);

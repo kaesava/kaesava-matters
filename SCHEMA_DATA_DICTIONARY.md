@@ -46,7 +46,7 @@
 | 34 | `tm_time_entries` (`tmTimeEntries`) | `packages/db/src/schema/tm_time_entry.ts` (33L) | `jobId`, `visitId`, `userId`, `startedAt`, `endedAt`, `durationMinutes`, `isBillable`, `hourlyCostSnapshot`, `hourlyChargeSnapshot`, `invoicedInInvoiceId`, `notes`, `clientMutationId` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0071`) | `tm_time_entries_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/field/timers.ts` |
 | 35 | `tm_variations` (`tmVariations`) | `packages/db/src/schema/tm_variation.ts` (23L) | `jobId`, `variationNumber`, `title`, `description`, `status`, `totalExTax`, `totalTax`, `totalIncTax`, `approvedAt`, `approvedByName` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0071`) | `tm_variations_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/field/variations.ts` |
 | 36 | `tm_variation_lines` (`tmVariationLines`) | `packages/db/src/schema/tm_variation_line.ts` (27L) | `variationId`, `pricebookItemId`, `description`, `quantity`, `unitCostExTax`, `unitSellPriceExTax`, `taxCode`, `lineTotalExTax`, `sortOrder` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0071`) | `tm_variation_lines_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/field/variations.ts` |
-| 37 | `tm_material_usages` (`tmMaterialUsages`) | `packages/db/src/schema/tm_material_usage.ts` (30L) | `jobId`, `visitId`, `pricebookItemId`, `description`, `quantity`, `unitCostSnapshot`, `unitSellPriceExTax`, `taxCode`, `isBillable`, `invoicedInInvoiceId`, `clientMutationId` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0071`) | `tm_material_usages_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/field/materials-photos.ts` |
+| 37 | `tm_material_usages` (`tmMaterialUsages`) | `packages/db/src/schema/tm_material_usage.ts` (35L) | `jobId`, `visitId`, `pricebookItemId`, `description`, `quantity`, `unitCostSnapshot`, `unitSellPriceExTax`, `taxCode`, `isBillable`, `invoicedInInvoiceId`, `supplierName`, `receiptDate`, `receiptFileNoteId`, `source`, `clientMutationId` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0071`) | `tm_material_usages_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/field/materials-photos.ts` |
 | 38 | `tm_job_attachments` (`tmJobAttachments`) | `packages/db/src/schema/tm_job_attachment.ts` (23L) | `jobId`, `visitId`, `fileNoteId`, `photoCategory`, `visibility`, `caption` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0071`) | `tm_job_attachments_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/field/materials-photos.ts` |
 | 39 | `tm_quotes` (`tmQuotes`) | `packages/db/src/schema/tm_quote.ts` (43L) | `quoteNumber`, `title`, `description`, `status`, `customerId`, `siteId`, `jobId`, `version`, `validUntil`, `gstMode`, `subtotalExTax`, `totalTax`, `totalIncTax`, `depositType`, `depositValue`, `depositAmountDue`, `portalTokenHash`, `sentAt`, `viewedAt`, `acceptedAt`, `declinedAt`, `declineReason`, `signerName`, `signatureSvg`, `selectedOptionGroupId`, `pdfFileNoteId`, `followUpSentAt`, `notes` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0072`) | `tm_quotes_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/quotes/*`, `apps/tradie-matters/api/src/routers/operations.ts` |
 | 40 | `tm_quote_option_groups` (`tmQuoteOptionGroups`) | `packages/db/src/schema/tm_quote_option_group.ts` (22L) | `quoteId`, `name`, `description`, `isRecommended`, `isSelected`, `sortOrder`, `subtotalExTax`, `totalTax`, `totalIncTax` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0072`) | `tm_quote_option_groups_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/quotes/*` |
@@ -59,8 +59,6 @@
 | 47 | `tm_invoice_refunds` (`tmInvoiceRefunds`) | `packages/db/src/schema/tm_invoice_refund.ts` (20L) | `invoiceId`, `paymentId`, `amount`, `refundMethod`, `reason`, `stripeRefundId`, `refundedAt` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0073`) | `tm_invoice_refunds_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-operations/src/invoicing/*`, `pulse/*` |
 | 48 | `tm_accounting_connections` (`tmAccountingConnections`) | `packages/db/src/schema/tm_accounting_connection.ts` (18L) | `provider`, `externalTenantId`, `externalTenantName`, `accessTokenEnc`, `refreshTokenEnc`, `tokenExpiresAt`, `lastSyncedAt`, `syncCursor` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0074`) | `tm_accounting_connections_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-integrations/src/accounting/*`, `apps/tradie-matters/api/src/*` |
 | 49 | `tm_accounting_entity_links` (`tmAccountingEntityLinks`) | `packages/db/src/schema/tm_accounting_entity_link.ts` (17L) | `provider`, `entityType`, `localId`, `externalId`, `syncStatus`, `lastSyncHash`, `lastError` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0074`) | `tm_accounting_entity_links_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-integrations/src/accounting/*` |
-| 50 | `tm_supplier_bills` (`tmSupplierBills`) | `packages/db/src/schema/tm_supplier_bill.ts` (24L) | `jobId`, `supplierName`, `supplierAbn`, `billNumber`, `issueDate`, `dueDate`, `subtotalExTax`, `taxAmount`, `totalIncTax`, `receiptFileNoteId`, `source`, `status`, `appliedMarkupPct` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0074`) | `tm_supplier_bills_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-integrations/src/ocr/*`, `accounting/*`, `apps/tradie-matters/api/src/*` |
-| 51 | `tm_purchase_orders` (`tmPurchaseOrders`) | `packages/db/src/schema/tm_purchase_order.ts` (25L) | `poNumber`, `jobId`, `supplierName`, `supplierEmail`, `status`, `linesJson`, `notes`, `sentAt` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0074`) | `tm_purchase_orders_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/tradie-integrations/src/ocr/*` |
 | 52 | `chat_rooms` (`chatRooms`) | `packages/db/src/schema/chat_room.ts` (14L) | `entityType`, `entityId`, `title`, `isPinned` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0075`) | `chat_rooms_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/chat/src/*`, `apps/tradie-matters/api/src/routers/chat.ts` |
 | 53 | `chat_members` (`chatMembers`) | `packages/db/src/schema/chat_member.ts` (17L) | `roomId`, `userId`, `role` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0075`) | `chat_members_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/chat/src/*` |
 | 54 | `chat_messages` (`chatMessages`) | `packages/db/src/schema/chat_message.ts` (19L) | `roomId`, `senderUserId`, `body`, `replyToMessageId`, `mentionedUserIdsJson` | Complete (`tenantAndTimestamps`) | Enabled + **Forced** (`0075`) | `chat_messages_tenant_isolation`: `tenant_id = current_setting('app.current_tenant_id')` | `packages/capabilities/chat/src/*` |
@@ -987,6 +985,10 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `taxCode` | varchar | No | Tax code |
 | `isBillable` | boolean | No | Billable flag |
 | `invoicedInInvoiceId` | uuid | Yes | Invoice FK once billed |
+| `supplierName` | varchar | Yes | Merchant or supplier name for receipts |
+| `receiptDate` | date | Yes | Receipt date (`YYYY-MM-DD`) |
+| `receiptFileNoteId` | uuid | Yes | Attached receipt (`file_notes.id`) |
+| `source` | varchar | No | Capture source (`MANUAL`, `PRICEBOOK`, `RECEIPT_OCR`) |
 | `clientMutationId` | varchar | Yes | Offline idempotency key |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
@@ -1290,55 +1292,6 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `syncStatus` | varchar | No | Sync status (`SYNCED`, `PENDING`, `ERROR`) |
 | `lastSyncHash` | varchar | Yes | Payload hash at last sync |
 | `lastError` | text | Yes | Last sync error message |
-| `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
-| `appId` | uuid | No | Application ID |
-| `createdAt` | timestamp | No | Creation timestamp |
-| `createdBy` | uuid | No | Creator User ID |
-| `updatedAt` | timestamp | No | Last update timestamp |
-| `updatedBy` | uuid | No | Modifier User ID |
-| `archivedAt` | timestamp | Yes | Soft delete timestamp |
-| `archivedBy` | uuid | Yes | Archiver User ID |
-
-## Table: `tm_supplier_bills` (`tm_supplier_bill.ts`)
-
-| Column | Type | Nullable | Description |
-| :--- | :--- | :--- | :--- |
-| `id` | uuid | No | Primary Key |
-| `jobId` | uuid | Yes | Optional Job Foreign Key (`tm_jobs.id`) |
-| `supplierName` | varchar | No | Supplier business name |
-| `supplierAbn` | varchar | Yes | Supplier Australian Business Number |
-| `billNumber` | varchar | Yes | Supplier invoice/bill number |
-| `issueDate` | date | No | Bill issue date |
-| `dueDate` | date | Yes | Bill due date |
-| `subtotalExTax` | numeric | No | Subtotal excluding GST |
-| `taxAmount` | numeric | No | GST amount |
-| `totalIncTax` | numeric | No | Total including GST |
-| `receiptFileNoteId` | uuid | Yes | Attached receipt (`file_notes.id`) |
-| `source` | varchar | No | Capture source (`OCR`, `EMAIL`, `MANUAL`) |
-| `status` | varchar | No | Bill status (`DRAFT`, `APPROVED`, `SYNCED`, `PAID`) |
-| `appliedMarkupPct` | numeric | No | Markup percentage applied when on-charging to job |
-| `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
-| `appId` | uuid | No | Application ID |
-| `createdAt` | timestamp | No | Creation timestamp |
-| `createdBy` | uuid | No | Creator User ID |
-| `updatedAt` | timestamp | No | Last update timestamp |
-| `updatedBy` | uuid | No | Modifier User ID |
-| `archivedAt` | timestamp | Yes | Soft delete timestamp |
-| `archivedBy` | uuid | Yes | Archiver User ID |
-
-## Table: `tm_purchase_orders` (`tm_purchase_order.ts`)
-
-| Column | Type | Nullable | Description |
-| :--- | :--- | :--- | :--- |
-| `id` | uuid | No | Primary Key |
-| `poNumber` | varchar | No | Sequential purchase order number |
-| `jobId` | uuid | Yes | Optional Job Foreign Key (`tm_jobs.id`) |
-| `supplierName` | varchar | No | Supplier business name |
-| `supplierEmail` | varchar | Yes | Supplier email address |
-| `status` | varchar | No | PO status (`DRAFT`, `SENT`, `BILLED`, `CANCELLED`) |
-| `linesJson` | jsonb | No | Array of PO line items |
-| `notes` | text | Yes | Purchase order notes |
-| `sentAt` | timestamp | Yes | Timestamp when PO was emailed to supplier |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
 | `createdAt` | timestamp | No | Creation timestamp |

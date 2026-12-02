@@ -28,7 +28,7 @@ export const SaveAccountingConnectionInput = z
 export const UpsertEntityLinkInput = z
   .object({
     provider: AccountingProviderSchema,
-    entityType: z.enum(["CUSTOMER", "INVOICE", "CREDIT_NOTE", "SUPPLIER_BILL", "TIMESHEET"]),
+    entityType: z.enum(["CUSTOMER", "INVOICE", "CREDIT_NOTE", "TIMESHEET"]),
     localId: z.string().uuid(),
     externalId: z.string().min(1).max(255),
     syncStatus: z.enum(["SYNCED", "PENDING", "ERROR"]).optional(),

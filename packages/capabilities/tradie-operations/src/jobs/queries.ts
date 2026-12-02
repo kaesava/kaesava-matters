@@ -80,7 +80,8 @@ async function fetchJobChildren(db: DbOrTx, tenantId: string, appId: string, job
     db
       .select()
       .from(tmMaterialUsages)
-      .where(and(eq(tmMaterialUsages.jobId, jobId), eq(tmMaterialUsages.tenantId, tenantId), isNull(tmMaterialUsages.archivedAt))),
+      .where(and(eq(tmMaterialUsages.jobId, jobId), eq(tmMaterialUsages.tenantId, tenantId), isNull(tmMaterialUsages.archivedAt)))
+      .orderBy(desc(tmMaterialUsages.createdAt)),
     db
       .select()
       .from(tmJobAttachments)
@@ -126,6 +127,8 @@ export async function getJobDetailQuery(
       : children.timeEntries.map((t) => ({ ...t, hourlyCostSnapshot: null })),
     materialUsages: canReadCostRates
       ? children.materialUsages
-      : children.materialUsages.map((m) => ({ ...m, unitCostSnapshot: null })),
+      : children.materialUsages.map((m) =>
+          m.source === "RECEIPT_OCR" || m.receiptFileNoteId ? m : { ...m, unitCostSnapshot: null }
+        ),
   };
 }

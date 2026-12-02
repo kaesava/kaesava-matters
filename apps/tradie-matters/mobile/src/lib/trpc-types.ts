@@ -377,6 +377,8 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         createVariation: MutationProc<CreateVariationInputType, { id: string }>;
         approveVariation: MutationProc<ApproveVariationInputType, { id: string }>;
         logMaterialUsage: MutationProc<LogMaterialUsageInputType, { id: string }>;
+        updateMaterialUsage: MutationProc<{ id: string; description?: string; quantity?: string; unitCostSnapshot?: string; unitSellPriceExTax?: string; taxCode?: "GST" | "GST_FREE" | "EXEMPT"; isBillable?: boolean; supplierName?: string | null; receiptDate?: string | null; receiptFileNoteId?: string | null }, { id: string }>;
+        archiveMaterialUsage: MutationProc<{ id: string }, { id: string }>;
         attachJobPhoto: MutationProc<AttachJobPhotoInputType, { id: string }>;
         syncMutations: MutationProc<
           SyncFieldMutationsInputType,
@@ -474,32 +476,8 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         getWeeklyPaydayCashPulse: QueryProc<undefined, WeeklyPaydayCashPulseDto>;
         exportAccountantPack: QueryProc<undefined, Record<string, string>>;
       };
-      suppliers: {
-        list: QueryProc<
-          undefined,
-          Array<{ id: string; name: string; email?: string | null; phone?: string | null }>
-        >;
-        listBills: QueryProc<
-          { status?: string } | undefined,
-          Array<{
-            id: string;
-            billNumber: string;
-            supplierName: string;
-            totalIncTax: string;
-            status: string;
-            dueDate?: string | Date | null;
-          }>
-        >;
-        listPurchaseOrders: QueryProc<
-          { status?: string } | undefined,
-          Array<{
-            id: string;
-            poNumber: string;
-            supplierName: string;
-            totalIncTax: string;
-            status: string;
-          }>
-        >;
+      receipts: {
+        extract: MutationProc<{ imageBase64: string; mimeType?: string }, { supplierName: string; supplierAbn: string | null; issueDate: string; subtotalExTax: number; taxAmount: number; totalIncTax: number }>;
       };
       business: {
         getEffectiveFlags: QueryProc<undefined, Record<string, boolean>>;

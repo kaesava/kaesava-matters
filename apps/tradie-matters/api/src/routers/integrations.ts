@@ -1,8 +1,8 @@
 import { TRPCError, type AnyProcedure } from "@trpc/server";
 import {
   createAccountingRouter,
+  createReceiptsRouter,
   createSmsRouter,
-  createSuppliersRouter,
   type IntegrationsProcedureBuilder,
   type IntegrationsProcedureContext,
   type TradieIntegrationsPermission,
@@ -19,7 +19,12 @@ function assertIntegrationsPermission(
 ) {
   const baseRole = ctx.role ?? ctx.session?.role;
   const appRole = ctx.appRole ?? ctx.session?.appRole;
-  const mappedPerm = perm === "sms:review_booster" ? "sms:inbox" : perm;
+  const mappedPerm =
+    perm === "sms:review_booster"
+      ? "sms:inbox"
+      : perm === "receipts:extract"
+        ? "jobs:write"
+        : perm;
   if (!tradieRolePolicy.can(baseRole, appRole, mappedPerm)) {
     throw new TRPCError({ code: "FORBIDDEN", message: "You do not have permission to perform this action." });
   }
@@ -30,7 +35,7 @@ export const accountingRouter = createAccountingRouter<AnyProcedure>({
   assertPermission: assertIntegrationsPermission,
 });
 
-export const suppliersRouter = createSuppliersRouter<AnyProcedure>({
+export const receiptsRouter = createReceiptsRouter<AnyProcedure>({
   tenantProcedure: tenantProc,
   assertPermission: assertIntegrationsPermission,
 });

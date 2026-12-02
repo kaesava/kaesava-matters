@@ -12,8 +12,8 @@ test.describe("Quote-to-Cash, Suppliers, Inbox & Settings", () => {
     await expect(page).toHaveURL(/\/sign-in/);
   });
 
-  test("guards suppliers, inbox, and settings routes behind authentication", async ({ page }) => {
-    await page.goto("/dashboard/suppliers");
+  test("guards activity, inbox, and settings routes behind authentication", async ({ page }) => {
+    await page.goto("/dashboard/activity");
     await expect(page).toHaveURL(/\/sign-in/);
 
     await page.goto("/dashboard/inbox");

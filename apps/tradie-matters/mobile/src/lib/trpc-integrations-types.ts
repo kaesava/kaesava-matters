@@ -126,7 +126,7 @@ export interface IntegrationsAndChatRouterRecord {
     upsertEntityLink: MutationProc<
       {
         provider: "XERO" | "MYOB" | "QBO";
-        entityType: "CUSTOMER" | "INVOICE" | "CREDIT_NOTE" | "SUPPLIER_BILL" | "TIMESHEET";
+        entityType: "CUSTOMER" | "INVOICE" | "CREDIT_NOTE" | "TIMESHEET";
         localId: string;
         externalId: string;
         syncStatus?: "SYNCED" | "PENDING" | "ERROR";
@@ -136,24 +136,8 @@ export interface IntegrationsAndChatRouterRecord {
       AccountingEntityLinkDto
     >;
   };
-  suppliers: {
-    listBills: QueryProc<undefined, SupplierBillDto[]>;
-    createBill: MutationProc<CreateSupplierBillInputDto, SupplierBillDto>;
-    extractReceipt: MutationProc<{ imageBase64: string; mimeType?: string }, ReceiptExtractionResult>;
-    listPurchaseOrders: QueryProc<undefined, PurchaseOrderDto[]>;
-    createPurchaseOrder: MutationProc<
-      {
-        poNumber: string;
-        jobId?: string | null;
-        supplierName: string;
-        supplierEmail?: string | null;
-        lines: Array<{ description: string; quantity: number; unitCostExTax: number }>;
-        notes?: string | null;
-      },
-      PurchaseOrderDto
-    >;
-    sendPurchaseOrder: MutationProc<{ id: string }, PurchaseOrderDto>;
-    convertPurchaseOrderToBill: MutationProc<{ id: string }, SupplierBillDto>;
+  receipts: {
+    extract: MutationProc<{ imageBase64: string; mimeType?: string }, ReceiptExtractionResult>;
   };
   sms: {
     getCreditBalance: QueryProc<undefined, number>;

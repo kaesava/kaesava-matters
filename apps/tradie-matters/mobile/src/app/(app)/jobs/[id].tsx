@@ -18,6 +18,7 @@ import { TradieWorkspaceShell } from "../../../components/TradieWorkspaceShell";
 import { CheckInOutTimerBar } from "../../../components/jobs/CheckInOutTimerBar";
 import { JobDetailActionsSection } from "../../../components/jobs/JobDetailActionsSection";
 import { JobNotesCard } from "../../../components/jobs/JobNotesCard";
+import { MaterialDetailEditSheet, type MobileMaterialItem } from "../../../components/jobs/MaterialDetailEditSheet";
 import { MobileJobProfitBar } from "../../../components/jobs/MobileJobProfitBar";
 import { authClient } from "../../../lib/auth";
 import { formatDate, formatMobileCurrency } from "../../../lib/format";
@@ -33,8 +34,13 @@ export default function JobDetailScreen() {
   const { data: session } = authClient.useSession();
   const [activeTab, setActiveTab] = useState<JobTab>("overview");
   const [photoFilter, setPhotoFilter] = useState<"ALL" | "INTERNAL" | "CUSTOMER" | "RECEIPT">("ALL");
+  const [selectedMaterial, setSelectedMaterial] = useState<MobileMaterialItem | null>(null);
 
   const governanceQuery = trpc.getGovernanceInfo.useQuery(undefined, { enabled: !!session?.user });
+  const govRole = (governanceQuery.data?.userRole ?? "").toUpperCase();
+  const govAppRole = (governanceQuery.data?.userAppRole ?? "").toUpperCase();
+  const canReadCostRates = govRole === "OWNER" || govAppRole === "ADMIN" || govAppRole === "BOOKKEEPER";
+  const isBookkeeper = govAppRole === "BOOKKEEPER" || (govRole === "VIEWER" && !govAppRole);
   const detailQuery = trpc.jobs.getDetail.useQuery({ id: id ?? "" }, { enabled: Boolean(id) });
   const updateJobMut = trpc.jobs.update.useMutation({
     onSuccess: () => {
@@ -244,13 +250,19 @@ export default function JobDetailScreen() {
 
             {activeTab === "materials" ? (
               <SettingsCard title={t("tradieJobs.materialsTab")}>
-                {data.materialUsages.map((m) => (
-                  <ReadOnlyField
-                    key={m.id}
-                    label={`${m.description} × ${m.quantity}`}
-                    value={formatMobileCurrency(m.unitPriceExTax ?? 0)}
-                  />
-                ))}
+                {data.materialUsages.map((raw) => {
+                  const m = raw as unknown as MobileMaterialItem;
+                  const isReceipt = m.source === "RECEIPT_OCR" || Boolean(m.receiptFileNoteId);
+                  const displayAmount = isReceipt ? Number(m.unitCostSnapshot ?? 0) : Number(m.unitSellPriceExTax ?? 0);
+                  return (
+                    <MobileDetailLinkRow
+                      key={m.id}
+                      label={isReceipt ? `${m.description} (${m.supplierName ?? "-"})` : `${m.description} × ${m.quantity}`}
+                      value={formatMobileCurrency(displayAmount)}
+                      onPress={() => setSelectedMaterial(m)}
+                    />
+                  );
+                })}
               </SettingsCard>
             ) : null}
 
@@ -283,6 +295,13 @@ export default function JobDetailScreen() {
           </>
         )}
       </View>
+      <MaterialDetailEditSheet
+        visible={Boolean(selectedMaterial)}
+        item={selectedMaterial}
+        canEdit={Boolean(!isBookkeeper && selectedMaterial && !selectedMaterial.invoicedInInvoiceId && (canReadCostRates || selectedMaterial.createdBy === userId))}
+        canReadCostRates={canReadCostRates}
+        onClose={() => setSelectedMaterial(null)}
+      />
     </TradieWorkspaceShell>
   );
 }

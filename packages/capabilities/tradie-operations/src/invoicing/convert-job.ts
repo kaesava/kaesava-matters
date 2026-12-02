@@ -140,6 +140,7 @@ export async function convertJobToInvoiceCommand(
       .where(
         and(
           eq(tmMaterialUsages.jobId, job.id),
+          eq(tmMaterialUsages.tenantId, ctx.tenantId),
           eq(tmMaterialUsages.isBillable, true),
           isNull(tmMaterialUsages.invoicedInInvoiceId),
           isNull(tmMaterialUsages.archivedAt)

@@ -16,8 +16,6 @@ export const MOBILE_ACTIVITY_KIND_LABEL_KEYS: Record<ActivityKind, string> = {
   VARIATION_APPROVED: "tradiePulse.activityKindVariationApproved",
   VARIATION_DECLINED: "tradiePulse.activityKindVariationDeclined",
   TIMESHEET_APPROVED: "tradiePulse.activityKindTimesheetApproved",
-  SUPPLIER_BILL_APPROVED: "tradiePulse.activityKindSupplierBillApproved",
-  PO_SENT: "tradiePulse.activityKindPoSent",
   JOB_COMPLETED: "tradiePulse.activityKindJobCompleted",
   JOB_CANCELLED: "tradiePulse.activityKindJobCancelled",
   COMM_SENT: "tradiePulse.activityKindCommSent",
@@ -35,7 +33,7 @@ export function getMobileBadgeColors(kind: ActivityKind): { bg: string; text: st
   if (["REFUND", "INVOICE_VOIDED", "QUOTE_DECLINED", "VARIATION_DECLINED", "JOB_CANCELLED"].includes(kind)) {
     return { bg: "#FFF1F2", text: "#BE123C" };
   }
-  if (["CREDIT_NOTE", "SUPPLIER_BILL_APPROVED"].includes(kind)) {
+  if (["CREDIT_NOTE"].includes(kind)) {
     return { bg: "#FFFBEB", text: "#B45309" };
   }
   return { bg: "#EFF6FF", text: "#1D4ED8" };

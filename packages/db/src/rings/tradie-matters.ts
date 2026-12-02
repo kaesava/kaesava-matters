@@ -19,8 +19,6 @@ export * from "../schema/tm_credit_note.js";
 export * from "../schema/tm_invoice_refund.js";
 export * from "../schema/tm_accounting_connection.js";
 export * from "../schema/tm_accounting_entity_link.js";
-export * from "../schema/tm_supplier_bill.js";
-export * from "../schema/tm_purchase_order.js";
 export * from "../schema/tm_phone_number.js";
 export * from "../schema/tm_sms_credit_entry.js";
 export * from "../schema/tm_review_request.js";

@@ -8,10 +8,8 @@ import {
   tmInvoiceRefunds,
   tmInvoices,
   tmJobs,
-  tmPurchaseOrders,
   tmQuotes,
   tmReviewRequests,
-  tmSupplierBills,
   tmVariations,
   users,
   type DbOrTx,
@@ -61,14 +59,12 @@ async function fetchCategoryItems(
     items.push(...mapBillingActivity({ payments, invoices, credits, refunds }, maps));
   }
   if (category === "ALL" || category === "APPROVALS") {
-    const [quotes, variations, timesheets, supplierBills, purchaseOrders] = await Promise.all([
+    const [quotes, variations, timesheets] = await Promise.all([
       db.select().from(tmQuotes).where(and(eq(tmQuotes.tenantId, tenantId), eq(tmQuotes.appId, appId), inArray(tmQuotes.status, ["ACCEPTED", "DECLINED"]), isNull(tmQuotes.archivedAt))),
       db.select().from(tmVariations).where(and(eq(tmVariations.tenantId, tenantId), eq(tmVariations.appId, appId), inArray(tmVariations.status, ["APPROVED", "DECLINED", "REJECTED"]), isNull(tmVariations.archivedAt))),
       db.select().from(timeEntries).where(and(eq(timeEntries.tenantId, tenantId), eq(timeEntries.appId, appId), eq(timeEntries.status, "APPROVED"), isNull(timeEntries.archivedAt))),
-      db.select().from(tmSupplierBills).where(and(eq(tmSupplierBills.tenantId, tenantId), eq(tmSupplierBills.appId, appId), inArray(tmSupplierBills.status, ["APPROVED", "PAID"]), isNull(tmSupplierBills.archivedAt))),
-      db.select().from(tmPurchaseOrders).where(and(eq(tmPurchaseOrders.tenantId, tenantId), eq(tmPurchaseOrders.appId, appId), inArray(tmPurchaseOrders.status, ["SENT", "CONVERTED"]), isNull(tmPurchaseOrders.archivedAt))),
     ]);
-    items.push(...mapApprovalActivity({ quotes, variations, timesheets, supplierBills, purchaseOrders, canReadCostRates }, maps));
+    items.push(...mapApprovalActivity({ quotes, variations, timesheets, canReadCostRates }, maps));
   }
   if (category === "ALL" || category === "CLOSED_JOBS") {
     const jobs = await db.select().from(tmJobs).where(and(eq(tmJobs.tenantId, tenantId), eq(tmJobs.appId, appId), inArray(tmJobs.status, ["COMPLETED", "INVOICED", "PAID", "CANCELLED"]), isNull(tmJobs.archivedAt)));

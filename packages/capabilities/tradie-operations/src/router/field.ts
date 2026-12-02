@@ -1,6 +1,7 @@
 import { IdInput } from "../crm/schemas.js";
 import {
   ApproveVariationInput,
+  ArchiveMaterialUsageInput,
   AttachJobPhotoInput,
   CheckInVisitInput,
   CheckOutVisitInput,
@@ -9,6 +10,7 @@ import {
   LogManualTimeEntryInput,
   LogMaterialUsageInput,
   SyncFieldMutationsInput,
+  UpdateMaterialUsageInput,
   UpdateTimeEntryInput,
 } from "../field/schemas.js";
 import {
@@ -22,7 +24,14 @@ import {
   listTimeEntriesQuery,
 } from "../field/timers.js";
 import { approveVariationCommand, createVariationCommand } from "../field/variations.js";
-import { attachJobPhotoCommand, logMaterialUsageCommand } from "../field/materials-photos.js";
+import {
+  archiveMaterialUsageCommand,
+  attachJobPhotoCommand,
+  logMaterialUsageCommand,
+  updateMaterialUsageCommand,
+} from "../field/materials-photos.js";
+import { and, eq, isNull } from "drizzle-orm";
+import { tmMaterialUsages } from "@kaesava/db/rings/tradie-matters";
 import { syncFieldMutationsCommand } from "../field/sync.js";
 import { assertTradiePermission, requireTradieCtx, type CreateTradieRouterDeps } from "./context.js";
 import { assertJobVisible, assertVisitVisible, resolveTradieAccessContext } from "../rbac/access-context.js";
@@ -97,7 +106,37 @@ export function createFieldRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       const access = await resolveTradieAccessContext(c.db, c);
       await assertJobVisible(c.db, access, input.jobId);
       const res = await logMaterialUsageCommand(c.db, c, input);
-      return !access.canReadCostRates && res ? { ...res, unitCostSnapshot: null } : res;
+      const hideCost = !access.canReadCostRates && res && res.source !== "RECEIPT_OCR" && !res.receiptFileNoteId;
+      return hideCost ? { ...res, unitCostSnapshot: null } : res;
+    }),
+    updateMaterialUsage: deps.tenantProcedure.input(UpdateMaterialUsageInput).mutation(async ({ ctx, input }) => {
+      const c = requireTradieCtx(ctx);
+      assertTradiePermission(c, "jobs:write");
+      const access = await resolveTradieAccessContext(c.db, c);
+      const [row] = await c.db
+        .select({ jobId: tmMaterialUsages.jobId })
+        .from(tmMaterialUsages)
+        .where(and(eq(tmMaterialUsages.id, input.id), eq(tmMaterialUsages.tenantId, c.tenantId), isNull(tmMaterialUsages.archivedAt)))
+        .limit(1);
+      if (row) await assertJobVisible(c.db, access, row.jobId);
+      const res = await updateMaterialUsageCommand(c.db, c, input, {
+        isTradie: access.isTradie,
+        canReadCostRates: access.canReadCostRates,
+      });
+      const hideCost = !access.canReadCostRates && res && res.source !== "RECEIPT_OCR" && !res.receiptFileNoteId;
+      return hideCost ? { ...res, unitCostSnapshot: null } : res;
+    }),
+    archiveMaterialUsage: deps.tenantProcedure.input(ArchiveMaterialUsageInput).mutation(async ({ ctx, input }) => {
+      const c = requireTradieCtx(ctx);
+      assertTradiePermission(c, "jobs:write");
+      const access = await resolveTradieAccessContext(c.db, c);
+      const [row] = await c.db
+        .select({ jobId: tmMaterialUsages.jobId })
+        .from(tmMaterialUsages)
+        .where(and(eq(tmMaterialUsages.id, input.id), eq(tmMaterialUsages.tenantId, c.tenantId), isNull(tmMaterialUsages.archivedAt)))
+        .limit(1);
+      if (row) await assertJobVisible(c.db, access, row.jobId);
+      return archiveMaterialUsageCommand(c.db, c, input.id, { isTradie: access.isTradie });
     }),
     attachJobPhoto: deps.tenantProcedure.input(AttachJobPhotoInput).mutation(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);

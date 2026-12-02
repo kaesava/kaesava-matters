@@ -20,6 +20,7 @@ interface MaterialQuickAddSheetProps {
   userId: string;
   jobId: string;
   visitId?: string | null;
+  canReadCostRates?: boolean;
   onClose: () => void;
 }
 
@@ -29,6 +30,7 @@ export function MaterialQuickAddSheet({
   userId,
   jobId,
   visitId,
+  canReadCostRates = false,
   onClose,
 }: MaterialQuickAddSheetProps) {
   const toast = useMobileToast();
@@ -38,6 +40,7 @@ export function MaterialQuickAddSheet({
   const [selectedId, setSelectedId] = useState("");
   const [description, setDescription] = useState("");
   const [qty, setQty] = useState("1.00");
+  const [cost, setCost] = useState("0.00");
   const [price, setPrice] = useState("0.00");
   const [isBillable, setIsBillable] = useState(true);
 
@@ -88,9 +91,11 @@ export function MaterialQuickAddSheet({
       pricebookItemId: selectedId || null,
       description: description.trim(),
       quantity: qty || "1.00",
+      ...(canReadCostRates ? { unitCostSnapshot: cost || "0.00" } : {}),
       unitSellPriceExTax: price || "0.00",
       taxCode: "GST" as const,
       isBillable,
+      source: selectedId ? ("PRICEBOOK" as const) : ("MANUAL" as const),
     };
     if (!isOnline) {
       await enqueueMutation({ tenantId, userId, procedure: "field.logMaterialUsage", payload });
@@ -123,6 +128,7 @@ export function MaterialQuickAddSheet({
         <MobileInput label={t("tradieMobile.materialDescLabel")} value={description} onChangeText={setDescription} />
         <MobileInput label={t("tradieMobile.quantityLabel")} value={qty} onChangeText={setQty} keyboardType="decimal-pad" />
         <MobileAmountInput label={t("tradieMobile.unitSellPriceLabel")} value={price} onChangeText={setPrice} />
+        {canReadCostRates ? <MobileAmountInput label={t("tradieMobile.subtotalExTaxLabel")} value={cost} onChangeText={setCost} /> : null}
         <SwitchRow label={t("tradieMobile.materialBillableLabel")} value={isBillable} onValueChange={setIsBillable} />
       </View>
     </MobileModalDialog>

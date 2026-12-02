@@ -16,8 +16,6 @@ export const ACTIVITY_KIND_LABEL_KEYS: Record<ActivityKind, string> = {
   VARIATION_APPROVED: "tradiePulse.activityKindVariationApproved",
   VARIATION_DECLINED: "tradiePulse.activityKindVariationDeclined",
   TIMESHEET_APPROVED: "tradiePulse.activityKindTimesheetApproved",
-  SUPPLIER_BILL_APPROVED: "tradiePulse.activityKindSupplierBillApproved",
-  PO_SENT: "tradiePulse.activityKindPoSent",
   JOB_COMPLETED: "tradiePulse.activityKindJobCompleted",
   JOB_CANCELLED: "tradiePulse.activityKindJobCancelled",
   COMM_SENT: "tradiePulse.activityKindCommSent",
@@ -27,7 +25,7 @@ export const ACTIVITY_KIND_LABEL_KEYS: Record<ActivityKind, string> = {
 export const ACTIVITY_CATEGORY_KINDS: Record<ActivityCategory, ActivityKind[]> = {
   ALL: Object.keys(ACTIVITY_KIND_LABEL_KEYS) as ActivityKind[],
   BILLING: ["PAYMENT", "DEPOSIT", "INVOICE_ISSUED", "INVOICE_PAID", "INVOICE_VOIDED", "CREDIT_NOTE", "REFUND"],
-  APPROVALS: ["QUOTE_ACCEPTED", "QUOTE_DECLINED", "VARIATION_APPROVED", "VARIATION_DECLINED", "TIMESHEET_APPROVED", "SUPPLIER_BILL_APPROVED", "PO_SENT"],
+  APPROVALS: ["QUOTE_ACCEPTED", "QUOTE_DECLINED", "VARIATION_APPROVED", "VARIATION_DECLINED", "TIMESHEET_APPROVED"],
   CLOSED_JOBS: ["JOB_COMPLETED", "JOB_CANCELLED"],
   COMMS: ["COMM_SENT", "REVIEW_REQUEST_SENT"],
 };
@@ -43,7 +41,7 @@ export function getActivityBadgeClass(kind: ActivityKind): string {
   if (["REFUND", "INVOICE_VOIDED", "QUOTE_DECLINED", "VARIATION_DECLINED", "JOB_CANCELLED"].includes(kind)) {
     return "bg-rose-50 text-rose-700 border-rose-200";
   }
-  if (["CREDIT_NOTE", "SUPPLIER_BILL_APPROVED"].includes(kind)) {
+  if (["CREDIT_NOTE"].includes(kind)) {
     return "bg-amber-50 text-amber-700 border-amber-200";
   }
   return "bg-blue-50 text-blue-700 border-blue-200";
@@ -76,7 +74,6 @@ export function getActivityEntityHref(item: ActivityItem): string | null {
   if (item.entityType === "JOB") return `/dashboard/jobs/${item.entityId}`;
   if (item.entityType === "VARIATION" && item.jobId) return `/dashboard/jobs/${item.jobId}`;
   if (item.entityType === "TIMESHEET") return "/dashboard/timesheets";
-  if (item.entityType === "SUPPLIER_BILL" || item.entityType === "PURCHASE_ORDER") return "/dashboard/suppliers";
   return null;
 }
 

@@ -5,41 +5,37 @@ import { useMobileToast } from "@kaesava/ui/mobile";
 import { trpc } from "../../lib/trpc";
 import { uploadReceiptToR2 } from "./receiptUpload";
 
-export interface ReceiptBillFormState {
+export interface ReceiptFormState {
   supplierName: string;
-  supplierAbn: string;
   issueDate: string;
   subtotalExTax: string;
-  taxAmount: string;
-  totalIncTax: string;
-  markupPct: string;
+  description: string;
 }
 
-const INITIAL_FORM: ReceiptBillFormState = {
+const INITIAL_FORM: ReceiptFormState = {
   supplierName: "",
-  supplierAbn: "",
   issueDate: new Date().toISOString().slice(0, 10),
   subtotalExTax: "0.00",
-  taxAmount: "0.00",
-  totalIncTax: "0.00",
-  markupPct: "15",
+  description: "",
 };
 
 export function useReceiptOcrCapture(jobId: string, onSuccess: () => void) {
   const toast = useMobileToast();
   const utils = trpc.useUtils();
-  const [form, setForm] = useState<ReceiptBillFormState>(INITIAL_FORM);
+  const [form, setForm] = useState<ReceiptFormState>(INITIAL_FORM);
   const [receiptFileNoteId, setReceiptFileNoteId] = useState<string | null>(null);
+  const [extractedByOcr, setExtractedByOcr] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [saving, setSaving] = useState(false);
   const presignMut = trpc.fileNotes.createPreSignedUrl.useMutation();
   const createFileMut = trpc.fileNotes.create.useMutation();
-  const extractMut = trpc.suppliers.extractReceipt.useMutation();
-  const createBillMut = trpc.suppliers.createBill.useMutation();
-  const setField = (key: keyof ReceiptBillFormState, value: string) => setForm((p) => ({ ...p, [key]: value }));
+  const extractMut = trpc.receipts.extract.useMutation();
+  const logMatMut = trpc.field.logMaterialUsage.useMutation();
+  const setField = (key: keyof ReceiptFormState, value: string) => setForm((p) => ({ ...p, [key]: value }));
   const reset = () => {
     setForm(INITIAL_FORM);
     setReceiptFileNoteId(null);
+    setExtractedByOcr(false);
   };
 
   const pickReceipt = async (fromCamera: boolean) => {
@@ -57,12 +53,11 @@ export function useReceiptOcrCapture(jobId: string, onSuccess: () => void) {
         setForm((p) => ({
           ...p,
           supplierName: ext.supplierName,
-          supplierAbn: ext.supplierAbn ?? "",
           issueDate: ext.issueDate,
           subtotalExTax: ext.subtotalExTax.toFixed(2),
-          taxAmount: ext.taxAmount.toFixed(2),
-          totalIncTax: ext.totalIncTax.toFixed(2),
+          description: p.description || `${ext.supplierName} receipt`,
         }));
+        setExtractedByOcr(true);
         toast.success(t("tradieMobile.receiptExtractedToast"));
       }
     } catch {
@@ -72,31 +67,35 @@ export function useReceiptOcrCapture(jobId: string, onSuccess: () => void) {
     }
   };
 
-  const saveBill = async () => {
-    if (!form.supplierName.trim()) return;
+  const saveReceipt = async () => {
+    const merchant = form.supplierName.trim();
+    if (!merchant) return;
     setSaving(true);
     try {
-      await createBillMut.mutateAsync({
+      await logMatMut.mutateAsync({
         jobId,
-        supplierName: form.supplierName.trim(),
-        supplierAbn: form.supplierAbn.trim() || null,
-        issueDate: form.issueDate.trim() || new Date().toISOString().slice(0, 10),
-        subtotalExTax: Number(form.subtotalExTax) || 0,
-        taxAmount: Number(form.taxAmount) || 0,
-        totalIncTax: Number(form.totalIncTax) || 0,
+        description: form.description.trim() || `${merchant} receipt`,
+        quantity: "1.00",
+        unitCostSnapshot: form.subtotalExTax || "0.00",
+        unitSellPriceExTax: "0.00",
+        taxCode: "GST",
+        isBillable: false,
+        supplierName: merchant,
+        receiptDate: form.issueDate.trim() || new Date().toISOString().slice(0, 10),
         receiptFileNoteId,
-        source: "OCR",
-        appliedMarkupPct: Number(form.markupPct) || 0,
+        source: extractedByOcr ? "RECEIPT_OCR" : "MANUAL",
       });
       void utils.jobs.invalidate();
-      void utils.suppliers.invalidate();
-      toast.success(t("tradieMobile.supplierBillSavedToast"));
+      void utils.pulse.invalidate();
+      toast.success(t("tradieMobile.receiptSavedToast"));
       reset();
       onSuccess();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setSaving(false);
     }
   };
 
-  return { form, setField, scanning, saving, receiptFileNoteId, pickReceipt, saveBill, reset };
+  return { form, setField, scanning, saving, receiptFileNoteId, pickReceipt, saveReceipt, reset };
 }

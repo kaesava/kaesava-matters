@@ -15,7 +15,7 @@ describe("tradieRolePolicy", () => {
   it("grants scoped bookkeeping permissions to BOOKKEEPER and restricts payouts to OWNER", () => {
     expect(tradieRolePolicy.can("VIEWER", "BOOKKEEPER", "accounting:sync")).toBe(true);
     expect(tradieRolePolicy.can("VIEWER", "BOOKKEEPER", "invoices:record_payment")).toBe(true);
-    expect(tradieRolePolicy.can("VIEWER", "BOOKKEEPER", "suppliers:write")).toBe(true);
+    expect(tradieRolePolicy.can("VIEWER", "BOOKKEEPER", "accounting:sync")).toBe(true);
     expect(tradieRolePolicy.can("VIEWER", "BOOKKEEPER", "jobs:write")).toBe(false);
     expect(tradieRolePolicy.can("MEMBER", "ADMIN", "business:write_payouts")).toBe(false);
     expect(tradieRolePolicy.can("OWNER", "OWNER", "business:write_payouts")).toBe(true);

@@ -52,9 +52,6 @@ export function ActivityDetailSheet({ item, onClose }: ActivityDetailSheetProps)
           {item.entityType === "TIMESHEET" && (
             <MobileDetailLinkRow label={t("tradiePulse.activityDetailViewTimesheets")} value="" onPress={() => navigate("/(app)/timesheets" as Href)} />
           )}
-          {(item.entityType === "SUPPLIER_BILL" || item.entityType === "PURCHASE_ORDER") && (
-            <MobileDetailLinkRow label={t("tradiePulse.activityDetailViewSuppliers")} value={item.partyName ?? ""} onPress={() => navigate("/(app)/suppliers" as Href)} />
-          )}
         </View>
       </View>
     </MobileDetailSheet>

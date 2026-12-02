@@ -48,8 +48,6 @@ export * from "./tm_credit_note.js";
 export * from "./tm_invoice_refund.js";
 export * from "./tm_accounting_connection.js";
 export * from "./tm_accounting_entity_link.js";
-export * from "./tm_supplier_bill.js";
-export * from "./tm_purchase_order.js";
 export * from "./chat_room.js";
 export * from "./chat_member.js";
 export * from "./chat_message.js";

@@ -6,7 +6,6 @@ import {
   handleAccountingPaymentWebhookCommand,
   handleInboundTwilioSms,
   handleTwilioMissedCallWebhook,
-  processInboundSupplierEmailCommand,
   saveAccountingConnectionCommand,
   verifyTwilioSignature,
   type AccountingProvider,
@@ -34,13 +33,6 @@ export interface TradieWebhookEnv {
   R2_BUCKET?: {
     put: (key: string, value: ArrayBuffer | Uint8Array | string, opts?: { httpMetadata?: { contentType?: string } }) => Promise<unknown>;
   };
-}
-
-export interface InboundEmailMessage {
-  from: string;
-  to: string;
-  headers: Headers;
-  raw: ReadableStream<Uint8Array>;
 }
 
 async function parseFormParams(request: Request): Promise<Record<string, string>> {
@@ -269,64 +261,3 @@ export async function handleAccountingOAuthCallback(
   });
 }
 
-export async function handleInboundSupplierEmailEvent(
-  message: InboundEmailMessage,
-  defaultAppId: string,
-  env: TradieWebhookEnv & { receiptOcrEnabled?: boolean } = {}
-): Promise<void> {
-  const db = createDbClient();
-  let tenantId = message.headers.get("x-tradie-tenant-id");
-  let userId = message.headers.get("x-tradie-user-id");
-
-  if (!tenantId) {
-    const slug = message.to.split("@")[0]?.toLowerCase();
-    if (slug) {
-      const [settings] = await db
-        .select({ tenantId: tmBusinessSettings.tenantId, createdBy: tmBusinessSettings.createdBy })
-        .from(tmBusinessSettings)
-        .where(and(eq(tmBusinessSettings.supplierInboxSlug, slug), isNull(tmBusinessSettings.archivedAt)))
-        .limit(1);
-      if (settings) {
-        tenantId = settings.tenantId;
-        userId = userId ?? settings.createdBy;
-      }
-    }
-  }
-
-  if (!tenantId || !userId) return;
-  const subject = message.headers.get("subject") ?? "Supplier Bill";
-  const bodyText = await new Response(message.raw).text();
-
-  let ocrFields: { subtotalExTax?: number; taxAmount?: number; totalIncTax?: number; supplierAbn?: string | null } = {};
-  if (env.receiptOcrEnabled && env.CF_ACCOUNT_ID && env.CF_AI_GATEWAY_ID && env.CLOUDFLARE_API_TOKEN) {
-    const base64Match = bodyText.match(/Content-Transfer-Encoding:\s*base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/i);
-    if (base64Match?.[1]) {
-      try {
-        const extracted = await extractReceiptViaAiVisionQuery(env, {
-          imageBase64: base64Match[1].replace(/\s+/g, ""),
-          mimeType: "image/jpeg",
-        });
-        ocrFields = {
-          subtotalExTax: extracted.subtotalExTax,
-          taxAmount: extracted.taxAmount,
-          totalIncTax: extracted.totalIncTax,
-          supplierAbn: extracted.supplierAbn,
-        };
-      } catch {
-        // Fallback to email-only draft bill
-      }
-    }
-  }
-
-  await processInboundSupplierEmailCommand(
-    db,
-    { tenantId, appId: defaultAppId, userId },
-    {
-      fromEmail: message.from,
-      supplierName: message.from.split("@")[0] || "Supplier",
-      subject,
-      bodyText,
-      ...ocrFields,
-    }
-  );
-}

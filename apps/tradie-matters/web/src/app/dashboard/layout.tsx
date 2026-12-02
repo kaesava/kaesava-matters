@@ -14,7 +14,6 @@ import {
   LayoutDashboard,
   Receipt,
   Settings,
-  Truck,
   Users,
 } from "lucide-react";
 import { t } from "@kaesava/i18n";
@@ -107,7 +106,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     { id: "quotes", href: "/dashboard/quotes", label: t("tradieQuotes.title"), icon: <FileText className="w-4 h-4" />, active: pathname.startsWith("/dashboard/quotes"), visible: !isBookkeeper && !isTradie },
     { id: "invoices", href: "/dashboard/invoices", label: t("tradieInvoices.title"), icon: <Receipt className="w-4 h-4" />, active: pathname.startsWith("/dashboard/invoices"), visible: !isTradie },
     { id: "pricebook", href: "/dashboard/pricebook", label: t("tradieCrm.pricebookTitle"), icon: <BookOpen className="w-4 h-4" />, active: pathname.startsWith("/dashboard/pricebook"), visible: !isBookkeeper && !isTradie },
-    { id: "suppliers", href: "/dashboard/suppliers", label: t("tradieWeb.navSuppliers"), icon: <Truck className="w-4 h-4" />, active: pathname.startsWith("/dashboard/suppliers"), visible: !isTradie },
     { id: "inbox", href: "/dashboard/inbox", label: t("tradieWeb.navInbox"), icon: <Inbox className="w-4 h-4" />, active: pathname.startsWith("/dashboard/inbox"), visible: !isBookkeeper },
     { id: "timesheets", href: "/dashboard/timesheets", label: t("tradiePulse.timesheets"), icon: <Clock className="w-4 h-4" />, active: pathname.startsWith("/dashboard/timesheets"), visible: true },
     { id: "activity", href: "/dashboard/activity", label: t("tradieWeb.navActivity"), icon: <Activity className="w-4 h-4" />, active: pathname.startsWith("/dashboard/activity"), visible: !isTradie },

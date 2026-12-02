@@ -9,7 +9,7 @@ import { fileNotesRouter } from "./fileNotes.js";
 import { businessRouter } from "./business.js";
 import { geoRouter } from "./geo.js";
 import { chatRouter } from "./chat.js";
-import { accountingRouter, smsRouter, suppliersRouter } from "./integrations.js";
+import { accountingRouter, receiptsRouter, smsRouter } from "./integrations.js";
 import {
   activityRouter,
   customersRouter,
@@ -54,7 +54,7 @@ export const appRouter = router({
   activity: activityRouter,
   pulse: pulseRouter,
   accounting: accountingRouter,
-  suppliers: suppliersRouter,
+  receipts: receiptsRouter,
   sms: smsRouter,
   chat: chatRouter,
 });

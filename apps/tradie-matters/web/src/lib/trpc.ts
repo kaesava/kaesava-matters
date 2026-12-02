@@ -175,6 +175,8 @@ type NestedProcedures = {
     createVariation: MI<CreateVariationInputType, VariationOut>;
     approveVariation: MI<ApproveVariationInputType, VariationOut>;
     logMaterialUsage: MI<LogMaterialUsageInputType, MaterialUsageOut>;
+    updateMaterialUsage: MI<{ id: string; description?: string; quantity?: string; unitCostSnapshot?: string; unitSellPriceExTax?: string; taxCode?: "GST" | "GST_FREE" | "EXEMPT"; isBillable?: boolean; supplierName?: string | null; receiptDate?: string | null; receiptFileNoteId?: string | null }, MaterialUsageOut>;
+    archiveMaterialUsage: MI<{ id: string }, { id: string }>;
     attachJobPhoto: MI<AttachJobPhotoInputType, PhotoAttachmentOut>;
   }>;
   quotes: R<{
@@ -249,16 +251,10 @@ type NestedProcedures = {
   accounting: R<{
     listConnections: Q<AccountingConnectionOut[]>;
     saveConnection: MI<{ provider: "XERO" | "MYOB" | "QBO"; externalTenantId: string; externalTenantName?: string | null; accessTokenEnc: string; refreshTokenEnc?: string | null; tokenExpiresAt?: string | null; syncCursor?: string | null }, AccountingConnectionOut>;
-    upsertEntityLink: MI<{ provider: "XERO" | "MYOB" | "QBO"; entityType: "CUSTOMER" | "INVOICE" | "CREDIT_NOTE" | "SUPPLIER_BILL" | "TIMESHEET"; localId: string; externalId: string; syncStatus?: "SYNCED" | "PENDING" | "ERROR"; lastSyncHash?: string | null; lastError?: string | null }, unknown>;
+    upsertEntityLink: MI<{ provider: "XERO" | "MYOB" | "QBO"; entityType: "CUSTOMER" | "INVOICE" | "CREDIT_NOTE" | "TIMESHEET"; localId: string; externalId: string; syncStatus?: "SYNCED" | "PENDING" | "ERROR"; lastSyncHash?: string | null; lastError?: string | null }, unknown>;
   }>;
-  suppliers: R<{
-    listBills: Q<SupplierBillOut[]>;
-    createBill: MI<{ jobId?: string | null; supplierName: string; supplierAbn?: string | null; billNumber?: string | null; issueDate: string; dueDate?: string | null; subtotalExTax: number; taxAmount: number; totalIncTax: number; receiptFileNoteId?: string | null; source?: "OCR" | "EMAIL" | "MANUAL"; appliedMarkupPct?: number }, SupplierBillOut>;
-    extractReceipt: MI<{ imageBase64: string; mimeType?: string }, ReceiptExtractionResult>;
-    listPurchaseOrders: Q<PurchaseOrderOut[]>;
-    createPurchaseOrder: MI<{ poNumber: string; jobId?: string | null; supplierName: string; supplierEmail?: string | null; lines: Array<{ description: string; quantity: number; unitCostExTax: number }>; notes?: string | null }, PurchaseOrderOut>;
-    sendPurchaseOrder: MI<{ id: string }, PurchaseOrderOut>;
-    convertPurchaseOrderToBill: MI<{ id: string }, SupplierBillOut>;
+  receipts: R<{
+    extract: MI<{ imageBase64: string; mimeType?: string }, ReceiptExtractionResult>;
   }>;
   sms: R<{
     getCreditBalance: Q<number>;
