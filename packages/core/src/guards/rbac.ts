@@ -31,6 +31,7 @@ export function canRolePerform(
 export interface AppRoleDefinition<TPermission extends string = string> {
   baseRole: "OWNER" | "MEMBER" | "VIEWER";
   permissions: readonly (TPermission | "*")[];
+  rank?: number;
 }
 
 /**
@@ -42,10 +43,38 @@ export function defineAppRolePolicy<
   TRole extends string,
   TPermission extends string
 >(roles: Record<TRole, AppRoleDefinition<TPermission>>) {
+  function resolveEffectiveRole(
+    baseRole: string | null | undefined,
+    appRole: string | null | undefined
+  ): TRole | null {
+    if (baseRole?.toUpperCase() === "OWNER" && "OWNER" in roles) {
+      return "OWNER" as TRole;
+    }
+    if (appRole && appRole in roles) {
+      return appRole as TRole;
+    }
+    return null;
+  }
+
   return {
     roles,
     getBaseRole(appRole: TRole): "OWNER" | "MEMBER" | "VIEWER" {
       return roles[appRole].baseRole;
+    },
+    resolveEffectiveRole,
+    canManageRole(
+      callerBaseRole: string | null | undefined,
+      callerAppRole: string | null | undefined,
+      targetBaseRole: string | null | undefined,
+      targetAppRole: string | null | undefined
+    ): boolean {
+      if (callerBaseRole?.toUpperCase() === "OWNER") return true;
+      const callerRole = resolveEffectiveRole(callerBaseRole, callerAppRole);
+      const targetRole = resolveEffectiveRole(targetBaseRole, targetAppRole);
+      if (!callerRole || !targetRole) return false;
+      const callerRank = roles[callerRole].rank ?? 0;
+      const targetRank = roles[targetRole].rank ?? 0;
+      return callerRank > targetRank;
     },
     can(
       baseRole: string | null | undefined,

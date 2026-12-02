@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { exportActivityCsvRowsQuery, listActivityQuery } from "../activity/queries.js";
 import { exportActivityInputSchema, listActivityInputSchema } from "../activity/schemas.js";
-import { canReadInternalCostRates } from "../rbac/policy.js";
+import { resolveTradieAccessContext } from "../rbac/access-context.js";
 import { buildAccountantExportPackQuery } from "../pulse/export-pack.js";
 import { getJobMarginQuery, getWeeklyPaydayCashPulseQuery } from "../pulse/queries.js";
 import { approveTimesheetCommand, listTimesheetsQuery } from "../pulse/timesheets.js";
@@ -18,7 +18,17 @@ export function createTimesheetsRouter<TProc>(deps: CreateTradieRouterDeps<TProc
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "jobs:read");
-        return listTimesheetsQuery(c.db, c.tenantId, c.appId, input?.jobId);
+        const access = await resolveTradieAccessContext(c.db, c);
+        const rows = await listTimesheetsQuery(
+          c.db,
+          c.tenantId,
+          c.appId,
+          input?.jobId,
+          access.isTradie ? c.userId : undefined
+        );
+        return access.canReadCostRates
+          ? rows
+          : rows.map((r) => ({ ...r, entry: { ...r.entry, hourlyCostSnapshot: null } }));
       }),
 
     approve: deps.tenantProcedure
@@ -34,7 +44,7 @@ export function createTimesheetsRouter<TProc>(deps: CreateTradieRouterDeps<TProc
       )
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "timesheets:write");
+        assertTradiePermission(c, "timesheets:approve");
         return approveTimesheetCommand(c.db, c, input);
       }),
   };
@@ -47,8 +57,9 @@ export function createActivityRouter<TProc>(deps: CreateTradieRouterDeps<TProc>)
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "invoices:read");
+        const access = await resolveTradieAccessContext(c.db, c);
         return listActivityQuery(c.db, c.tenantId, c.appId, input ?? {}, {
-          canReadCostRates: canReadInternalCostRates(c.role, c.appRole),
+          canReadCostRates: access.canReadCostRates,
         });
       }),
 
@@ -57,8 +68,9 @@ export function createActivityRouter<TProc>(deps: CreateTradieRouterDeps<TProc>)
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "invoices:read");
+        const access = await resolveTradieAccessContext(c.db, c);
         return exportActivityCsvRowsQuery(c.db, c.tenantId, c.appId, input ?? {}, {
-          canReadCostRates: canReadInternalCostRates(c.role, c.appRole),
+          canReadCostRates: access.canReadCostRates,
         });
       }),
   };
@@ -71,20 +83,20 @@ export function createPulseRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
         z
           .object({
             jobId: z.string().uuid(),
-            canViewMargins: z.boolean().optional(),
           })
           .strict()
       )
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "jobs:read");
+        const access = await resolveTradieAccessContext(c.db, c);
         return getJobMarginQuery(c.db, {
           tenantId: c.tenantId,
           appId: c.appId,
           jobId: input.jobId,
           callerBaseRole: c.role,
           callerAppRole: c.appRole,
-          canViewMargins: input.canViewMargins,
+          canViewMargins: access.canReadCostRates,
         });
       }),
 

@@ -84,7 +84,7 @@
 | `/dashboard/timesheets` | `apps/tradie-matters/web/src/app/dashboard/timesheets/page.tsx` | Authenticated + Tenant | Crew time entries & approval (`timesheets.list`, `timesheets.approve`) |
 | `/dashboard/suppliers` | `apps/tradie-matters/web/src/app/dashboard/suppliers/page.tsx` | Authenticated + Tenant | Supplier Bills, Purchase Orders, Receipt OCR extraction |
 | `/dashboard/activity` | `apps/tradie-matters/web/src/app/dashboard/activity/page.tsx` | Authenticated + Tenant | 7-column Activity & Audit History (`ActivitySummaryStrip`, `ActivityFiltersBar`, `ActivityTable`, `ActivityDetailDrawer`, filtered CSV export) |
-| `/dashboard/settings`, `/dashboard/settings/notifications` | `apps/tradie-matters/web/src/app/dashboard/settings/{page,notifications/page}.tsx` | Authenticated + Tenant | `PlatformSettingsShell` (Business/ABN/GST, Crew & Rates, Accounting Sync Xero/MYOB/QBO, SMS Credits, Billing, Notifications) |
+| `/dashboard/settings`, `/dashboard/settings/notifications` | `apps/tradie-matters/web/src/app/dashboard/settings/{page,notifications/page}.tsx` | Authenticated + Tenant | `PlatformSettingsShell` (Business/ABN/GST, Crew & Rates, Role Management & Revoke Invite, Accounting Sync Xero/MYOB/QBO, SMS Credits, Billing, Notifications) |
 | `/api/{auth/[...auth],trpc/[trpc],file-notes/[...path]}` | `apps/tradie-matters/web/src/app/api/*` | Proxy | Same-origin Next.js edge proxies to Neon Auth and Tradie Matters Worker API |
 
 ---

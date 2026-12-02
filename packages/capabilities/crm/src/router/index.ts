@@ -48,17 +48,29 @@ export interface CrmRouterDeps<TProc> {
   tenantProcedure: CrmProcedureBuilder<TProc>;
   onWriteGuard?: (ctx: CrmRouterContext) => void;
   onAdminGuard?: (ctx: CrmRouterContext) => void;
+  onScopeFilter?: (ctx: CrmRouterContext) => Promise<{
+    allowedContactIds: string[] | null;
+    allowedSiteIds: string[] | null;
+  }>;
 }
 
 export function createContactsRouter<TProc>(deps: CrmRouterDeps<TProc>) {
   return {
     list: deps.tenantProcedure.input(CrmSearchListInput).query(async ({ ctx, input }) => {
-      return listContactsQuery(ctx.db, ctx.tenantId, ctx.appId, input.search, input.limit);
+      const rows = await listContactsQuery(ctx.db, ctx.tenantId, ctx.appId, input.search, input.limit);
+      const scope = await deps.onScopeFilter?.(ctx);
+      if (!scope?.allowedContactIds) return rows;
+      const allowed = new Set(scope.allowedContactIds);
+      return rows.filter((r) => allowed.has(r.id));
     }),
     get: deps.tenantProcedure.input(CrmIdInput).query(async ({ ctx, input }) => {
+      const scope = await deps.onScopeFilter?.(ctx);
+      if (scope?.allowedContactIds && !scope.allowedContactIds.includes(input.id)) return null;
       return getContactQuery(ctx.db, ctx.tenantId, ctx.appId, input.id);
     }),
     getDetail: deps.tenantProcedure.input(CrmIdInput).query(async ({ ctx, input }) => {
+      const scope = await deps.onScopeFilter?.(ctx);
+      if (scope?.allowedContactIds && !scope.allowedContactIds.includes(input.id)) return null;
       return getContactDetailQuery(ctx.db, ctx.tenantId, ctx.appId, input.id);
     }),
     create: deps.tenantProcedure.input(CreateContactInput).mutation(async ({ ctx, input }) => {
@@ -84,12 +96,20 @@ export function createContactsRouter<TProc>(deps: CrmRouterDeps<TProc>) {
 export function createSitesRouter<TProc>(deps: CrmRouterDeps<TProc>) {
   return {
     list: deps.tenantProcedure.input(CrmSearchListInput).query(async ({ ctx, input }) => {
-      return listSitesQuery(ctx.db, ctx.tenantId, ctx.appId, input.search, input.limit);
+      const rows = await listSitesQuery(ctx.db, ctx.tenantId, ctx.appId, input.search, input.limit);
+      const scope = await deps.onScopeFilter?.(ctx);
+      if (!scope?.allowedSiteIds) return rows;
+      const allowed = new Set(scope.allowedSiteIds);
+      return rows.filter((r) => allowed.has(r.id));
     }),
     get: deps.tenantProcedure.input(CrmIdInput).query(async ({ ctx, input }) => {
+      const scope = await deps.onScopeFilter?.(ctx);
+      if (scope?.allowedSiteIds && !scope.allowedSiteIds.includes(input.id)) return null;
       return getSiteQuery(ctx.db, ctx.tenantId, ctx.appId, input.id);
     }),
     getDetail: deps.tenantProcedure.input(CrmIdInput).query(async ({ ctx, input }) => {
+      const scope = await deps.onScopeFilter?.(ctx);
+      if (scope?.allowedSiteIds && !scope.allowedSiteIds.includes(input.id)) return null;
       return getSiteDetailQuery(ctx.db, ctx.tenantId, ctx.appId, input.id);
     }),
     create: deps.tenantProcedure.input(CreateSiteInput).mutation(async ({ ctx, input }) => {

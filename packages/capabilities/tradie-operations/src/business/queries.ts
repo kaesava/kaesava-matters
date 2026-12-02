@@ -7,7 +7,7 @@ import {
   users,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
-import { canReadInternalCostRates } from "../rbac/policy.js";
+import { resolveTradieAccessContext } from "../rbac/access-context.js";
 
 export interface BusinessProfileRecord {
   id: string;
@@ -25,6 +25,9 @@ export interface BusinessProfileRecord {
   bankAccountName: string | null;
   bankBsb: string | null;
   bankAccountNumber: string | null;
+  tradieCanSendQuotes: boolean;
+  tradieCanInvoiceAndCollectPayment: boolean;
+  adminCanViewMarginsAndWages: boolean;
   tenantId: string;
   appId: string;
   createdAt: Date;
@@ -53,6 +56,9 @@ export async function getBusinessProfileQuery(
       bankAccountName: tmBusinessProfiles.bankAccountName,
       bankBsb: tmBusinessProfiles.bankBsb,
       bankAccountNumber: tmBusinessProfiles.bankAccountNumber,
+      tradieCanSendQuotes: tmBusinessProfiles.tradieCanSendQuotes,
+      tradieCanInvoiceAndCollectPayment: tmBusinessProfiles.tradieCanInvoiceAndCollectPayment,
+      adminCanViewMarginsAndWages: tmBusinessProfiles.adminCanViewMarginsAndWages,
       tenantId: tmBusinessProfiles.tenantId,
       appId: tmBusinessProfiles.appId,
       createdAt: tmBusinessProfiles.createdAt,
@@ -85,6 +91,7 @@ export interface TeamMemberWithRatesRecord {
   colorHex: string | null;
   phone: string | null;
   isFieldActive: boolean;
+  jobVisibility: string;
 }
 
 export async function listTeamMembersWithRatesQuery(
@@ -92,11 +99,19 @@ export async function listTeamMembersWithRatesQuery(
   params: {
     tenantId: string;
     appId: string;
+    callerUserId?: string;
     callerBaseRole?: string | null;
     callerAppRole?: string | null;
   }
 ): Promise<TeamMemberWithRatesRecord[]> {
-  const canSeeCost = canReadInternalCostRates(params.callerBaseRole, params.callerAppRole);
+  const access = await resolveTradieAccessContext(db, {
+    tenantId: params.tenantId,
+    appId: params.appId,
+    userId: params.callerUserId ?? "",
+    role: params.callerBaseRole,
+    appRole: params.callerAppRole,
+  });
+  const canSeeCost = access.canReadCostRates;
   const rows = await db
     .select({
       userId: users.id,
@@ -112,6 +127,7 @@ export async function listTeamMembersWithRatesQuery(
       colorHex: tmTeamMemberProfiles.colorHex,
       phone: tmTeamMemberProfiles.phone,
       isFieldActive: tmTeamMemberProfiles.isFieldActive,
+      jobVisibility: tmTeamMemberProfiles.jobVisibility,
     })
     .from(tenantUsers)
     .innerJoin(users, eq(tenantUsers.userId, users.id))
@@ -129,6 +145,7 @@ export async function listTeamMembersWithRatesQuery(
   return rows.map((row) => ({
     ...row,
     isFieldActive: row.isFieldActive ?? true,
+    jobVisibility: row.jobVisibility ?? "ASSIGNED_ONLY",
     internalHourlyCostRate: canSeeCost ? row.internalHourlyCostRate : null,
   }));
 }

@@ -73,3 +73,11 @@ export {
   type ListActivityInput,
 } from "./activity/schemas.js";
 export { exportActivityCsvRowsQuery, listActivityQuery } from "./activity/queries.js";
+export {
+  assertJobVisible,
+  assertVisitVisible,
+  getVisibleCrmScope,
+  getVisibleJobIdsQuery,
+  resolveTradieAccessContext,
+  type TradieAccessContext,
+} from "./rbac/access-context.js";

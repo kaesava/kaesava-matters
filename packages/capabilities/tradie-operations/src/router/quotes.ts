@@ -26,6 +26,7 @@ import {
   type CreateTradieRouterDeps,
   type TradieProcedureBuilder,
 } from "./context.js";
+import { assertJobVisible, getVisibleJobIdsQuery, resolveTradieAccessContext } from "../rbac/access-context.js";
 
 export function createQuotesRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
   return {
@@ -34,7 +35,12 @@ export function createQuotesRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "jobs:read");
-        return listQuotesQuery(c.db, c.tenantId, c.appId, input?.status);
+        const access = await resolveTradieAccessContext(c.db, c);
+        const visibleJobIds = await getVisibleJobIdsQuery(c.db, access);
+        const rows = await listQuotesQuery(c.db, c.tenantId, c.appId, input?.status);
+        if (visibleJobIds === null) return rows;
+        const allowed = new Set(visibleJobIds);
+        return rows.filter((q: { jobId?: string | null }) => q.jobId && allowed.has(q.jobId));
       }),
 
     getById: deps.tenantProcedure
@@ -42,14 +48,23 @@ export function createQuotesRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
         assertTradiePermission(c, "jobs:read");
-        return getQuoteByIdQuery(c.db, c.tenantId, c.appId, input.id);
+        const access = await resolveTradieAccessContext(c.db, c);
+        const res = await getQuoteByIdQuery(c.db, c.tenantId, c.appId, input.id);
+        if (res?.quote.jobId) {
+          await assertJobVisible(c.db, access, res.quote.jobId);
+        } else if (access.isAssignedOnly && res) {
+          throw new Error("You do not have access to this quote.");
+        }
+        return res;
       }),
 
     create: deps.tenantProcedure
       .input(CreateQuoteInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "quotes:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canSendQuotes) throw new Error("Insufficient permissions to create quotes.");
+        if (input.jobId) await assertJobVisible(c.db, access, input.jobId);
         return createQuoteCommand(c.db, c, input);
       }),
 
@@ -57,7 +72,8 @@ export function createQuotesRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       .input(UpdateQuoteInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "quotes:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canSendQuotes) throw new Error("Insufficient permissions to update quotes.");
         return updateQuoteCommand(c.db, c, input);
       }),
 
@@ -65,7 +81,8 @@ export function createQuotesRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       .input(SendQuoteInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "quotes:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canSendQuotes) throw new Error("Insufficient permissions to send quotes.");
         return sendQuoteCommand(c.db, c, input.id, input.recipientEmail);
       }),
 
@@ -73,14 +90,15 @@ export function createQuotesRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       .input(z.object({ id: z.string().uuid() }).strict())
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "quotes:write");
+        assertTradiePermission(c, "jobs:archive");
         return archiveQuoteCommand(c.db, c, input.id);
       }),
     revise: deps.tenantProcedure
       .input(z.object({ id: z.string().uuid() }).strict())
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "quotes:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canSendQuotes) throw new Error("Insufficient permissions to revise quotes.");
         return reviseQuoteCommand(c.db, c, input.id);
       }),
   };

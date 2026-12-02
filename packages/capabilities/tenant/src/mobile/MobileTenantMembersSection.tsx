@@ -11,9 +11,15 @@ export function MobileTenantMembersSection({
   members,
   currentUserId,
   isOwner,
+  canManageMembers,
+  canEditMember,
   onPressInvite,
+  onRevokeInvite,
   onRemoveMember,
 }: MobileTenantMembersProps) {
+  const canManage = canManageMembers ?? isOwner;
+  const allowEdit = (m: MobileTenantMembersProps["members"][number]) =>
+    m.userId !== currentUserId && (canEditMember ? canEditMember(m) : isOwner);
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{t("settings.members.title")}</Text>
@@ -30,7 +36,12 @@ export function MobileTenantMembersSection({
               <View style={styles.badge}>
                 <Text style={styles.badgeText}>{m.appRole ?? (m.isOwner ? t("settings.members.roleOwner") : t("settings.members.roleMember"))}</Text>
               </View>
-              {isOwner && onRemoveMember && m.userId !== currentUserId && (
+              {m.isPending && allowEdit(m) && onRevokeInvite && (
+                <TouchableOpacity style={styles.removeBtn} onPress={() => onRevokeInvite(m.id)} accessibilityRole="button">
+                  <Text style={styles.removeText}>{t("common.cancel")}</Text>
+                </TouchableOpacity>
+              )}
+              {!m.isPending && allowEdit(m) && onRemoveMember && (
                 <TouchableOpacity style={styles.removeBtn} onPress={() => onRemoveMember(m.id)} accessibilityRole="button">
                   <Text style={styles.removeText}>{t("settings.members.removeAction")}</Text>
                 </TouchableOpacity>
@@ -39,7 +50,7 @@ export function MobileTenantMembersSection({
           </View>
         ))
       )}
-      {isOwner && onPressInvite && (
+      {canManage && onPressInvite && (
         <TouchableOpacity style={styles.inviteBtn} onPress={onPressInvite} accessibilityRole="button">
           <Text style={styles.inviteText}>{t("settings.addMemberTitle")}</Text>
         </TouchableOpacity>

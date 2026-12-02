@@ -32,6 +32,10 @@ export interface ChatProcedureBuilder<TProc> {
 export interface CreateChatRouterDeps<TProc> {
   tenantProcedure: ChatProcedureBuilder<TProc>;
   onMentionUsers?: OnMentionUsersCallback;
+  onRoomAccessGuard?: (
+    ctx: ChatProcedureContext,
+    input: { roomId?: string; entityType?: string; entityId?: string }
+  ) => Promise<void>;
 }
 
 function requireChatCtx(ctx: ChatProcedureContext) {
@@ -47,24 +51,28 @@ export function createChatRouter<TProc>(deps: CreateChatRouterDeps<TProc>) {
       .input(CreateChatRoomInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireChatCtx(ctx);
+        await deps.onRoomAccessGuard?.(ctx, { entityType: input.entityType, entityId: input.entityId });
         return createRoomCommand(c.db, c, input);
       }),
     postMessage: deps.tenantProcedure
       .input(PostChatMessageInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireChatCtx(ctx);
+        await deps.onRoomAccessGuard?.(ctx, { roomId: input.roomId });
         return postMessageCommand(c.db, c, input, { onMentionUsers: deps.onMentionUsers });
       }),
     listRoomMessages: deps.tenantProcedure
       .input(ListRoomMessagesInput)
       .query(async ({ ctx, input }) => {
         const c = requireChatCtx(ctx);
+        await deps.onRoomAccessGuard?.(ctx, { roomId: input.roomId });
         return listRoomMessagesQuery(c.db, c, input);
       }),
     markRoomRead: deps.tenantProcedure
       .input(MarkRoomReadInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireChatCtx(ctx);
+        await deps.onRoomAccessGuard?.(ctx, { roomId: input.roomId });
         return markRoomReadCommand(c.db, c, input);
       }),
     getUnreadCounts: deps.tenantProcedure.query(async ({ ctx }) => {

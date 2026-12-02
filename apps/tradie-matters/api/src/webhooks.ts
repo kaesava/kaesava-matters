@@ -59,6 +59,12 @@ export async function handleTwilioSmsWebhook(
   baseHeaders: Record<string, string>
 ): Promise<Response> {
   const params = await parseFormParams(request);
+  if (!env.TWILIO_AUTH_TOKEN && process.env.ENVIRONMENT !== "development") {
+    return new Response(JSON.stringify({ error: "Twilio auth token not configured" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json", ...baseHeaders },
+    });
+  }
   if (env.TWILIO_AUTH_TOKEN) {
     const sig = request.headers.get("x-twilio-signature") ?? "";
     const valid = await verifyTwilioSignature(env.TWILIO_AUTH_TOKEN, request.url, params, sig);
@@ -104,6 +110,12 @@ export async function handleTwilioVoiceWebhook(
   baseHeaders: Record<string, string>
 ): Promise<Response> {
   const params = await parseFormParams(request);
+  if (!env.TWILIO_AUTH_TOKEN && process.env.ENVIRONMENT !== "development") {
+    return new Response(JSON.stringify({ error: "Twilio auth token not configured" }), {
+      status: 403,
+      headers: { "Content-Type": "application/json", ...baseHeaders },
+    });
+  }
   if (env.TWILIO_AUTH_TOKEN) {
     const sig = request.headers.get("x-twilio-signature") ?? "";
     const valid = await verifyTwilioSignature(env.TWILIO_AUTH_TOKEN, request.url, params, sig);

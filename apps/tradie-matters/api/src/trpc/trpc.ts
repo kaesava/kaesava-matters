@@ -140,6 +140,18 @@ export const ownerProcedure = tenantProcedure.use(async ({ ctx, next }) => {
   return next({ ctx });
 });
 
+export const adminProcedure = tenantProcedure.use(async ({ ctx, next }) => {
+  const isOwner = ctx.session?.role === "OWNER";
+  const isAdmin = (ctx.session?.appRole ?? "").toUpperCase() === "ADMIN";
+  if (!isOwner && !isAdmin) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Only owners and admins have permission to perform this action.",
+    });
+  }
+  return next({ ctx });
+});
+
 export const memberWriteProcedure = tenantProcedure.use(async ({ ctx, next }) => {
   if (!canRolePerform(ctx.session?.role, "write")) {
     throw new TRPCError({ code: "FORBIDDEN", message: "Viewer members have read-only access." });
@@ -172,9 +184,24 @@ export function requiresWriteAccess(ctx: {
   }
 }
 
+export function assertSubscriptionWritable(ctx: { subscriptionStatus: SubscriptionStatusDto }) {
+  const isReadOnly =
+    ctx.subscriptionStatus.isTrialExpired ||
+    ctx.subscriptionStatus.isGracePeriod ||
+    ctx.subscriptionStatus.isPastDue ||
+    ctx.subscriptionStatus.isPaused ||
+    ctx.subscriptionStatus.isDeactivated;
+  if (isReadOnly) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Your account is currently read-only. Please update your billing details to resume making changes.",
+    });
+  }
+}
+
 export const writableTenantProcedure = tenantProcedure.use(async ({ ctx, type, next }) => {
   if (type === "mutation") {
-    requiresWriteAccess(ctx);
+    assertSubscriptionWritable(ctx);
   }
   return next();
 });

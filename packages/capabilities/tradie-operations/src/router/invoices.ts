@@ -42,6 +42,8 @@ import {
   type CreateTradieRouterDeps,
   type TradieProcedureBuilder,
 } from "./context.js";
+import { assertJobVisible, resolveTradieAccessContext } from "../rbac/access-context.js";
+import { tradieRolePolicy } from "../rbac/policy.js";
 
 export function createInvoicesRouter<TProc>(
   deps: CreateTradieRouterDeps<TProc> & { getStripeSecretKey?: () => string | undefined }
@@ -51,7 +53,10 @@ export function createInvoicesRouter<TProc>(
       .input(z.object({ status: z.string().optional() }).strict().optional())
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:read");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!tradieRolePolicy.can(c.role, c.appRole, "invoices:read") && !access.canFieldInvoice) {
+          throw new Error("Insufficient permissions (invoices:read).");
+        }
         return listInvoicesQuery(c.db, c.tenantId, c.appId, input?.status);
       }),
 
@@ -59,7 +64,10 @@ export function createInvoicesRouter<TProc>(
       .input(z.object({ id: z.string().uuid() }).strict())
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:read");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!tradieRolePolicy.can(c.role, c.appRole, "invoices:read") && !access.canFieldInvoice) {
+          throw new Error("Insufficient permissions (invoices:read).");
+        }
         return getInvoiceByIdQuery(c.db, c.tenantId, c.appId, input.id);
       }),
 
@@ -67,7 +75,9 @@ export function createInvoicesRouter<TProc>(
       .input(CreateInvoiceInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canFieldInvoice) throw new Error("Insufficient permissions (invoices:write).");
+        if (input.jobId) await assertJobVisible(c.db, access, input.jobId);
         return createInvoiceCommand(c.db, c, input);
       }),
 
@@ -75,7 +85,8 @@ export function createInvoicesRouter<TProc>(
       .input(UpdateInvoiceInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canFieldInvoice) throw new Error("Insufficient permissions (invoices:write).");
         return updateInvoiceCommand(c.db, c, input);
       }),
 
@@ -83,7 +94,8 @@ export function createInvoicesRouter<TProc>(
       .input(z.object({ id: z.string().uuid() }).strict())
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canFieldInvoice) throw new Error("Insufficient permissions (invoices:write).");
         return sendInvoiceCommand(c.db, c, input.id);
       }),
 
@@ -91,7 +103,11 @@ export function createInvoicesRouter<TProc>(
       .input(z.object({ jobId: z.string().uuid() }).strict())
       .query(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:read");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!tradieRolePolicy.can(c.role, c.appRole, "invoices:read") && !access.canFieldInvoice) {
+          throw new Error("Insufficient permissions (invoices:read).");
+        }
+        await assertJobVisible(c.db, access, input.jobId);
         return getJobInvoicePreviewQuery(c.db, c.tenantId, c.appId, input.jobId);
       }),
 
@@ -99,7 +115,9 @@ export function createInvoicesRouter<TProc>(
       .input(ConvertJobToInvoiceInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!access.canFieldInvoice) throw new Error("Insufficient permissions (invoices:write).");
+        await assertJobVisible(c.db, access, input.jobId);
         return convertJobToInvoiceCommand(c.db, c, input);
       }),
 
@@ -107,7 +125,10 @@ export function createInvoicesRouter<TProc>(
       .input(RecordInvoicePaymentInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:write");
+        const access = await resolveTradieAccessContext(c.db, c);
+        if (!tradieRolePolicy.can(c.role, c.appRole, "invoices:record_payment") && !access.canFieldInvoice) {
+          throw new Error("Insufficient permissions (invoices:record_payment).");
+        }
         return recordInvoicePaymentCommand(c.db, c, input);
       }),
 
@@ -131,7 +152,7 @@ export function createInvoicesRouter<TProc>(
       .input(z.object({ customerId: z.string().uuid(), invoiceId: z.string().uuid(), amount: z.number().positive(), reason: z.string().max(255).nullable().optional() }).strict())
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:write");
+        assertTradiePermission(c, "invoices:record_payment");
         return recordCustomerPrepaymentCommand(c.db, c, input);
       }),
 
@@ -139,7 +160,7 @@ export function createInvoicesRouter<TProc>(
       .input(ApplyCustomerCreditInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "invoices:write");
+        assertTradiePermission(c, "invoices:record_payment");
         return applyCustomerCreditCommand(c.db, c, input);
       }),
 
@@ -174,7 +195,7 @@ export function createInvoicesRouter<TProc>(
       .input(z.object({ refreshUrl: z.string().url(), returnUrl: z.string().url() }).strict())
       .mutation(async ({ ctx, input }) => {
         const c = requireTradieCtx(ctx);
-        assertTradiePermission(c, "business:write");
+        assertTradiePermission(c, "business:write_payouts");
         const stripeSecretKey = deps.getStripeSecretKey?.() ?? process.env.STRIPE_SECRET_KEY;
         if (!stripeSecretKey) throw new Error("Stripe secret key is not configured.");
         return createStripeConnectAccountLinkCommand(c.db, {

@@ -11,6 +11,7 @@ export interface TimeEntryActor {
   appId: string;
   userId: string;
   role: string | null;
+  appRole?: string | null;
 }
 
 function computeDurationMinutes(startedAt: Date, endedAt: Date, breakMinutes: number): number {
@@ -22,9 +23,10 @@ function computeDurationMinutes(startedAt: Date, endedAt: Date, breakMinutes: nu
   return Math.max(0, grossMinutes - breakMinutes);
 }
 
-function isOwnerOrAdmin(role: string | null): boolean {
-  const upper = (role ?? "").toUpperCase();
-  return upper === "OWNER" || upper === "ADMIN";
+function isOwnerOrAdmin(role: string | null, appRole?: string | null): boolean {
+  const baseUpper = (role ?? "").toUpperCase();
+  const appUpper = (appRole ?? "").toUpperCase();
+  return baseUpper === "OWNER" || appUpper === "ADMIN";
 }
 
 export async function logManualTimeEntryCommand(
@@ -77,7 +79,11 @@ export async function updateTimeEntryCommand(
     .limit(1);
 
   if (!existing) throw new Error("Time entry not found");
-  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isOwnerOrAdmin(actor.role)) {
+  const isAdmin = isOwnerOrAdmin(actor.role, actor.appRole);
+  if (existing.userId !== actor.userId && !isAdmin) {
+    throw new Error("You can only edit your own time entries");
+  }
+  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isAdmin) {
     throw new Error("Approved or invoiced time entries cannot be edited");
   }
 
@@ -122,7 +128,11 @@ export async function deleteTimeEntryCommand(
     .limit(1);
 
   if (!existing) throw new Error("Time entry not found");
-  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isOwnerOrAdmin(actor.role)) {
+  const isAdmin = isOwnerOrAdmin(actor.role, actor.appRole);
+  if (existing.userId !== actor.userId && !isAdmin) {
+    throw new Error("You can only delete your own time entries");
+  }
+  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isAdmin) {
     throw new Error("Approved or invoiced time entries cannot be deleted");
   }
 

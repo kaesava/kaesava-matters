@@ -91,7 +91,7 @@ type ChatMessageOut = { id: string; roomId: string; senderUserId: string; body: 
 type ReviewRequestOut = { id: string; jobId: string | null; invoiceId: string | null; customerId: string; googleReviewUrl: string | null; ratingScore: number | null; sentAt: string | Date };
 
 type TypedProcedures = {
-  getTenantStatus: Q<{ hasTenant: boolean; setupCompleted: boolean; tenantId?: string | null; role?: string | null; features?: Record<string, unknown> }>;
+  getTenantStatus: Q<{ hasTenant: boolean; setupCompleted: boolean; tenantId?: string | null; role?: string | null; appRole?: string | null; features?: Record<string, unknown> }>;
   createTenant: MI<{ name: string; displayName?: string; country?: string; currency?: string; timezone?: string }, { tenantId: string }>;
   listUserTenants: Q<Array<{ id: string; name: string; role: string }>>;
   getUserProfile: Q<{ id: string; email: string; displayName: string; avatarUrl?: string | null; phoneCountryCode?: string | null; phoneNumber?: string | null }>;
@@ -103,6 +103,8 @@ type TypedProcedures = {
   getTenant: Q<{ id: string; name: string; country: string; currency: string; timezone: string; state?: string | null; postcode?: string | null; users?: Array<{ id: string; userId: string; role: string; appRole?: string | null }> } | null>;
   updateTenant: MI<{ name: string; timezone?: string; state?: string; postcode?: string }, { success: boolean }>;
   inviteMember: MI<{ email: string; role: "MEMBER" | "VIEWER"; appRole?: string }, { success: boolean }>;
+  revokeInvite: MI<{ memberId: string }, { success: boolean; memberId: string }>;
+  updateMemberRole: MI<{ memberId?: string; targetUserId?: string; newRole: "OWNER" | "MEMBER" | "VIEWER"; newAppRole?: string | null }, { success: boolean }>;
   removeMember: MI<{ memberId: string }, { success: boolean }>;
   getInviteDetails: QI<{ inviteToken: string }, InviteAcceptFlowProps["inviteDetails"]>;
   acceptInvite: MI<{ inviteToken: string }, { tenantId: string }>;
@@ -112,7 +114,7 @@ type TypedProcedures = {
   getBusinessProfile: Q<{ businessName?: string | null; tradeType: string; abn?: string | null; gstRegistered: boolean; defaultTaxRatePercent: string; quotePrefix: string; nextQuoteNumber: number; invoicePrefix: string; nextInvoiceNumber: number; defaultPaymentTermsDays: number; defaultHourlyChargeRate?: string | null; bankAccountName?: string | null; bankBsb?: string | null; bankAccountNumber?: string | null } | null>;
   completeBusinessSetup: MI<CompleteBusinessSetupInputType, { success: boolean }>;
   updateBusinessProfile: MI<UpdateBusinessProfileInputType, { success: boolean }>;
-  listTeamMembersWithRates: Q<Array<{ userId: string; email: string; displayName: string | null; role: string; appRole?: string | null; tradeLicenseNumber?: string | null; licenseExpiryDate?: string | null; internalHourlyCostRate?: string | null; defaultChargeOutRate?: string | null; isFieldActive: boolean }>>;
+  listTeamMembersWithRates: Q<Array<{ userId: string; email: string; displayName: string | null; role: string; appRole?: string | null; tradeLicenseNumber?: string | null; licenseExpiryDate?: string | null; internalHourlyCostRate?: string | null; defaultChargeOutRate?: string | null; isFieldActive: boolean; jobVisibility?: "ASSIGNED_ONLY" | "ALL_JOBS" }>>;
   upsertTeamMemberProfile: MI<UpsertTeamMemberProfileInputType, { success: boolean }>;
   getSeatEntitlements: Q<{ planType: string; subscriptionStatus: string; activeSeatsUsed: number; viewerSeatsUsed: number; maxActiveSeats: number; freeViewerSeats: number }>;
 };

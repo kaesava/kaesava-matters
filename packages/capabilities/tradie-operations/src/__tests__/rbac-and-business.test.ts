@@ -208,6 +208,7 @@ describe("tradie-operations business schemas, queries, and commands", () => {
     const teamDb = {
       select: () => ({
         from: () => ({
+          where: () => ({ limit: async () => [] }),
           innerJoin: () => ({
             leftJoin: () => ({
               where: async () => memberRows,
@@ -263,6 +264,9 @@ describe("tradie-operations business schemas, queries, and commands", () => {
         set: () => ({
           where: updateWhere,
         }),
+      }),
+      delete: () => ({
+        where: async () => [],
       }),
     } as unknown as DbOrTx;
 
@@ -337,6 +341,9 @@ describe("tradie-operations business schemas, queries, and commands", () => {
         set: () => ({
           where: updateWhere,
         }),
+      }),
+      delete: () => ({
+        where: async () => [],
       }),
     } as unknown as DbOrTx;
 

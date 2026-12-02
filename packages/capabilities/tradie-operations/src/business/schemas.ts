@@ -25,6 +25,9 @@ export const UpdateBusinessProfileInput = z
     bankAccountName: z.string().max(255).nullable().optional(),
     bankBsb: z.string().max(20).nullable().optional(),
     bankAccountNumber: z.string().max(40).nullable().optional(),
+    tradieCanSendQuotes: z.boolean().optional(),
+    tradieCanInvoiceAndCollectPayment: z.boolean().optional(),
+    adminCanViewMarginsAndWages: z.boolean().optional(),
   })
   .strict();
 
@@ -50,6 +53,7 @@ export const UpsertTeamMemberProfileInput = z
     colorHex: z.string().max(16).nullable().optional(),
     phone: z.string().max(40).nullable().optional(),
     isFieldActive: z.boolean().optional(),
+    jobVisibility: z.enum(["ASSIGNED_ONLY", "ALL_JOBS"]).optional(),
   })
   .strict();
 

@@ -42,5 +42,8 @@ export const tmBusinessProfiles = pgTable("tm_business_profiles", {
   workflowPreset: varchar("workflow_preset", { length: 32 }).notNull().default("QUICK_SERVICE"),
   requireTimesheetApproval: boolean("require_timesheet_approval").notNull().default(false),
   autoSyncSingleVisit: boolean("auto_sync_single_visit").notNull().default(true),
+  tradieCanSendQuotes: boolean("tradie_can_send_quotes").notNull().default(true),
+  tradieCanInvoiceAndCollectPayment: boolean("tradie_can_invoice_and_collect_payment").notNull().default(false),
+  adminCanViewMarginsAndWages: boolean("admin_can_view_margins_and_wages").notNull().default(true),
   ...tenantAndTimestamps,
 });

@@ -521,6 +521,9 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         { status: string; householdName?: string | null; inviteEmail?: string | null }
       >;
       acceptInvite: MutationProc<{ inviteToken: string }, { tenantId: string }>;
+      updateMemberRole: MutationProc<{ memberId?: string; targetUserId?: string; newRole: "OWNER" | "MEMBER" | "VIEWER"; newAppRole?: string | null }, { success: boolean }>;
+      revokeInvite: MutationProc<{ memberId: string }, { success: boolean; memberId: string }>;
+      removeMember: MutationProc<{ memberId?: string; targetUserId?: string }, { success: boolean }>;
       leaveTenant: MutationProc<undefined, { success: boolean }>;
       deleteMyAccount: MutationProc<undefined, { success: boolean }>;
       exportData: QueryProc<undefined, Record<string, unknown>>;

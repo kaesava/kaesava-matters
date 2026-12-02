@@ -41,6 +41,15 @@ function buildBusinessUpdateFields(
     ...(input.bankAccountNumber !== undefined
       ? { bankAccountNumber: input.bankAccountNumber }
       : {}),
+    ...(input.tradieCanSendQuotes !== undefined
+      ? { tradieCanSendQuotes: input.tradieCanSendQuotes }
+      : {}),
+    ...(input.tradieCanInvoiceAndCollectPayment !== undefined
+      ? { tradieCanInvoiceAndCollectPayment: input.tradieCanInvoiceAndCollectPayment }
+      : {}),
+    ...(input.adminCanViewMarginsAndWages !== undefined
+      ? { adminCanViewMarginsAndWages: input.adminCanViewMarginsAndWages }
+      : {}),
     updatedAt: now,
     updatedBy: userId,
   };
@@ -128,6 +137,7 @@ function buildTeamProfileFields(
     ...(input.colorHex !== undefined ? { colorHex: input.colorHex } : {}),
     ...(input.phone !== undefined ? { phone: input.phone } : {}),
     ...(input.isFieldActive !== undefined ? { isFieldActive: input.isFieldActive } : {}),
+    ...(input.jobVisibility !== undefined ? { jobVisibility: input.jobVisibility } : {}),
     updatedAt: now,
     updatedBy: actorUserId,
   };

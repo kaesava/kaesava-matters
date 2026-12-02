@@ -6,6 +6,11 @@ import {
   type CrmProcedureBuilder,
 } from "@kaesava/capability-crm/router";
 import {
+  getVisibleCrmScope,
+  resolveTradieAccessContext,
+  tradieRolePolicy,
+} from "@tradie-matters/capability-operations";
+import {
   createActivityRouter,
   createCustomersRouter,
   createDispatchRouter,
@@ -39,15 +44,37 @@ const rateLimitedPortalProc = publicProcedure.use(async ({ ctx, next }) => {
 }) as unknown as TradieProcedureBuilder<AnyProcedure>;
 
 const crmProc = writableTenantProcedure as unknown as CrmProcedureBuilder<AnyProcedure>;
+const crmGuards = {
+  onWriteGuard(ctx: { session?: { role?: string | null; appRole?: string | null } | null }) {
+    if (!tradieRolePolicy.can(ctx.session?.role, ctx.session?.appRole, "jobs:write")) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Insufficient permissions to modify CRM records." });
+    }
+  },
+  onAdminGuard(ctx: { session?: { role?: string | null; appRole?: string | null } | null }) {
+    if (!tradieRolePolicy.can(ctx.session?.role, ctx.session?.appRole, "crm:archive")) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Only owners and admins can archive CRM records." });
+    }
+  },
+  async onScopeFilter(ctx: { db: unknown; tenantId: string; appId: string; userId: string; session?: { role?: string | null; appRole?: string | null } | null }) {
+    const access = await resolveTradieAccessContext(ctx.db as Parameters<typeof resolveTradieAccessContext>[0], {
+      tenantId: ctx.tenantId,
+      appId: ctx.appId,
+      userId: ctx.userId,
+      role: ctx.session?.role,
+      appRole: ctx.session?.appRole,
+    });
+    return getVisibleCrmScope(ctx.db as Parameters<typeof getVisibleCrmScope>[0], access);
+  },
+};
 const legacyCustomersRouter = createCustomersRouter<AnyProcedure>({ tenantProcedure: proc });
 const legacySitesRouter = createSitesRouter<AnyProcedure>({ tenantProcedure: proc });
 
 export const customersRouter = {
-  ...createContactsRouter<AnyProcedure>({ tenantProcedure: crmProc }),
+  ...createContactsRouter<AnyProcedure>({ tenantProcedure: crmProc, ...crmGuards }),
   getHistory: legacyCustomersRouter.getHistory,
 };
 export const sitesRouter = {
-  ...createCrmSitesRouter<AnyProcedure>({ tenantProcedure: crmProc }),
+  ...createCrmSitesRouter<AnyProcedure>({ tenantProcedure: crmProc, ...crmGuards }),
   getHistory: legacySitesRouter.getHistory,
 };
 export const pricebookRouter = createPricebookRouter<AnyProcedure>({ tenantProcedure: proc });

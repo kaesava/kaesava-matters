@@ -1,16 +1,19 @@
-import { tenantUsers, DbOrTx } from "@kaesava/db/rings/capabilities";
+import { tenantUsers, tenants, DbOrTx } from "@kaesava/db/rings/capabilities";
 import { eq, and, sql, isNull } from "drizzle-orm";
-import { UpdateHouseholdMemberRoleCommandType } from "@kaesava/types";
+import { UpdateHouseholdMemberRoleCommandType, type TenantLifecycleHooks } from "@kaesava/types";
 
-export function updateHouseholdMemberRoleHandler(db: DbOrTx) {
+export function updateHouseholdMemberRoleHandler(
+  db: DbOrTx,
+  hooks?: TenantLifecycleHooks<DbOrTx>
+) {
   return async (
     input: UpdateHouseholdMemberRoleCommandType,
     tenantId: string,
     callerUserId: string
   ) => {
-    // 1. Verify caller is an active OWNER
+    // 1. Verify caller is an active member with permission
     const [caller] = await db
-      .select({ role: tenantUsers.role })
+      .select({ role: tenantUsers.role, appRole: tenantUsers.appRole })
       .from(tenantUsers)
       .where(
         and(
@@ -22,7 +25,7 @@ export function updateHouseholdMemberRoleHandler(db: DbOrTx) {
       )
       .limit(1);
 
-    if (caller?.role !== "OWNER") {
+    if (!caller) {
       throw new Error("Only household owners can change member roles.");
     }
 
@@ -48,9 +51,42 @@ export function updateHouseholdMemberRoleHandler(db: DbOrTx) {
     }
 
     const nextAppRole = input.newAppRole !== undefined ? input.newAppRole : targetMember.appRole;
+    const canManage = hooks?.canManageMember
+      ? hooks.canManageMember({
+          callerRole: caller.role,
+          callerAppRole: caller.appRole ?? null,
+          targetRole: targetMember.role,
+          targetAppRole: targetMember.appRole ?? null,
+          nextRole: input.newRole,
+          nextAppRole: nextAppRole ?? null,
+        })
+      : caller.role === "OWNER";
+    if (!canManage) {
+      throw new Error("Insufficient permissions to change this member's role.");
+    }
+
     if (targetMember.role === input.newRole && targetMember.appRole === nextAppRole) {
       return { success: true, memberId: targetMember.id, newRole: input.newRole, newAppRole: nextAppRole };
     }
+
+    const [tenantRow] = await db
+      .select({ appId: tenants.appId })
+      .from(tenants)
+      .where(eq(tenants.id, tenantId))
+      .limit(1);
+    const appId = tenantRow?.appId ?? "";
+
+    await hooks?.onBeforeMemberRoleChange?.({
+      db,
+      tenantId,
+      appId,
+      actorUserId: callerUserId,
+      targetUserId: targetMember.userId ?? null,
+      currentRole: targetMember.role,
+      currentAppRole: targetMember.appRole ?? null,
+      newRole: input.newRole,
+      newAppRole: nextAppRole ?? null,
+    });
 
     // 3. If demoting an OWNER to MEMBER or VIEWER, enforce that there is at least one other active owner
     if (input.newRole !== "OWNER" && targetMember.role === "OWNER") {
@@ -83,6 +119,16 @@ export function updateHouseholdMemberRoleHandler(db: DbOrTx) {
       })
       .where(eq(tenantUsers.id, targetMember.id))
       .returning();
+
+    await hooks?.onMemberRoleChanged?.({
+      db,
+      tenantId,
+      appId,
+      actorUserId: callerUserId,
+      targetUserId: updated.userId ?? null,
+      newRole: updated.role,
+      newAppRole: updated.appRole ?? null,
+    });
 
     return {
       success: true,

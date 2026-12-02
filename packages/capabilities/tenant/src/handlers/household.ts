@@ -100,13 +100,22 @@ export async function removeHouseholdMemberHandler(
     .from(tenantUsers)
     .where(and(eq(tenantUsers.tenantId, tenantId), eq(tenantUsers.userId, userId), sql`${tenantUsers.archivedAt} IS NULL`));
 
-  if (caller?.role !== "OWNER") throw new Error("Only the household owner can remove members.");
+  if (!caller) throw new Error("Only the household owner can remove members.");
   if (input.targetUserId && input.targetUserId === userId) throw new Error("You cannot remove yourself using member removal.");
 
   const memberFilter = input.memberId ? eq(tenantUsers.id, input.memberId) : input.targetUserId ? eq(tenantUsers.userId, input.targetUserId) : null;
   if (!memberFilter) throw new Error("Target member ID or User ID is required.");
 
   const [targetMember] = await db.select().from(tenantUsers).where(and(eq(tenantUsers.tenantId, tenantId), memberFilter));
+  const allowed = hooks?.canManageMember
+    ? hooks.canManageMember({
+        callerRole: caller.role,
+        callerAppRole: caller.appRole ?? null,
+        targetRole: targetMember?.role ?? null,
+        targetAppRole: targetMember?.appRole ?? null,
+      })
+    : caller.role === "OWNER";
+  if (!allowed) throw new Error("Insufficient permissions to remove this member.");
   if (targetMember?.userId) {
     await hooks?.onMemberRemoved?.({
       db,
@@ -126,14 +135,18 @@ export async function updateHouseholdHandler(
   input: { name: string; country?: string; currency?: string; timezone?: string; state?: string; postcode?: string },
   tenantId: string,
   userId: string,
-  db: DbOrTx
+  db: DbOrTx,
+  hooks?: TenantLifecycleHooks<DbOrTx>
 ) {
   const [myMember] = await db
     .select()
     .from(tenantUsers)
     .where(and(eq(tenantUsers.tenantId, tenantId), eq(tenantUsers.userId, userId), sql`${tenantUsers.archivedAt} IS NULL`));
 
-  if (myMember?.role !== "OWNER") throw new Error("Only the owner can update household settings");
+  const canManage = hooks?.canManageTenant
+    ? hooks.canManageTenant({ role: myMember?.role ?? null, appRole: myMember?.appRole ?? null })
+    : myMember?.role === "OWNER";
+  if (!canManage) throw new Error("Only the owner can update household settings");
 
   const [currentTenant] = await db.select({ currency: tenants.currency, country: tenants.country }).from(tenants).where(eq(tenants.id, tenantId)).limit(1);
   if (input.currency && currentTenant && input.currency !== currentTenant.currency) {

@@ -34,6 +34,7 @@ import { FeedbackModal, SettingsVersionFooter } from "@kaesava/capability-bug-re
 import { TenantSwitcher } from "@kaesava/capability-tenant/web";
 import { authClient } from "../../lib/auth";
 import { TRADIE_ACTIVE_TENANT_KEY, trpc } from "../../lib/trpc";
+import { getTradieRoleFlags } from "../../lib/permissions";
 import { getWebVersionInfo } from "../../lib/version";
 import "../../i18n";
 
@@ -93,9 +94,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex items-center justify-center"><Spinner size="lg" /></div>;
   }
 
-  const role = (tenantStatus.data?.role ?? "OWNER").toUpperCase();
-  const isBookkeeper = role === "BOOKKEEPER";
-  const isTradie = role === "TRADIE";
+  const { effectiveRole: role, isBookkeeper, isTradie } = getTradieRoleFlags(
+    tenantStatus.data?.role,
+    tenantStatus.data?.appRole
+  );
 
   const allNavItems: Array<WorkspaceNavItem & { visible: boolean }> = [
     { id: "overview", href: "/dashboard", label: t("tradieWeb.navOverview"), icon: <LayoutDashboard className="w-4 h-4" />, active: pathname === "/dashboard", visible: true },

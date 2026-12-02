@@ -43,12 +43,24 @@ export async function countTenantSeats(
   tenantId: string
 ): Promise<{ activeMemberSeats: number; freeViewerSeats: number }> {
   const rows = await db
-    .select({ role: tenantUsers.role, inviteStatus: tenantUsers.inviteStatus })
+    .select({
+      role: tenantUsers.role,
+      appRole: tenantUsers.appRole,
+      inviteStatus: tenantUsers.inviteStatus,
+      expiresAt: tenantUsers.expiresAt,
+    })
     .from(tenantUsers)
     .where(and(eq(tenantUsers.tenantId, tenantId), isNull(tenantUsers.archivedAt)));
 
-  const occupied = rows.filter((r) => r.inviteStatus !== "REVOKED");
-  const freeViewerSeats = occupied.filter((r) => r.role === "VIEWER").length;
+  const now = new Date();
+  const occupied = rows.filter(
+    (r) =>
+      r.inviteStatus !== "REVOKED" &&
+      !(r.inviteStatus === "PENDING" && r.expiresAt && new Date(r.expiresAt) < now)
+  );
+  const freeViewerSeats = occupied.filter(
+    (r) => r.role === "VIEWER" || r.appRole === "BOOKKEEPER"
+  ).length;
   const activeMemberSeats = occupied.length - freeViewerSeats;
   return { activeMemberSeats, freeViewerSeats };
 }
@@ -81,5 +93,34 @@ export function evaluateSeatEntitlement(params: {
     reason: allowed ? undefined : "Active crew seat limit reached for this plan.",
     maxActiveSeats: limits.maxActiveSeats,
     freeViewerSeats: limits.freeViewerSeats,
+  };
+}
+
+export function evaluateRoleChangeEntitlement(params: {
+  planType?: string | null;
+  activeMemberSeats: number;
+  freeViewerSeats: number;
+  currentBaseRole: string;
+  currentAppRole?: string | null;
+  nextBaseRole: string;
+  nextAppRole?: string | null;
+}): { allowed: boolean; reason?: string } {
+  const wasViewer = params.currentBaseRole === "VIEWER" || params.currentAppRole === "BOOKKEEPER";
+  const willBeViewer = params.nextBaseRole === "VIEWER" || params.nextAppRole === "BOOKKEEPER";
+  if (wasViewer === willBeViewer) {
+    return { allowed: true };
+  }
+  const limits = resolveTierSeatLimits(params.planType);
+  if (willBeViewer) {
+    const allowed = params.freeViewerSeats < limits.freeViewerSeats;
+    return {
+      allowed,
+      reason: allowed ? undefined : "Free Bookkeeper viewer seat limit reached for this plan.",
+    };
+  }
+  const allowed = params.activeMemberSeats < limits.maxActiveSeats;
+  return {
+    allowed,
+    reason: allowed ? undefined : "Active crew seat limit reached for this plan.",
   };
 }

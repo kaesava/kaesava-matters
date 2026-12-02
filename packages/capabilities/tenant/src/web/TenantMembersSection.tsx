@@ -8,13 +8,19 @@ export function TenantMembersSection({
   members,
   currentUserId,
   isOwner,
+  canManageMembers,
+  canEditMember,
   title,
   roleOptions = [],
   isInviting = false,
   onInvite,
   onUpdateRole,
+  onRevokeInvite,
   onRemoveMember,
 }: TenantMembersProps) {
+  const canManage = canManageMembers ?? isOwner;
+  const allowEdit = (m: TenantMembersProps["members"][number]) =>
+    m.userId !== currentUserId && (canEditMember ? canEditMember(m) : isOwner);
   const [email, setEmail] = useState("");
   const [selectedRoleKey, setSelectedRoleKey] = useState(roleOptions[0]?.key ?? "");
   const emailId = useId();
@@ -46,12 +52,37 @@ export function TenantMembersSection({
                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
                   {m.appRole ?? (m.isOwner ? t("settings.members.roleOwner") : t("settings.members.roleMember"))}
                 </span>
-                {isOwner && onUpdateRole && m.userId !== currentUserId && (
+                {!m.isPending && allowEdit(m) && onUpdateRole && roleOptions.length > 0 && (
+                  <select
+                    aria-label={t("settings.members.roleSelectorLabel")}
+                    value={m.appRole ?? (m.isOwner ? "OWNER" : "")}
+                    onChange={(e) => {
+                      const matched = roleOptions.find((r) => r.key === e.target.value);
+                      if (!matched) return;
+                      void onUpdateRole({
+                        memberId: m.id,
+                        newRole: matched.baseRole === "OWNER" ? "OWNER" : matched.baseRole === "VIEWER" ? "VIEWER" : "MEMBER",
+                        newAppRole: matched.key,
+                      });
+                    }}
+                    className="h-8 rounded-md border border-slate-300 px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    {roleOptions.map((r) => (
+                      <option key={r.key} value={r.key}>{r.label}</option>
+                    ))}
+                  </select>
+                )}
+                {!m.isPending && allowEdit(m) && onUpdateRole && roleOptions.length === 0 && (
                   <button type="button" onClick={() => onUpdateRole({ memberId: m.id, newRole: m.isOwner ? "MEMBER" : "OWNER" })} className="text-xs text-blue-600 hover:underline">
                     {t("settings.members.roleSelectorLabel")}
                   </button>
                 )}
-                {isOwner && onRemoveMember && m.userId !== currentUserId && (
+                {m.isPending && allowEdit(m) && onRevokeInvite && (
+                  <button type="button" onClick={() => onRevokeInvite(m.id)} className="text-xs text-amber-600 hover:underline">
+                    {t("common.cancel")}
+                  </button>
+                )}
+                {!m.isPending && allowEdit(m) && onRemoveMember && (
                   <button type="button" onClick={() => onRemoveMember(m.id)} className="text-xs text-red-600 hover:underline">
                     {t("settings.members.removeAction")}
                   </button>
@@ -61,7 +92,7 @@ export function TenantMembersSection({
           ))}
         </ul>
       )}
-      {isOwner && (
+      {canManage && (
         <form onSubmit={handleInvite} className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
           <div className="min-w-[200px] flex-1">
             <label htmlFor={emailId} className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">{t("settings.members.emailAddressLabel")}</label>

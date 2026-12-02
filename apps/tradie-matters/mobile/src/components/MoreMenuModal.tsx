@@ -13,9 +13,9 @@ interface MoreMenuModalProps {
 export function MoreMenuModal({ visible, onClose }: MoreMenuModalProps) {
   const router = useRouter();
   const governanceQuery = trpc.getGovernanceInfo.useQuery(undefined, { enabled: visible });
-  const role = governanceQuery.data?.userRole ?? "TRADIE";
-  const flags = (governanceQuery.data?.effectiveFlags ?? {}) as Record<string, boolean>;
-  const isOwnerOrAdmin = role === "OWNER" || role === "ADMIN";
+  const gov = governanceQuery.data;
+  const flags = (gov?.effectiveFlags ?? {}) as Record<string, boolean>;
+  const isOwnerOrAdmin = gov?.userRole === "OWNER" || gov?.userAppRole === "ADMIN";
 
   const navigateTo = (path: string) => {
     onClose();

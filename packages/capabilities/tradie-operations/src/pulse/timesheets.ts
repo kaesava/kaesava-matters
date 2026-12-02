@@ -5,7 +5,8 @@ export async function listTimesheetsQuery(
   db: DbOrTx,
   tenantId: string,
   appId: string,
-  jobId?: string
+  jobId?: string,
+  onlyUserId?: string
 ) {
   const filters = [
     eq(timeEntries.tenantId, tenantId),
@@ -13,6 +14,7 @@ export async function listTimesheetsQuery(
     isNull(timeEntries.archivedAt),
   ];
   if (jobId) filters.push(eq(timeEntries.entityId, jobId));
+  if (onlyUserId) filters.push(eq(timeEntries.userId, onlyUserId));
 
   return db
     .select({
@@ -39,6 +41,9 @@ export async function approveTimesheetCommand(
     .update(timeEntries)
     .set({
       isBillable: input.isBillable,
+      status: "APPROVED",
+      approvedBy: ctx.userId,
+      approvedAt: now,
       ...(input.durationMinutes !== undefined ? { durationMinutes: input.durationMinutes } : {}),
       ...(input.notes !== undefined ? { notes: input.notes } : {}),
       updatedAt: now,

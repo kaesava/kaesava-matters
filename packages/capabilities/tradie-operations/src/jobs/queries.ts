@@ -1,4 +1,4 @@
-import { and, desc, eq, ilike, isNull, or } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNull, or } from "drizzle-orm";
 import {
   contacts,
   tmJobAttachments,
@@ -21,8 +21,12 @@ export async function listJobsQuery(
   db: DbOrTx,
   tenantId: string,
   appId: string,
-  filter: ListJobsFilter
+  filter: ListJobsFilter,
+  visibleJobIds?: string[] | null
 ) {
+  if (visibleJobIds !== undefined && visibleJobIds !== null && visibleJobIds.length === 0) {
+    return [];
+  }
   const term = filter.search?.trim();
   const searchCond = term
     ? or(ilike(tmJobs.title, `%${term}%`), ilike(tmJobs.jobNumber, `%${term}%`))
@@ -36,6 +40,7 @@ export async function listJobsQuery(
         eq(tmJobs.tenantId, tenantId),
         eq(tmJobs.appId, appId),
         isNull(tmJobs.archivedAt),
+        visibleJobIds ? inArray(tmJobs.id, visibleJobIds) : undefined,
         filter.status ? eq(tmJobs.status, filter.status) : undefined,
         filter.customerId ? eq(tmJobs.customerId, filter.customerId) : undefined,
         searchCond
@@ -71,7 +76,13 @@ async function fetchJobChildren(db: DbOrTx, tenantId: string, appId: string, job
   return { visits, timeEntries: jobTimeEntries, variations, materialUsages, attachments };
 }
 
-export async function getJobDetailQuery(db: DbOrTx, tenantId: string, appId: string, jobId: string) {
+export async function getJobDetailQuery(
+  db: DbOrTx,
+  tenantId: string,
+  appId: string,
+  jobId: string,
+  options?: { canReadCostRates?: boolean }
+) {
   const [job] = await db
     .select()
     .from(tmJobs)
@@ -84,6 +95,18 @@ export async function getJobDetailQuery(db: DbOrTx, tenantId: string, appId: str
     ? (await db.select().from(sites).where(eq(sites.id, job.siteId)).limit(1))[0] ?? null
     : null;
   const children = await fetchJobChildren(db, tenantId, appId, job.id);
+  const canReadCostRates = options?.canReadCostRates ?? true;
 
-  return { job, customer: customer ?? null, site, ...children };
+  return {
+    job,
+    customer: customer ?? null,
+    site,
+    ...children,
+    timeEntries: canReadCostRates
+      ? children.timeEntries
+      : children.timeEntries.map((t) => ({ ...t, hourlyCostSnapshot: null })),
+    materialUsages: canReadCostRates
+      ? children.materialUsages
+      : children.materialUsages.map((m) => ({ ...m, unitCostSnapshot: null })),
+  };
 }

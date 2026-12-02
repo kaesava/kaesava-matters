@@ -35,6 +35,25 @@ export default function SettingsScreen() {
   const businessQuery = trpc.getBusinessProfile.useQuery(undefined, { enabled: !!session?.user });
   const subQuery = trpc.getSubscriptionStatus.useQuery(undefined, { enabled: !!session?.user });
   const removeTokenMut = trpc.removeToken.useMutation();
+  const utils = trpc.useUtils();
+  const updateMemberRole = trpc.updateMemberRole.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.getGovernanceInfo.invalidate();
+    },
+  });
+  const revokeInvite = trpc.revokeInvite.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.getGovernanceInfo.invalidate();
+    },
+  });
+  const removeMember = trpc.removeMember.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.getGovernanceInfo.invalidate();
+    },
+  });
 
   const handleSignOut = () =>
     showMobileConfirm({
@@ -54,6 +73,7 @@ export default function SettingsScreen() {
 
   const tenant = tenantQuery.data;
   const isOwner = governanceQuery.data?.userRole === "OWNER";
+  const isOwnerOrAdmin = isOwner || governanceQuery.data?.userAppRole === "ADMIN";
 
   return (
     <TradieWorkspaceShell title={t("nav.settings")} user={session?.user} onSignOut={handleSignOut}>
@@ -86,7 +106,18 @@ export default function SettingsScreen() {
             </SettingsCard>
           </View>
         )}
-        {tab === "team" && <MobileTenantMembersSection members={tenant?.members || []} currentUserId={session?.user?.id || ""} isOwner={isOwner} />}
+        {tab === "team" && (
+          <MobileTenantMembersSection
+            members={tenant?.members || []}
+            currentUserId={session?.user?.id || ""}
+            isOwner={isOwner}
+            canManageMembers={isOwnerOrAdmin}
+            canEditMember={(m) => isOwner || (isOwnerOrAdmin && m.role !== "OWNER" && m.appRole !== "ADMIN")}
+            onRevokeInvite={async (memberId) => { await revokeInvite.mutateAsync({ memberId }); }}
+            onRemoveMember={async (memberId) => { await removeMember.mutateAsync({ memberId }); }}
+            onUpdateRole={async (d) => { await updateMemberRole.mutateAsync(d); }}
+          />
+        )}
         {tab === "account" && (
           <SettingsAccountTab
             isOwner={isOwner}

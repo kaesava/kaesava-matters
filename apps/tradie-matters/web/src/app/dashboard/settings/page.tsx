@@ -11,6 +11,7 @@ import {
   UserProfileSettingsSection,
 } from "@kaesava/capability-tenant/web";
 import { trpc } from "../../../lib/trpc";
+import { getTradieRoleFlags } from "../../../lib/permissions";
 import { BusinessSettingsTab } from "./components/BusinessSettingsTab";
 import { BillingSettingsTab } from "./components/BillingSettingsTab";
 import { PrivacySettingsTab } from "./components/PrivacySettingsTab";
@@ -64,8 +65,30 @@ export default function SettingsPage() {
       showToast({ type: "success", message: t("tradieWeb.settingsSaved") });
     },
   });
-  const inviteMember = trpc.inviteMember.useMutation({ onSuccess: () => void utils.listTeamMembersWithRates.invalidate() });
-  const removeMember = trpc.removeMember.useMutation({ onSuccess: () => void utils.listTeamMembersWithRates.invalidate() });
+  const inviteMember = trpc.inviteMember.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.listTeamMembersWithRates.invalidate();
+    },
+  });
+  const updateMemberRole = trpc.updateMemberRole.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.listTeamMembersWithRates.invalidate();
+    },
+  });
+  const revokeInvite = trpc.revokeInvite.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.listTeamMembersWithRates.invalidate();
+    },
+  });
+  const removeMember = trpc.removeMember.useMutation({
+    onSuccess: () => {
+      void utils.getTenant.invalidate();
+      void utils.listTeamMembersWithRates.invalidate();
+    },
+  });
 
   if (profileQuery.isLoading || tenantQuery.isLoading) {
     return <div className="flex justify-center py-16"><Spinner size="lg" /></div>;
@@ -74,7 +97,8 @@ export default function SettingsPage() {
   const members = membersQuery.data ?? [];
   const ownerCount = members.filter((m) => m.role === "OWNER").length;
   const currentUserId = profileQuery.data?.id ?? "";
-  const isOwner = members.some((m) => m.userId === currentUserId && m.role === "OWNER");
+  const currentMember = members.find((m) => m.userId === currentUserId);
+  const { isOwner, isOwnerOrAdmin } = getTradieRoleFlags(currentMember?.role, currentMember?.appRole);
 
   const shellTabs = [
     {
@@ -182,9 +206,13 @@ export default function SettingsPage() {
             }))}
             currentUserId={profileQuery.data?.id ?? ""}
             isOwner={isOwner}
-            roleOptions={TRADIE_ROLE_OPTIONS}
+            canManageMembers={isOwnerOrAdmin}
+            canEditMember={(m) => isOwner || (isOwnerOrAdmin && m.role !== "OWNER" && m.appRole !== "ADMIN")}
+            roleOptions={isOwner ? [{ key: "OWNER", label: "Owner", baseRole: "OWNER" as const }, ...TRADIE_ROLE_OPTIONS] : TRADIE_ROLE_OPTIONS.filter((r) => r.key !== "ADMIN")}
             isInviting={inviteMember.isPending}
             onInvite={async (d) => { await inviteMember.mutateAsync({ email: d.email, role: d.role ?? "MEMBER", appRole: d.appRole ?? undefined }); }}
+            onUpdateRole={async (d) => { await updateMemberRole.mutateAsync(d); }}
+            onRevokeInvite={async (memberId) => { await revokeInvite.mutateAsync({ memberId }); }}
             onRemoveMember={async (memberId) => { await removeMember.mutateAsync({ memberId }); }}
           />
         </div>

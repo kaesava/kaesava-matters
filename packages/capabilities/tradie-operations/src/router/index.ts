@@ -12,7 +12,7 @@ import {
   updateBusinessProfileCommand,
   upsertTeamMemberProfileCommand,
 } from "../business/commands.js";
-import { canManageBusiness, canManageTeam } from "../rbac/policy.js";
+import { canManageBusiness, canManageTeam, tradieRolePolicy } from "../rbac/policy.js";
 import { countTenantSeats, resolveTierSeatLimits } from "../rbac/entitlements.js";
 
 export interface BusinessProcedureContext {
@@ -75,6 +75,14 @@ export function createBusinessRouter<TProc>(deps: CreateBusinessRouterDeps<TProc
         if (!canManageBusiness(c.role, c.appRole)) {
           throw new Error("Insufficient permissions to update business profile.");
         }
+        const touchesOwnerOnly =
+          input.bankAccountName !== undefined ||
+          input.bankBsb !== undefined ||
+          input.bankAccountNumber !== undefined ||
+          input.adminCanViewMarginsAndWages !== undefined;
+        if (touchesOwnerOnly && !tradieRolePolicy.can(c.role, c.appRole, "business:write_payouts")) {
+          throw new Error("Only the business owner can update payout bank details or admin margin visibility.");
+        }
         return updateBusinessProfileCommand(c.db, c, input);
       }),
 
@@ -83,6 +91,7 @@ export function createBusinessRouter<TProc>(deps: CreateBusinessRouterDeps<TProc
       return listTeamMembersWithRatesQuery(c.db, {
         tenantId: c.tenantId,
         appId: c.appId,
+        callerUserId: c.userId,
         callerBaseRole: c.role,
         callerAppRole: c.appRole,
       });
@@ -92,13 +101,23 @@ export function createBusinessRouter<TProc>(deps: CreateBusinessRouterDeps<TProc
       .input(UpsertTeamMemberProfileInput)
       .mutation(async ({ ctx, input }) => {
         const c = requireCtx(ctx);
-        if (!canManageTeam(c.role, c.appRole) && input.userId !== c.userId) {
+        const isManager = canManageTeam(c.role, c.appRole);
+        if (!isManager && input.userId !== c.userId) {
           throw new Error("Insufficient permissions to update team member profile.");
         }
+        const safeInput = isManager
+          ? input
+          : {
+              userId: input.userId,
+              tradeLicenseNumber: input.tradeLicenseNumber,
+              licenseExpiryDate: input.licenseExpiryDate,
+              colorHex: input.colorHex,
+              phone: input.phone,
+            };
         return upsertTeamMemberProfileCommand(
           c.db,
           { tenantId: c.tenantId, appId: c.appId, actorUserId: c.userId },
-          input
+          safeInput
         );
       }),
 

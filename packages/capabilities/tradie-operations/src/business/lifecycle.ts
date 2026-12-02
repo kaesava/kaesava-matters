@@ -1,12 +1,22 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull } from "drizzle-orm";
 import {
+  chatMembers,
+  deviceTokens,
   tenants,
   tmBusinessProfiles,
+  tmJobVisitAssignees,
+  tmJobVisits,
   tmTeamMemberProfiles,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
+import { evictTenantMembershipCache } from "@kaesava/core/trpc";
 import type { TenantLifecycleHooks } from "@kaesava/types";
-import { countTenantSeats, evaluateSeatEntitlement } from "../rbac/entitlements.js";
+import {
+  countTenantSeats,
+  evaluateRoleChangeEntitlement,
+  evaluateSeatEntitlement,
+} from "../rbac/entitlements.js";
+import { tradieRolePolicy, validateTradieRolePair } from "../rbac/policy.js";
 import { getBusinessProfileQuery } from "./queries.js";
 import { upsertBusinessProfileRow, upsertTeamMemberProfileCommand } from "./commands.js";
 import {
@@ -15,6 +25,43 @@ import {
   listTradieArchivedItems,
   restoreTradieArchivedItem,
 } from "./lifecycle-data.js";
+
+async function offboardMemberAssignments(
+  db: DbOrTx,
+  tenantId: string,
+  targetUserId: string,
+  actorUserId: string
+): Promise<void> {
+  const now = new Date();
+  const futureVisits = await db
+    .select({ id: tmJobVisits.id })
+    .from(tmJobVisits)
+    .where(and(eq(tmJobVisits.tenantId, tenantId), gt(tmJobVisits.scheduledStart, now), isNull(tmJobVisits.archivedAt)));
+
+  if (futureVisits.length > 0) {
+    await db
+      .update(tmJobVisitAssignees)
+      .set({ archivedAt: now, updatedAt: now, updatedBy: actorUserId })
+      .where(
+        and(
+          eq(tmJobVisitAssignees.tenantId, tenantId),
+          eq(tmJobVisitAssignees.userId, targetUserId),
+          inArray(tmJobVisitAssignees.visitId, futureVisits.map((v) => v.id)),
+          isNull(tmJobVisitAssignees.archivedAt)
+        )
+      );
+  }
+
+  await Promise.all([
+    db
+      .delete(chatMembers)
+      .where(and(eq(chatMembers.tenantId, tenantId), eq(chatMembers.userId, targetUserId))),
+    db
+      .delete(deviceTokens)
+      .where(and(eq(deviceTokens.tenantId, tenantId), eq(deviceTokens.userId, targetUserId))),
+  ]);
+  evictTenantMembershipCache(targetUserId);
+}
 
 async function archiveMemberProfile(
   db: DbOrTx,
@@ -83,7 +130,20 @@ export function createTradieTenantLifecycleHooks(): TenantLifecycleHooks<DbOrTx>
       const businessProfile = await getBusinessProfileQuery(db, tenantId, appId);
       return { businessProfile };
     },
+    canManageTenant({ role, appRole }) {
+      return tradieRolePolicy.can(role, appRole, "business:write");
+    },
+    canManageMember({ callerRole, callerAppRole, targetRole, targetAppRole, nextRole, nextAppRole }) {
+      if (!tradieRolePolicy.canManageRole(callerRole, callerAppRole, targetRole, targetAppRole)) {
+        return false;
+      }
+      if (nextRole !== undefined || nextAppRole !== undefined) {
+        return tradieRolePolicy.canManageRole(callerRole, callerAppRole, nextRole, nextAppRole);
+      }
+      return true;
+    },
     async onBeforeMemberInvite({ db, tenantId, role, appRole }) {
+      validateTradieRolePair(role, appRole);
       const [tenant] = await db
         .select({ planType: tenants.planType })
         .from(tenants)
@@ -99,6 +159,30 @@ export function createTradieTenantLifecycleHooks(): TenantLifecycleHooks<DbOrTx>
       });
       if (!check.allowed) throw new Error(check.reason ?? "Seat limit reached.");
     },
+    async onBeforeMemberRoleChange({ db, tenantId, currentRole, currentAppRole, newRole, newAppRole }) {
+      validateTradieRolePair(newRole, newAppRole);
+      const [tenant] = await db
+        .select({ planType: tenants.planType })
+        .from(tenants)
+        .where(eq(tenants.id, tenantId))
+        .limit(1);
+      const counts = await countTenantSeats(db, tenantId);
+      const check = evaluateRoleChangeEntitlement({
+        planType: tenant?.planType,
+        activeMemberSeats: counts.activeMemberSeats,
+        freeViewerSeats: counts.freeViewerSeats,
+        currentBaseRole: currentRole,
+        currentAppRole,
+        nextBaseRole: newRole,
+        nextAppRole: newAppRole,
+      });
+      if (!check.allowed) throw new Error(check.reason ?? "Seat limit reached.");
+    },
+    async onMemberRoleChanged({ targetUserId }) {
+      if (targetUserId) {
+        evictTenantMembershipCache(targetUserId);
+      }
+    },
     async onMemberJoined({ db, tenantId, appId, userId }) {
       await upsertTeamMemberProfileCommand(
         db,
@@ -108,9 +192,11 @@ export function createTradieTenantLifecycleHooks(): TenantLifecycleHooks<DbOrTx>
     },
     async onMemberRemoved({ db, tenantId, appId, userId, removedUserId }) {
       await archiveMemberProfile(db, tenantId, appId, removedUserId, userId);
+      await offboardMemberAssignments(db, tenantId, removedUserId, userId);
     },
     async onMemberLeft({ db, tenantId, appId, userId }) {
       await archiveMemberProfile(db, tenantId, appId, userId, userId);
+      await offboardMemberAssignments(db, tenantId, userId, userId);
     },
     async onTenantDeleting({ db, tenantId, appId, userId }) {
       await applyInvoiceLegalHoldOnTenantDelete(db, tenantId, appId, userId);

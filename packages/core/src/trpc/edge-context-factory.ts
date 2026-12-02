@@ -88,6 +88,15 @@ interface CachedTenantMembership {
 
 const sessionClaimsMemoryCache = new Map<string, CachedSessionClaims>();
 const tenantMembershipMemoryCache = new Map<string, CachedTenantMembership>();
+
+export function evictTenantMembershipCache(userId: string): void {
+  const prefix = `${userId}:`;
+  for (const key of tenantMembershipMemoryCache.keys()) {
+    if (key.startsWith(prefix)) {
+      tenantMembershipMemoryCache.delete(key);
+    }
+  }
+}
 const EDGE_CACHE_TTL_MS = 30_000;
 
 /** Clears in-memory session claims and tenant membership caches. */

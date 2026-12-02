@@ -568,6 +568,13 @@
       "when": 1785482400000,
       "tag": "0081_ensure_catalog_items_repeat_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1785568800000,
+      "tag": "0082_tm_rbac_visibility_and_toggles",
+      "breakpoints": true
     }
   ]
 }

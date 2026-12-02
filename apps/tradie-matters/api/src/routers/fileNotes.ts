@@ -1,4 +1,6 @@
+import { TRPCError } from "@trpc/server";
 import { fileNotesProcedures } from "@kaesava/capability-file-notes/router";
+import { tradieRolePolicy } from "@tradie-matters/capability-operations";
 import { privateTenantProcedure, requiresWriteAccess, router } from "../trpc/trpc.js";
 
 export const fileNotesRouter = router({
@@ -62,6 +64,9 @@ export const fileNotesRouter = router({
     .input(fileNotesProcedures.archive.input)
     .mutation(async ({ ctx, input }) => {
       requiresWriteAccess(ctx);
+      if (!tradieRolePolicy.can(ctx.role, ctx.appRole, "files:archive")) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only owners and admins can archive files." });
+      }
       return fileNotesProcedures.archive.execute(
         ctx.db,
         { tenantId: ctx.tenantId, userId: ctx.userId, appId: ctx.appId },

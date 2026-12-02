@@ -7,6 +7,7 @@ import { deleteFileFromBucket } from "@kaesava/core";
 import { createTradieTenantLifecycleHooks } from "@tradie-matters/capability-operations";
 import { TRADIE_MATTERS_APP_ID } from "../manifest.js";
 import {
+  adminProcedure,
   authenticatedProcedure,
   ownerProcedure,
   privateAuthenticatedProcedure,
@@ -19,6 +20,9 @@ const baseTenantRouter = createTenantRouter<AnyProcedure>({
   authenticatedProcedure: privateAuthenticatedProcedure as unknown as TenantProcedureBuilder<AnyProcedure>,
   tenantProcedure: privateTenantProcedure as unknown as TenantProcedureBuilder<AnyProcedure>,
   ownerProcedure: ownerProcedure as unknown as TenantProcedureBuilder<AnyProcedure>,
+  adminProcedure: adminProcedure as unknown as TenantProcedureBuilder<AnyProcedure>,
+  exportProcedure: ownerProcedure as unknown as TenantProcedureBuilder<AnyProcedure>,
+  archiveProcedure: adminProcedure as unknown as TenantProcedureBuilder<AnyProcedure>,
   hooks: createTradieTenantLifecycleHooks(),
   deleteFileFromBucket,
 });

@@ -42,9 +42,10 @@ export default function TodayScreen() {
   const { dayEvents, countsByDate, visitJobMap, visitAddressMap, nextVisitEvent } = useMemo(() => {
     const visits = boardQuery.data?.visits ?? [];
     const currentUserId = session?.user?.id;
+    const gov = governanceQuery.data;
     const isOwnerOrAdmin =
-      governanceQuery.data?.userRole === "OWNER" ||
-      governanceQuery.data?.userRole === "ADMIN";
+      gov?.userRole === "OWNER" ||
+      gov?.userAppRole === "ADMIN";
     const filteredVisits = visits.filter((v) => {
       if (isOwnerOrAdmin) return true;
       const assigned = (v as { assignedToUserId?: string | null }).assignedToUserId;

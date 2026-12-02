@@ -17,5 +17,6 @@ export const tmTeamMemberProfiles = pgTable("tm_team_member_profiles", {
   colorHex: varchar("color_hex", { length: 16 }),
   phone: varchar("phone", { length: 40 }),
   isFieldActive: boolean("is_field_active").notNull().default(true),
+  jobVisibility: varchar("job_visibility", { length: 20 }).notNull().default("ASSIGNED_ONLY"),
   ...tenantAndTimestamps,
 });

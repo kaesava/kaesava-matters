@@ -42,7 +42,7 @@ export const billingRouter = {
       );
     }),
 
-  listInvoices: tenantProcedure.query(async ({ ctx }) => {
+  listInvoices: ownerProcedure.query(async ({ ctx }) => {
     return billingProcedures.listInvoices.execute(ctx.db, ctx.tenantId, ctx.appId);
   }),
 

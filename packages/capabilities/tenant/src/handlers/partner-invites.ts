@@ -87,6 +87,32 @@ export function invitePartnerHandler(db: DbOrTx, hooks?: TenantLifecycleHooks<Db
     const role = input.role ?? ("MEMBER" as const);
     const appRole = input.appRole ?? null;
 
+    if (hooks?.canManageMember) {
+      const [caller] = await db
+        .select({ role: tenantUsers.role, appRole: tenantUsers.appRole })
+        .from(tenantUsers)
+        .where(
+          and(
+            eq(tenantUsers.tenantId, tenantId),
+            eq(tenantUsers.userId, userId),
+            eq(tenantUsers.inviteStatus, "ACCEPTED"),
+            isNull(tenantUsers.archivedAt)
+          )
+        )
+        .limit(1);
+      const allowed = hooks.canManageMember({
+        callerRole: caller?.role ?? null,
+        callerAppRole: caller?.appRole ?? null,
+        targetRole: role,
+        targetAppRole: appRole,
+        nextRole: role,
+        nextAppRole: appRole,
+      });
+      if (!allowed) {
+        throw new Error("Insufficient permissions to invite a member with this role.");
+      }
+    }
+
     if (hooks?.onBeforeMemberInvite) {
       const [tenant] = await db
         .select({ appId: tenants.appId })
@@ -234,5 +260,67 @@ export function acceptInviteHandler(db: DbOrTx, hooks?: TenantLifecycleHooks<DbO
       tenantId: updated.tenantId,
       role: updated.role,
     };
+  };
+}
+
+/**
+ * Revokes a pending invitation so it no longer occupies a seat or can be accepted.
+ */
+export function revokeInviteHandler(db: DbOrTx, hooks?: TenantLifecycleHooks<DbOrTx>) {
+  return async (input: { memberId: string }, tenantId: string, callerUserId: string) => {
+    const [caller] = await db
+      .select({ role: tenantUsers.role, appRole: tenantUsers.appRole })
+      .from(tenantUsers)
+      .where(
+        and(
+          eq(tenantUsers.tenantId, tenantId),
+          eq(tenantUsers.userId, callerUserId),
+          eq(tenantUsers.inviteStatus, "ACCEPTED"),
+          isNull(tenantUsers.archivedAt)
+        )
+      )
+      .limit(1);
+
+    const [invite] = await db
+      .select()
+      .from(tenantUsers)
+      .where(
+        and(
+          eq(tenantUsers.id, input.memberId),
+          eq(tenantUsers.tenantId, tenantId),
+          eq(tenantUsers.inviteStatus, "PENDING"),
+          isNull(tenantUsers.archivedAt)
+        )
+      )
+      .limit(1);
+
+    if (!invite) {
+      throw new Error("Pending invitation not found.");
+    }
+
+    const allowed = hooks?.canManageMember
+      ? hooks.canManageMember({
+          callerRole: caller?.role ?? null,
+          callerAppRole: caller?.appRole ?? null,
+          targetRole: invite.role,
+          targetAppRole: invite.appRole ?? null,
+        })
+      : caller?.role === "OWNER";
+
+    if (!allowed) {
+      throw new Error("Insufficient permissions to revoke this invitation.");
+    }
+
+    await db
+      .update(tenantUsers)
+      .set({
+        inviteStatus: "REVOKED",
+        archivedAt: new Date(),
+        updatedAt: new Date(),
+        updatedBy: callerUserId,
+      })
+      .where(eq(tenantUsers.id, invite.id));
+
+    return { success: true, memberId: invite.id };
   };
 }

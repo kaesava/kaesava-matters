@@ -620,6 +620,9 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `workflowPreset` | varchar | No | Workflow preset (`QUICK_SERVICE`, `SERVICE_CREW`, `QUOTED_PROJECTS`) |
 | `requireTimesheetApproval` | boolean | No | Whether timesheets require approval before invoicing |
 | `autoSyncSingleVisit` | boolean | No | Auto-sync single-visit check-in/out with parent job status |
+| `tradieCanSendQuotes` | boolean | No | Whether `TRADIE` role can create/send quotes |
+| `tradieCanInvoiceAndCollectPayment` | boolean | No | Whether `TRADIE` role can create/send invoices and collect payments on visible jobs |
+| `adminCanViewMarginsAndWages` | boolean | No | Whether `ADMIN` role can view internal cost rates and job margins |
 
 ## Table: `tm_team_member_profiles` (`tm_team_member_profile.ts`)
 
@@ -634,6 +637,7 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `colorHex` | varchar | Yes | Dispatch calendar color hex |
 | `phone` | varchar | Yes | Contact phone number |
 | `isFieldActive` | boolean | No | Whether member is active in field |
+| `jobVisibility` | varchar | No | Tradie job visibility scope (`ASSIGNED_ONLY`, `ALL_JOBS`) |
 | `tenantId` | uuid | No | Tenant Foreign Key (RLS isolation) |
 | `appId` | uuid | No | Application ID |
 | `createdAt` | timestamp | No | Creation timestamp |

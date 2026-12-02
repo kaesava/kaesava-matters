@@ -61,6 +61,8 @@ export interface TenantMembersProps {
   members: TenantMemberItem[];
   currentUserId: string;
   isOwner: boolean;
+  canManageMembers?: boolean;
+  canEditMember?: (member: TenantMemberItem) => boolean;
   title?: string;
   roleOptions?: readonly AppRoleOption[];
   isInviting?: boolean;
@@ -74,6 +76,7 @@ export interface TenantMembersProps {
     newRole: "OWNER" | "MEMBER" | "VIEWER";
     newAppRole?: string | null;
   }) => Promise<void>;
+  onRevokeInvite?: (memberId: string) => Promise<void>;
   onRemoveMember?: (memberId: string) => Promise<void>;
 }
 

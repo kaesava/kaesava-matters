@@ -21,18 +21,25 @@ import {
   updateJobCommand,
 } from "../jobs/commands.js";
 import { assertTradiePermission, requireTradieCtx, type CreateTradieRouterDeps } from "./context.js";
+import { assertJobVisible, getVisibleJobIdsQuery, resolveTradieAccessContext } from "../rbac/access-context.js";
 
 export function createJobsRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
   return {
     list: deps.tenantProcedure.input(ListJobsInput).query(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);
       assertTradiePermission(c, "jobs:read");
-      return listJobsQuery(c.db, c.tenantId, c.appId, input);
+      const access = await resolveTradieAccessContext(c.db, c);
+      const visibleJobIds = await getVisibleJobIdsQuery(c.db, access);
+      return listJobsQuery(c.db, c.tenantId, c.appId, input, visibleJobIds);
     }),
     getDetail: deps.tenantProcedure.input(IdInput).query(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);
       assertTradiePermission(c, "jobs:read");
-      return getJobDetailQuery(c.db, c.tenantId, c.appId, input.id);
+      const access = await resolveTradieAccessContext(c.db, c);
+      await assertJobVisible(c.db, access, input.id);
+      return getJobDetailQuery(c.db, c.tenantId, c.appId, input.id, {
+        canReadCostRates: access.canReadCostRates,
+      });
     }),
     create: deps.tenantProcedure.input(CreateJobInput).mutation(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);
@@ -53,12 +60,12 @@ export function createJobsRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       }),
     archive: deps.tenantProcedure.input(IdInput).mutation(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);
-      assertTradiePermission(c, "jobs:write");
+      assertTradiePermission(c, "jobs:archive");
       return archiveJobCommand(c.db, c, input.id);
     }),
     unarchive: deps.tenantProcedure.input(IdInput).mutation(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);
-      assertTradiePermission(c, "jobs:write");
+      assertTradiePermission(c, "jobs:archive");
       return unarchiveEntityCommand(c.db, tmJobs, tmJobs, c, input.id);
     }),
     listDueRepeatReminders: deps.tenantProcedure

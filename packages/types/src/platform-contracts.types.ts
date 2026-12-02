@@ -66,6 +66,35 @@ export interface TenantLifecycleHooks<TDb = unknown> {
   onRestoreArchivedItem?: (
     ctx: TenantLifecycleContext<TDb> & { itemId: string; itemType?: string }
   ) => Promise<unknown>;
+  canManageTenant?: (params: { role: string | null; appRole: string | null }) => boolean;
+  canManageMember?: (params: {
+    callerRole: string | null;
+    callerAppRole: string | null;
+    targetRole: string | null;
+    targetAppRole: string | null;
+    nextRole?: string | null;
+    nextAppRole?: string | null;
+  }) => boolean;
+  onBeforeMemberRoleChange?: (params: {
+    db: TDb;
+    tenantId: string;
+    appId: string;
+    actorUserId: string;
+    targetUserId: string | null;
+    currentRole: string;
+    currentAppRole: string | null;
+    newRole: string;
+    newAppRole: string | null;
+  }) => Promise<void>;
+  onMemberRoleChanged?: (params: {
+    db: TDb;
+    tenantId: string;
+    appId: string;
+    actorUserId: string;
+    targetUserId: string | null;
+    newRole: string;
+    newAppRole: string | null;
+  }) => Promise<void>;
 }
 
 export interface BankAccountExpectedBalanceSummary {

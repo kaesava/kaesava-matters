@@ -30,6 +30,9 @@ const PROTECTED_PACKAGES = [
   "packages/capabilities/geo/src",
   "packages/capabilities/calendar/src",
   "packages/capabilities/chat/src",
+  "packages/capabilities/crm/src",
+  "packages/capabilities/catalog/src",
+  "packages/capabilities/timesheets/src",
 ];
 
 const FORBIDDEN_PATTERNS = [

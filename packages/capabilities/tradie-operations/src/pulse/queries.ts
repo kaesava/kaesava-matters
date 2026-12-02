@@ -33,10 +33,10 @@ export async function getJobMarginQuery(
 
   const [job, invoices, pulseTimeEntries, materials, supplierBills] = await Promise.all([
     db.select().from(tmJobs).where(and(eq(tmJobs.id, params.jobId), eq(tmJobs.tenantId, params.tenantId))).limit(1),
-    db.select().from(tmInvoices).where(and(eq(tmInvoices.jobId, params.jobId), ne(tmInvoices.status, "VOID"), isNull(tmInvoices.archivedAt))),
-    db.select().from(timeEntries).where(and(eq(timeEntries.entityId, params.jobId), isNull(timeEntries.archivedAt))),
-    db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.jobId, params.jobId), isNull(tmMaterialUsages.archivedAt))),
-    db.select().from(tmSupplierBills).where(and(eq(tmSupplierBills.jobId, params.jobId), isNull(tmSupplierBills.archivedAt))),
+    db.select().from(tmInvoices).where(and(eq(tmInvoices.jobId, params.jobId), eq(tmInvoices.tenantId, params.tenantId), ne(tmInvoices.status, "VOID"), isNull(tmInvoices.archivedAt))),
+    db.select().from(timeEntries).where(and(eq(timeEntries.entityId, params.jobId), eq(timeEntries.tenantId, params.tenantId), isNull(timeEntries.archivedAt))),
+    db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.jobId, params.jobId), eq(tmMaterialUsages.tenantId, params.tenantId), isNull(tmMaterialUsages.archivedAt))),
+    db.select().from(tmSupplierBills).where(and(eq(tmSupplierBills.jobId, params.jobId), eq(tmSupplierBills.tenantId, params.tenantId), isNull(tmSupplierBills.archivedAt))),
   ]);
 
   const invoicedExTax = invoices.reduce((s, inv) => s + Number(inv.subtotalExTax), 0);

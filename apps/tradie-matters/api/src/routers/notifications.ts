@@ -13,7 +13,6 @@ export const notificationsRouter = {
   registerToken: tenantProcedure
     .input(notificationsProcedures.registerToken.input)
     .mutation(async ({ ctx, input }) => {
-      requiresWriteAccess(ctx);
       const handler = notificationsProcedures.registerToken.execute(ctx.db);
       return handler(input, ctx.tenantId, ctx.appId, ctx.userId);
     }),
@@ -21,7 +20,6 @@ export const notificationsRouter = {
   removeToken: tenantProcedure
     .input(notificationsProcedures.removeToken.input)
     .mutation(async ({ ctx, input }) => {
-      requiresWriteAccess(ctx);
       const handler = notificationsProcedures.removeToken.execute(ctx.db);
       return handler(input, ctx.tenantId, ctx.userId, ctx.appId);
     }),
