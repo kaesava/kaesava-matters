@@ -15,7 +15,7 @@ export interface FieldActor {
   userId: string;
 }
 
-async function resolveRateSnapshots(db: DbOrTx, actor: FieldActor) {
+export async function resolveRateSnapshots(db: DbOrTx, actor: FieldActor) {
   const [member] = await db
     .select({
       cost: tmTeamMemberProfiles.internalHourlyCostRate,
@@ -97,6 +97,44 @@ export async function checkInVisitCommand(
     .set({ status: "IN_PROGRESS", updatedAt: new Date(), updatedBy: actor.userId })
     .where(and(eq(tmJobs.id, visit.jobId), eq(tmJobs.tenantId, actor.tenantId)));
 
+  const [existingRun] = await db
+    .select({ id: timeEntries.id })
+    .from(timeEntries)
+    .where(
+      and(
+        eq(timeEntries.tenantId, actor.tenantId),
+        eq(timeEntries.appId, actor.appId),
+        eq(timeEntries.subEntityId, visit.id),
+        eq(timeEntries.userId, actor.userId),
+        eq(timeEntries.status, "RUNNING"),
+        isNull(timeEntries.archivedAt)
+      )
+    )
+    .limit(1);
+
+  if (!existingRun) {
+    const rates = await resolveRateSnapshots(db, actor);
+    await db.insert(timeEntries).values({
+      entityType: "WORK_ORDER",
+      entityId: visit.jobId,
+      subEntityId: visit.id,
+      userId: actor.userId,
+      startedAt: now,
+      endedAt: null,
+      durationMinutes: 0,
+      status: "RUNNING",
+      isBillable: true,
+      hourlyCostSnapshot: rates.hourlyCostSnapshot,
+      hourlyChargeSnapshot: rates.hourlyChargeSnapshot,
+      tenantId: actor.tenantId,
+      appId: actor.appId,
+      createdAt: now,
+      createdBy: actor.userId,
+      updatedAt: now,
+      updatedBy: actor.userId,
+    });
+  }
+
   return visit;
 }
 
@@ -141,6 +179,40 @@ export async function checkOutVisitCommand(
     .returning();
   if (!visit) throw new Error("Visit not found.");
 
+  const [runningEntry] = await db
+    .select()
+    .from(timeEntries)
+    .where(
+      and(
+        eq(timeEntries.tenantId, actor.tenantId),
+        eq(timeEntries.appId, actor.appId),
+        eq(timeEntries.subEntityId, visit.id),
+        eq(timeEntries.userId, actor.userId),
+        eq(timeEntries.status, "RUNNING"),
+        isNull(timeEntries.archivedAt)
+      )
+    )
+    .limit(1);
+
+  if (runningEntry && runningEntry.startedAt) {
+    const durationMinutes = Math.max(1, Math.round((outTime.getTime() - runningEntry.startedAt.getTime()) / 60000));
+    const [timeEntry] = await db
+      .update(timeEntries)
+      .set({
+        endedAt: outTime,
+        durationMinutes,
+        status: "LOGGED",
+        isBillable: input.isBillable,
+        notes: input.notes ?? runningEntry.notes,
+        clientMutationId: input.clientMutationId ?? runningEntry.clientMutationId,
+        updatedAt: new Date(),
+        updatedBy: actor.userId,
+      })
+      .where(eq(timeEntries.id, runningEntry.id))
+      .returning();
+    return { visit, timeEntry };
+  }
+
   const startedAt = visit.actualCheckInAt ?? visit.scheduledStart;
   const durationMinutes = Math.max(1, Math.round((outTime.getTime() - startedAt.getTime()) / 60000));
   const rates = await resolveRateSnapshots(db, actor);
@@ -154,6 +226,7 @@ export async function checkOutVisitCommand(
       startedAt,
       endedAt: outTime,
       durationMinutes,
+      status: "LOGGED",
       isBillable: input.isBillable,
       hourlyCostSnapshot: rates.hourlyCostSnapshot,
       hourlyChargeSnapshot: rates.hourlyChargeSnapshot,

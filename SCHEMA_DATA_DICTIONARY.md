@@ -769,6 +769,8 @@ Drops unused columns: `envelopes.{emoji,colorKey}`, `user_preferences.theme`, `t
 | `hourlyCostSnapshot` | numeric | No | Hourly cost snapshot |
 | `hourlyChargeSnapshot` | numeric | No | Hourly charge snapshot |
 | `invoicedInInvoiceId` | uuid | Yes | Linked invoice ID |
+| `rejectionReason` | text | Yes | Manager rejection reason |
+| `payrollExportedAt` | timestamp | Yes | Payroll export/push timestamp |
 | `notes` | text | Yes | Notes |
 | `clientMutationId` | varchar | Yes | Idempotency mutation ID |
 | `metadata` | jsonb | Yes | App-specific extension metadata |

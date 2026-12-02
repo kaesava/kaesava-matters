@@ -1,6 +1,7 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import {
+  timeEntries,
   tmAccountingConnections,
   tmAccountingEntityLinks,
   tmInvoices,
@@ -289,4 +290,82 @@ export async function syncAccountingNowCommand(
     .where(eq(tmAccountingConnections.id, conn.id));
 
   return { syncedPayments: payments.length, pausedInvoices };
+}
+
+
+export interface WorkerTimesheetPushInput {
+  workerUserId: string;
+  workerName: string;
+  hoursWorked: number;
+  entryIds: string[];
+}
+
+export async function pushApprovedTimesheetsToAccountingCommand(
+  db: DbOrTx,
+  ctx: IntegrationsContext,
+  env: AccountingOAuthEnv,
+  input: {
+    provider: AccountingProvider;
+    weekStart: string;
+    weekEnd: string;
+    paydaySuperRatePct?: number;
+    workers: WorkerTimesheetPushInput[];
+  }
+): Promise<{ pushedWorkers: number; pushedEntries: number }> {
+  if (input.workers.length === 0) return { pushedWorkers: 0, pushedEntries: 0 };
+  const [conn] = await db
+    .select()
+    .from(tmAccountingConnections)
+    .where(
+      and(
+        eq(tmAccountingConnections.tenantId, ctx.tenantId),
+        eq(tmAccountingConnections.appId, ctx.appId),
+        eq(tmAccountingConnections.provider, input.provider),
+        isNull(tmAccountingConnections.archivedAt)
+      )
+    )
+    .limit(1);
+  if (!conn) throw new Error(`No active ${input.provider} connection found.`);
+
+  const adapter = createAccountingAdapter(input.provider, env);
+  let accessToken = conn.accessTokenEnc;
+  if (conn.tokenExpiresAt && conn.tokenExpiresAt.getTime() <= Date.now() && conn.refreshTokenEnc) {
+    const refreshed = await adapter.refreshTokens(conn.refreshTokenEnc);
+    accessToken = refreshed.accessToken;
+  }
+
+  const allEntryIds: string[] = [];
+  for (const w of input.workers) {
+    const externalId = await adapter.pushWeeklyTimesheet(accessToken, conn.externalTenantId, {
+      localId: `${w.workerUserId}:${input.weekStart}`,
+      employeeUserId: w.workerUserId,
+      weekStartDate: input.weekStart,
+      hoursWorked: w.hoursWorked,
+      paydaySuperRatePct: input.paydaySuperRatePct ?? 12,
+    });
+    await upsertAccountingEntityLinkCommand(db, ctx, {
+      provider: input.provider,
+      entityType: "TIMESHEET",
+      localId: w.workerUserId,
+      externalId,
+      syncStatus: "SYNCED",
+    });
+    allEntryIds.push(...w.entryIds);
+  }
+
+  if (allEntryIds.length > 0) {
+    const now = new Date();
+    await db
+      .update(timeEntries)
+      .set({ payrollExportedAt: now, updatedAt: now, updatedBy: ctx.userId })
+      .where(
+        and(
+          eq(timeEntries.tenantId, ctx.tenantId),
+          eq(timeEntries.appId, ctx.appId),
+          inArray(timeEntries.id, allEntryIds)
+        )
+      );
+  }
+
+  return { pushedWorkers: input.workers.length, pushedEntries: allEntryIds.length };
 }

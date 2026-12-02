@@ -1,5 +1,6 @@
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, ne } from "drizzle-orm";
 import {
+  tmBusinessProfiles,
   tmInvoices,
   tmJobs,
   tmMaterialUsages,
@@ -59,7 +60,12 @@ export async function getWeeklyPaydayCashPulseQuery(
   tenantId: string,
   appId: string
 ) {
-  const [openInvoices, pulseTimeEntries] = await Promise.all([
+  const now = new Date();
+  const day = now.getUTCDay();
+  const diffToMon = (day + 6) % 7;
+  const weekStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - diffToMon));
+
+  const [openInvoices, pulseTimeEntries, profileRows] = await Promise.all([
     db
       .select()
       .from(tmInvoices)
@@ -74,7 +80,19 @@ export async function getWeeklyPaydayCashPulseQuery(
     db
       .select()
       .from(timeEntries)
-      .where(and(eq(timeEntries.tenantId, tenantId), eq(timeEntries.appId, appId), isNull(timeEntries.archivedAt))),
+      .where(
+        and(
+          eq(timeEntries.tenantId, tenantId),
+          eq(timeEntries.appId, appId),
+          gte(timeEntries.startedAt, weekStart),
+          isNull(timeEntries.archivedAt)
+        )
+      ),
+    db
+      .select({ defaultSuperRatePercent: tmBusinessProfiles.defaultSuperRatePercent })
+      .from(tmBusinessProfiles)
+      .where(and(eq(tmBusinessProfiles.tenantId, tenantId), eq(tmBusinessProfiles.appId, appId)))
+      .limit(1),
   ]);
 
   const today = new Date().toISOString().slice(0, 10);
@@ -86,10 +104,11 @@ export async function getWeeklyPaydayCashPulseQuery(
     else dueReceivables += bal;
   }
 
+  const superRate = Number(profileRows[0]?.defaultSuperRatePercent ?? 12) / 100;
   const accruedWages = round2(
     pulseTimeEntries.reduce((s, t) => s + (t.durationMinutes / 60) * Number(t.hourlyCostSnapshot), 0)
   );
-  const superContribution12Pct = round2(accruedWages * 0.12);
+  const superContribution12Pct = round2(accruedWages * superRate);
   const totalCrewObligation = round2(accruedWages + superContribution12Pct);
   const totalReceivables = round2(dueReceivables + overdueReceivables);
 

@@ -1,5 +1,6 @@
 import { TRPCError, type AnyProcedure } from "@trpc/server";
 import { checkRateLimit } from "@kaesava/core";
+import { pushApprovedTimesheetsToAccountingCommand } from "@tradie-matters/capability-integrations";
 import {
   createContactsRouter,
   createSitesRouter as createCrmSitesRouter,
@@ -89,6 +90,17 @@ export const invoicesRouter = createInvoicesRouter<AnyProcedure>({ tenantProcedu
 export const portalInvoiceRouter = createPortalInvoiceRouter<AnyProcedure>({
   publicProcedure: rateLimitedPortalProc,
 });
-export const timesheetsRouter = createTimesheetsRouter<AnyProcedure>({ tenantProcedure: proc });
+export const timesheetsRouter = createTimesheetsRouter<AnyProcedure>({
+  tenantProcedure: proc,
+  onPushToPayroll: async (ctx, input) => {
+    const reqCtx = ctx as unknown as { env?: Record<string, string | undefined> };
+    return pushApprovedTimesheetsToAccountingCommand(
+      ctx.db,
+      { tenantId: ctx.tenantId, appId: ctx.appId, userId: ctx.userId },
+      reqCtx.env ?? {},
+      input
+    );
+  },
+});
 export const activityRouter = createActivityRouter<AnyProcedure>({ tenantProcedure: proc });
 export const pulseRouter = createPulseRouter<AnyProcedure>({ tenantProcedure: proc });

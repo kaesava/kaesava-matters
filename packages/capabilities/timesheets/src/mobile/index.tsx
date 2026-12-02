@@ -1,45 +1,65 @@
 import React from "react";
-import { View, Text, FlatList, StyleSheet } from "react-native";
-import { DESIGN_TOKENS, MobileSpinner } from "@kaesava/ui/mobile";
-import type { TimesheetEntryViewItem, TimesheetsUiConfig } from "../web/index.js";
+import { StyleSheet, Text, View } from "react-native";
+import { DESIGN_TOKENS, MobileBadge, SettingsCard } from "@kaesava/ui/mobile";
+import { formatDurationHm } from "../summary.js";
+import type { TimesheetSummaryLabels, TimesheetSummaryMetrics } from "../web/index.js";
 
-export function MobileTimesheetsView({
-  config,
-  entries,
-  isLoading,
+export function MobileTimesheetStatusBadge({
+  status,
+  labels,
 }: {
-  config: TimesheetsUiConfig;
-  entries: readonly TimesheetEntryViewItem[];
-  isLoading?: boolean;
+  status: string;
+  labels?: Record<string, string>;
+}) {
+  const variant =
+    status === "APPROVED" || status === "INVOICED"
+      ? "success"
+      : status === "REJECTED"
+        ? "danger"
+        : status === "RUNNING"
+          ? "warning"
+          : "primary";
+  return <MobileBadge variant={variant}>{labels?.[status] ?? status}</MobileBadge>;
+}
+
+export function MobileTimesheetSummaryCard({
+  title,
+  metrics,
+  labels,
+}: {
+  title: string;
+  metrics: TimesheetSummaryMetrics;
+  labels: TimesheetSummaryLabels;
 }) {
   return (
-    <View style={styles.root}>
-      <Text style={styles.title}>{config.pageTitle}</Text>
-      {isLoading ? (
-        <View style={styles.center}><MobileSpinner size="large" /></View>
-      ) : (
-        <FlatList
-          data={[...entries]}
-          keyExtractor={(item) => item.id}
-          ListEmptyComponent={<Text style={styles.empty}>{config.emptyMessage}</Text>}
-          renderItem={({ item }) => (
-            <View style={styles.row}>
-              <Text style={styles.mins}>{item.durationMinutes} min</Text>
-              <Text style={styles.status}>{config.statusLabels?.[item.status] ?? item.status}</Text>
-            </View>
-          )}
-        />
-      )}
-    </View>
+    <SettingsCard title={title}>
+      <View style={styles.grid}>
+        <View style={styles.cell}>
+          <Text style={styles.label}>{labels.totalHours}</Text>
+          <Text style={styles.value}>{formatDurationHm(metrics.totalMinutes)}</Text>
+        </View>
+        <View style={styles.cell}>
+          <Text style={styles.label}>{labels.billableHours}</Text>
+          <Text style={styles.value}>{formatDurationHm(metrics.billableMinutes)}</Text>
+        </View>
+        <View style={styles.cell}>
+          <Text style={styles.label}>{labels.pendingApproval}</Text>
+          <Text style={styles.value}>{String(metrics.pendingCount)}</Text>
+        </View>
+        {metrics.labourCostFormatted !== null ? (
+          <View style={styles.cell}>
+            <Text style={styles.label}>{labels.labourCost}</Text>
+            <Text style={styles.value}>{metrics.labourCostFormatted}</Text>
+          </View>
+        ) : null}
+      </View>
+    </SettingsCard>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: 16, gap: 12, backgroundColor: DESIGN_TOKENS.colors.background },
-  title: { fontSize: 20, fontWeight: "700", color: DESIGN_TOKENS.colors.textPrimary },
-  center: { paddingVertical: 32, alignItems: "center" },
-  empty: { textAlign: "center", color: DESIGN_TOKENS.colors.textMuted, fontSize: 14, paddingVertical: 24 },
-  row: { minHeight: 52, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: DESIGN_TOKENS.colors.surface, borderRadius: 12, marginBottom: 8, flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  mins: { fontSize: 15, fontWeight: "600", color: DESIGN_TOKENS.colors.textPrimary },
-  status: { fontSize: 13, fontWeight: "600", color: DESIGN_TOKENS.colors.accent },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  cell: { minWidth: "44%", flex: 1, gap: 2 },
+  label: { fontSize: 12, color: DESIGN_TOKENS.colors.textMuted },
+  value: { fontSize: 16, fontWeight: "700", color: DESIGN_TOKENS.colors.textPrimary, fontVariant: ["tabular-nums"] },
 });

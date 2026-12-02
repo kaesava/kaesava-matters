@@ -323,7 +323,8 @@ describe("Pulse: Live Job Margin redaction & 12% Payday Super Cash Pulse", () =>
         .mockReturnValueOnce(mockSelectRows([
           { durationMinutes: 600, hourlyCostSnapshot: "50.00" },
           { durationMinutes: 120, hourlyCostSnapshot: "100.00" },
-        ])),
+        ]))
+        .mockReturnValueOnce(mockSelectRows([{ defaultSuperRatePercent: "12.00" }])),
     } as unknown as DbOrTx;
 
     const pulse = await getWeeklyPaydayCashPulseQuery(mockDb, "t1", "a1");

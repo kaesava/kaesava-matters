@@ -24,6 +24,7 @@
     "@kaesava/capability-geo": "workspace:*",
     "@kaesava/capability-notifications": "workspace:*",
     "@kaesava/capability-tenant": "workspace:*",
+    "@kaesava/capability-timesheets": "workspace:*",
     "@kaesava/config": "workspace:*",
     "@kaesava/core": "workspace:*",
     "@kaesava/i18n": "workspace:*",

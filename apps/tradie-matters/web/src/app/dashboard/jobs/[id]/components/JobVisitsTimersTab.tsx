@@ -3,7 +3,11 @@
 import React, { useState } from "react";
 import { Clock, Play, Plus, Square } from "lucide-react";
 import { t } from "@kaesava/i18n";
+import { formatDurationHm } from "@kaesava/capability-timesheets";
+import { TimesheetStatusBadge } from "@kaesava/capability-timesheets/web";
 import { Badge, Button, fmtDateMedium, useDateLocale, useToast } from "@kaesava/ui/web";
+import { authClient } from "../../../../../lib/auth";
+import { getTradieRoleFlags } from "../../../../../lib/permissions";
 import { trpc } from "../../../../../lib/trpc";
 import { VisitFormModal } from "../../../schedule/components/VisitFormModal";
 import { TimeEntryFormModal } from "./TimeEntryFormModal";
@@ -18,12 +22,16 @@ export interface JobVisitItem {
 
 export interface JobTimeEntryItem {
   id: string;
+  userId?: string;
   startedAt: Date | string;
   endedAt: Date | string | null;
   durationMinutes: number | null;
   breakMinutes?: number | null;
   isBillable: boolean;
+  status?: string;
   notes: string | null;
+  workerName?: string | null;
+  workerEmail?: string | null;
 }
 
 export interface JobVisitsTimersTabProps {
@@ -37,6 +45,9 @@ export function JobVisitsTimersTab({ jobId, jobTitle, visits, timeEntries }: Job
   const { success } = useToast();
   const { locale, timeZone } = useDateLocale();
   const utils = trpc.useUtils();
+  const { data: session } = authClient.useSession();
+  const tenantStatus = trpc.getTenantStatus.useQuery(undefined, { enabled: !!session?.user });
+  const flags = getTradieRoleFlags(tenantStatus.data?.role, tenantStatus.data?.appRole);
   const [scheduleOpen, setScheduleOpen] = useState(false);
   const [timeModal, setTimeModal] = useState<{ open: boolean; item: JobTimeEntryItem | null }>({ open: false, item: null });
 
@@ -94,10 +105,12 @@ export function JobVisitsTimersTab({ jobId, jobTitle, visits, timeEntries }: Job
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-bold uppercase text-slate-500">{t("tradieJobs.timeEntriesTitle")}</h3>
-          <Button type="button" size="sm" variant="secondary" onClick={() => setTimeModal({ open: true, item: null })}>
-            <Clock className="w-3.5 h-3.5" />
-            <span>{t("tradieWeb.logTimeAction")}</span>
-          </Button>
+          {flags.canWriteOwnTimesheets ? (
+            <Button type="button" size="sm" variant="secondary" onClick={() => setTimeModal({ open: true, item: null })}>
+              <Clock className="w-3.5 h-3.5" />
+              <span>{t("tradieWeb.logTimeAction")}</span>
+            </Button>
+          ) : null}
         </div>
         {timeEntries.length === 0 ? (
           <p className="text-xs text-slate-500">{t("tradieWeb.noTimeEntriesEmpty")}</p>
@@ -106,15 +119,24 @@ export function JobVisitsTimersTab({ jobId, jobTitle, visits, timeEntries }: Job
             {timeEntries.map((te) => (
               <div key={te.id} className="rounded-lg border border-slate-200 bg-white px-4 py-3 flex items-center justify-between text-xs">
                 <div>
-                  <span className="font-medium text-slate-900 dark:text-slate-100">{fmtDateMedium(te.startedAt, timeZone, locale)}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-semibold text-slate-900 dark:text-slate-100">{te.workerName || te.workerEmail || t("common.user")}</span>
+                    <span className="text-slate-500">{fmtDateMedium(te.startedAt, timeZone, locale)}</span>
+                  </div>
                   {te.notes && <p className="text-slate-500 mt-0.5">{te.notes}</p>}
                 </div>
                 <div className="flex items-center gap-2">
+                  {te.status ? <TimesheetStatusBadge status={te.status} /> : null}
                   <Badge variant={te.isBillable ? "success" : "warning"}>{te.isBillable ? t("tradieWeb.billableBadge") : t("tradieWeb.nonBillableBadge")}</Badge>
-                  <span className="font-mono font-bold text-[#1B2B4B]">{t("tradieWeb.durationMinutes", { minutes: String(te.durationMinutes ?? 0) })}</span>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => setTimeModal({ open: true, item: te })}>
-                    {t("common.edit")}
-                  </Button>
+                  <span className="font-mono font-bold text-[#1B2B4B]">{formatDurationHm(te.durationMinutes ?? 0)}</span>
+                  {(flags.canWriteOwnTimesheets &&
+                    (flags.isOwner ||
+                      (te.status !== "INVOICED" &&
+                        (flags.canApproveTimesheets || (te.userId === session?.user?.id && te.status !== "APPROVED"))))) ? (
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setTimeModal({ open: true, item: te })}>
+                      {t("common.edit")}
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ))}
@@ -123,7 +145,14 @@ export function JobVisitsTimersTab({ jobId, jobTitle, visits, timeEntries }: Job
       </div>
 
       <VisitFormModal isOpen={scheduleOpen} onClose={() => { setScheduleOpen(false); void utils.jobs.getDetail.invalidate({ id: jobId }); }} target={{ jobId, title: jobTitle }} />
-      <TimeEntryFormModal isOpen={timeModal.open} onClose={() => setTimeModal({ open: false, item: null })} jobId={jobId} initial={timeModal.item} />
+      <TimeEntryFormModal
+        isOpen={timeModal.open}
+        onClose={() => setTimeModal({ open: false, item: null })}
+        jobId={jobId}
+        initial={timeModal.item}
+        canLogForCrew={flags.canLogForCrew}
+        isOwner={flags.isOwner}
+      />
     </div>
   );
 }

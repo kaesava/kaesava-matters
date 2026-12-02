@@ -54,13 +54,16 @@ export function createFieldRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       const access = await resolveTradieAccessContext(c.db, c);
       await assertJobVisible(c.db, access, input.id);
       const rows = await listTimeEntriesQuery(c.db, c.tenantId, c.appId, input.id);
-      return access.canReadCostRates ? rows : rows.map((r) => ({ ...r, hourlyCostSnapshot: null }));
+      const scoped = access.isTradie ? rows.filter((r) => r.userId === c.userId) : rows;
+      return access.canReadCostRates ? scoped : scoped.map((r) => ({ ...r, hourlyCostSnapshot: null }));
     }),
     logManualTime: deps.tenantProcedure.input(LogManualTimeEntryInput).mutation(async ({ ctx, input }) => {
       const c = requireTradieCtx(ctx);
       assertTradiePermission(c, "timesheets:write");
-      const access = await resolveTradieAccessContext(c.db, c);
-      await assertJobVisible(c.db, access, input.jobId);
+      if (input.jobId) {
+        const access = await resolveTradieAccessContext(c.db, c);
+        await assertJobVisible(c.db, access, input.jobId);
+      }
       return logManualTimeEntryCommand(c.db, c, input);
     }),
     updateTimeEntry: deps.tenantProcedure.input(UpdateTimeEntryInput).mutation(async ({ ctx, input }) => {

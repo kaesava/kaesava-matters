@@ -44,8 +44,9 @@ export type CheckOutVisitInputType = z.infer<typeof CheckOutVisitInput>;
 
 export const LogManualTimeEntryInput = z
   .object({
-    jobId: z.string().uuid(),
+    jobId: z.string().uuid().nullable().optional(),
     visitId: z.string().uuid().nullable().optional(),
+    targetUserId: z.string().uuid().optional(),
     startedAt: z.string().datetime(),
     endedAt: z.string().datetime(),
     breakMinutes: z.number().int().min(0).max(480).default(0),
@@ -59,6 +60,9 @@ export type LogManualTimeEntryInputType = z.infer<typeof LogManualTimeEntryInput
 export const UpdateTimeEntryInput = z
   .object({
     id: z.string().uuid(),
+    jobId: z.string().uuid().nullable().optional(),
+    visitId: z.string().uuid().nullable().optional(),
+    targetUserId: z.string().uuid().optional(),
     startedAt: z.string().datetime(),
     endedAt: z.string().datetime(),
     breakMinutes: z.number().int().min(0).max(480).default(0),

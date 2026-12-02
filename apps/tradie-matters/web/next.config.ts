@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
     "@kaesava/capability-geo",
     "@kaesava/capability-notifications",
     "@kaesava/capability-tenant",
+    "@kaesava/capability-timesheets",
     "@tradie-matters/capability-operations",
     "@tradie-matters/capability-integrations",
   ],

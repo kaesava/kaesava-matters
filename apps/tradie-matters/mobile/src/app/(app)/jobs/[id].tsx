@@ -159,7 +159,13 @@ export default function JobDetailScreen() {
                   tenantId={tenantId}
                   userId={userId}
                   visitId={activeVisit?.id}
-                  activeCheckInIso={openEntry ? new Date(openEntry.startedAt).toISOString() : null}
+                  activeCheckInIso={
+                    openEntry
+                      ? new Date(openEntry.startedAt).toISOString()
+                      : activeVisit?.status === "CHECKED_IN" && "actualCheckInAt" in activeVisit && activeVisit.actualCheckInAt
+                        ? new Date(activeVisit.actualCheckInAt as string).toISOString()
+                        : null
+                  }
                 />
                 <JobNotesCard
                   tenantId={tenantId}
@@ -181,15 +187,33 @@ export default function JobDetailScreen() {
             ) : null}
 
             {activeTab === "visits" ? (
-              <SettingsCard title={t("tradieJobs.visitsTab")}>
-                {data.visits.map((v) => (
-                  <ReadOnlyField
-                    key={v.id}
-                    label={`${v.title || t("tradieJobs.scheduleVisitAction")} · ${v.status}`}
-                    value={formatDate(v.scheduledStart)}
-                  />
-                ))}
-              </SettingsCard>
+              <>
+                <SettingsCard title={t("tradieJobs.visitsTab")}>
+                  {data.visits.map((v) => (
+                    <ReadOnlyField
+                      key={v.id}
+                      label={`${v.title || t("tradieJobs.scheduleVisitAction")} · ${v.status}`}
+                      value={formatDate(v.scheduledStart)}
+                    />
+                  ))}
+                </SettingsCard>
+                <SettingsCard title={t("tradieJobs.timeEntriesTitle")}>
+                  {data.timeEntries.length === 0 ? (
+                    <Text style={styles.photoSub}>{t("tradieMobile.emptyTimesheets")}</Text>
+                  ) : (
+                    data.timeEntries.map((te) => {
+                      const entry = te as typeof te & { isBillable?: boolean; durationMinutes?: number };
+                      return (
+                        <ReadOnlyField
+                          key={te.id}
+                          label={`${formatDate(te.startedAt)} · ${entry.isBillable !== false ? t("tradieMobile.billableLabel") : t("tradieMobile.nonBillableLabel")}`}
+                          value={`${((entry.durationMinutes ?? 0) / 60).toFixed(1)}h`}
+                        />
+                      );
+                    })
+                  )}
+                </SettingsCard>
+              </>
             ) : null}
 
             {activeTab === "variations" ? (

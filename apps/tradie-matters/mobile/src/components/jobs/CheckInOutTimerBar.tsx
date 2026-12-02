@@ -58,11 +58,12 @@ export function CheckInOutTimerBar({ tenantId, userId, visitId, activeCheckInIso
     const coords = await getCurrentCoordinates();
     const isCheckedIn = Boolean(localCheckInIso);
     const procedure = isCheckedIn ? "field.checkOutVisit" : "field.checkInVisit";
+    const coordsPayload = coords ? { latitude: String(coords.lat), longitude: String(coords.lng) } : {};
     const payload = {
       visitId,
       timestamp,
-      isBillable: true,
-      ...(coords ? { lat: coords.lat, lng: coords.lng } : {}),
+      ...(isCheckedIn ? { isBillable: true } : {}),
+      ...coordsPayload,
     };
     if (!isOnline) {
       await enqueueMutation({ tenantId, userId, procedure, payload });
@@ -71,10 +72,10 @@ export function CheckInOutTimerBar({ tenantId, userId, visitId, activeCheckInIso
       void syncNow();
       return;
     }
-    if (isCheckedIn) checkOutMut.mutate({ visitId, timestamp, isBillable: true });
+    if (isCheckedIn) checkOutMut.mutate({ visitId, timestamp, isBillable: true, ...coordsPayload });
     else {
       setLocalCheckInIso(timestamp);
-      checkInMut.mutate({ visitId, timestamp });
+      checkInMut.mutate({ visitId, timestamp, ...coordsPayload });
     }
   };
 

@@ -8,6 +8,7 @@ import {
   contacts,
   tmInvoiceLines,
   tmInvoices,
+  timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import { evaluateTaxInvoiceCompliance } from "./tax-invoice-rules.js";
@@ -383,5 +384,16 @@ export async function voidInvoiceCommand(
     })
     .where(eq(tmInvoices.id, invoiceId))
     .returning();
+
+  await db
+    .update(timeEntries)
+    .set({
+      invoicedInInvoiceId: null,
+      status: "APPROVED",
+      updatedAt: now,
+      updatedBy: ctx.userId,
+    })
+    .where(and(eq(timeEntries.invoicedInInvoiceId, invoiceId), eq(timeEntries.tenantId, ctx.tenantId)));
+
   return updated;
 }

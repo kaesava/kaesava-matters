@@ -575,6 +575,13 @@
       "when": 1785568800000,
       "tag": "0082_tm_rbac_visibility_and_toggles",
       "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1785655200000,
+      "tag": "0083_time_entries_indexes_and_lifecycle",
+      "breakpoints": true
     }
   ]
 }

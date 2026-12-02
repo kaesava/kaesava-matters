@@ -1,10 +1,17 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { timeEntries, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import {
+  archiveTimeEntryCommand,
+  createTimeEntryCommand,
+  updateTimeEntryCommand as ring2UpdateTimeEntryCommand,
+} from "@kaesava/capability-timesheets";
+import { timeEntries, tmJobVisits, type DbOrTx } from "@kaesava/db/rings/tradie-matters";
+import { tradieRolePolicy } from "../rbac/policy.js";
 import type {
   DeleteTimeEntryInputType,
   LogManualTimeEntryInputType,
   UpdateTimeEntryInputType,
 } from "./schemas.js";
+import { resolveRateSnapshots } from "./timers.js";
 
 export interface TimeEntryActor {
   tenantId: string;
@@ -14,19 +21,27 @@ export interface TimeEntryActor {
   appRole?: string | null;
 }
 
-function computeDurationMinutes(startedAt: Date, endedAt: Date, breakMinutes: number): number {
-  const diffMs = endedAt.getTime() - startedAt.getTime();
-  if (diffMs <= 0) {
-    throw new Error("End time must be after start time");
-  }
-  const grossMinutes = Math.round(diffMs / 60_000);
-  return Math.max(0, grossMinutes - breakMinutes);
-}
-
-function isOwnerOrAdmin(role: string | null, appRole?: string | null): boolean {
-  const baseUpper = (role ?? "").toUpperCase();
-  const appUpper = (appRole ?? "").toUpperCase();
-  return baseUpper === "OWNER" || appUpper === "ADMIN";
+async function assertVisitBelongsToJob(
+  db: DbOrTx,
+  tenantId: string,
+  jobId: string | null | undefined,
+  visitId: string | null | undefined
+) {
+  if (!visitId) return;
+  if (!jobId) throw new Error("A job must be selected when linking a visit.");
+  const [visit] = await db
+    .select({ id: tmJobVisits.id })
+    .from(tmJobVisits)
+    .where(
+      and(
+        eq(tmJobVisits.id, visitId),
+        eq(tmJobVisits.jobId, jobId),
+        eq(tmJobVisits.tenantId, tenantId),
+        isNull(tmJobVisits.archivedAt)
+      )
+    )
+    .limit(1);
+  if (!visit) throw new Error("Visit does not belong to the selected job.");
 }
 
 export async function logManualTimeEntryCommand(
@@ -34,30 +49,33 @@ export async function logManualTimeEntryCommand(
   actor: TimeEntryActor,
   input: LogManualTimeEntryInputType
 ) {
-  const startedAt = new Date(input.startedAt);
-  const endedAt = new Date(input.endedAt);
-  const durationMinutes = computeDurationMinutes(startedAt, endedAt, input.breakMinutes);
+  const canWriteAll = tradieRolePolicy.can(actor.role, actor.appRole, "timesheets:write_all");
+  const targetUserId = input.targetUserId ?? actor.userId;
+  if (targetUserId !== actor.userId && !canWriteAll) {
+    throw new Error("You can only log time entries for yourself.");
+  }
+  await assertVisitBelongsToJob(db, actor.tenantId, input.jobId, input.visitId);
+  const rates = await resolveRateSnapshots(db, {
+    tenantId: actor.tenantId,
+    appId: actor.appId,
+    userId: targetUserId,
+  });
 
-  const [created] = await db
-    .insert(timeEntries)
-    .values({
-      tenantId: actor.tenantId,
-      appId: actor.appId,
-      entityType: "WORK_ORDER", entityId: input.jobId,
-      subEntityId: input.visitId ?? null,
-      userId: actor.userId,
-      startedAt,
-      endedAt,
-      durationMinutes,
-      breakMinutes: input.breakMinutes,
-      isBillable: input.isBillable,
-      notes: input.notes ?? null,
-      createdBy: actor.userId,
-      updatedBy: actor.userId,
-    })
-    .returning();
-
-  return created;
+  const { entry, hasOverlap } = await createTimeEntryCommand(db, actor, {
+    entityType: "WORK_ORDER",
+    entityId: input.jobId ?? null,
+    subEntityId: input.visitId ?? null,
+    targetUserId,
+    startedAt: input.startedAt,
+    endedAt: input.endedAt,
+    durationMinutes: 0,
+    breakMinutes: input.breakMinutes,
+    isBillable: input.jobId ? input.isBillable : false,
+    hourlyCostSnapshot: rates.hourlyCostSnapshot,
+    hourlyChargeSnapshot: rates.hourlyChargeSnapshot,
+    notes: input.notes ?? null,
+  });
+  return { ...entry, hasOverlap };
 }
 
 export async function updateTimeEntryCommand(
@@ -77,36 +95,47 @@ export async function updateTimeEntryCommand(
       )
     )
     .limit(1);
+  if (!existing) throw new Error("Time entry not found.");
 
-  if (!existing) throw new Error("Time entry not found");
-  const isAdmin = isOwnerOrAdmin(actor.role, actor.appRole);
-  if (existing.userId !== actor.userId && !isAdmin) {
-    throw new Error("You can only edit your own time entries");
+  const canWriteAll = tradieRolePolicy.can(actor.role, actor.appRole, "timesheets:write_all");
+  const isOwner = (actor.role ?? "").toUpperCase() === "OWNER";
+  if (existing.userId !== actor.userId && !canWriteAll) {
+    throw new Error("You can only edit your own time entries.");
   }
-  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isAdmin) {
-    throw new Error("Approved or invoiced time entries cannot be edited");
+  if (input.targetUserId && input.targetUserId !== existing.userId && !canWriteAll) {
+    throw new Error("You cannot reassign time entries to another worker.");
+  }
+  if (existing.status === "APPROVED" && !canWriteAll) {
+    throw new Error("Approved time entries cannot be edited.");
   }
 
-  const startedAt = new Date(input.startedAt);
-  const endedAt = new Date(input.endedAt);
-  const durationMinutes = computeDurationMinutes(startedAt, endedAt, input.breakMinutes);
+  const nextJobId = input.jobId !== undefined ? input.jobId : existing.entityId;
+  await assertVisitBelongsToJob(db, actor.tenantId, nextJobId, input.visitId);
 
-  const [updated] = await db
-    .update(timeEntries)
-    .set({
-      startedAt,
-      endedAt,
-      durationMinutes,
+  const targetUserId = input.targetUserId ?? existing.userId;
+  const rates =
+    targetUserId !== existing.userId
+      ? await resolveRateSnapshots(db, { tenantId: actor.tenantId, appId: actor.appId, userId: targetUserId })
+      : undefined;
+
+  const { entry, hasOverlap } = await ring2UpdateTimeEntryCommand(
+    db,
+    actor,
+    {
+      id: input.id,
+      ...(input.jobId !== undefined ? { entityId: input.jobId } : {}),
+      ...(input.visitId !== undefined ? { subEntityId: input.visitId } : {}),
+      targetUserId,
+      startedAt: input.startedAt,
+      endedAt: input.endedAt,
       breakMinutes: input.breakMinutes,
-      isBillable: input.isBillable,
+      isBillable: nextJobId ? input.isBillable : false,
+      ...(rates ? rates : {}),
       notes: input.notes ?? null,
-      updatedBy: actor.userId,
-      updatedAt: new Date(),
-    })
-    .where(eq(timeEntries.id, existing.id))
-    .returning();
-
-  return updated;
+    },
+    { canForceEditInvoiced: isOwner }
+  );
+  return { ...entry, hasOverlap };
 }
 
 export async function deleteTimeEntryCommand(
@@ -126,20 +155,16 @@ export async function deleteTimeEntryCommand(
       )
     )
     .limit(1);
+  if (!existing) throw new Error("Time entry not found.");
 
-  if (!existing) throw new Error("Time entry not found");
-  const isAdmin = isOwnerOrAdmin(actor.role, actor.appRole);
-  if (existing.userId !== actor.userId && !isAdmin) {
-    throw new Error("You can only delete your own time entries");
+  const canWriteAll = tradieRolePolicy.can(actor.role, actor.appRole, "timesheets:write_all");
+  const isOwner = (actor.role ?? "").toUpperCase() === "OWNER";
+  if (existing.userId !== actor.userId && !canWriteAll) {
+    throw new Error("You can only delete your own time entries.");
   }
-  if ((existing.status === "APPROVED" || existing.invoicedInInvoiceId) && !isAdmin) {
-    throw new Error("Approved or invoiced time entries cannot be deleted");
+  if (existing.status === "APPROVED" && !canWriteAll) {
+    throw new Error("Approved time entries cannot be deleted.");
   }
 
-  await db
-    .update(timeEntries)
-    .set({ archivedAt: new Date(), updatedBy: actor.userId, updatedAt: new Date() })
-    .where(eq(timeEntries.id, existing.id));
-
-  return { id: existing.id, archived: true };
+  return archiveTimeEntryCommand(db, actor, existing.id, { canForceEditInvoiced: isOwner });
 }

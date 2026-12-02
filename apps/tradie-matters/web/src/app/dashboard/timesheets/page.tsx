@@ -1,88 +1,206 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Check } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { Badge, Button, GenericListView, type GenericListColumn, useToast } from "@kaesava/ui/web";
-import { useLocale } from "../../../providers/LocaleProvider";
+import { TimesheetSummaryStrip } from "@kaesava/capability-timesheets/web";
+import { formatCurrency, useCurrencyLocale, useToast } from "@kaesava/ui/web";
+import { authClient } from "../../../lib/auth";
+import { getTradieRoleFlags } from "../../../lib/permissions";
 import { trpc } from "../../../lib/trpc";
+import { TimeEntryFormModal } from "../jobs/[id]/components/TimeEntryFormModal";
+import { TimesheetRejectModal } from "./components/TimesheetRejectModal";
+import { TimesheetsFilterBar, type PayPeriodPreset, type TimesheetViewMode } from "./components/TimesheetsFilterBar";
+import { TimesheetsHeaderBar } from "./components/TimesheetsHeaderBar";
+import { TimesheetsListTable, type TimesheetRowItem } from "./components/TimesheetsListTable";
+import { TimesheetsWeeklyGrid } from "./components/TimesheetsWeeklyGrid";
+
+function getPeriodRange(preset: PayPeriodPreset): { dateFrom: string; dateTo: string; weekDays: string[] } {
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMon = (day + 6) % 7;
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon);
+  if (preset === "LAST_WEEK") mon.setDate(mon.getDate() - 7);
+  if (preset === "FORTNIGHT") mon.setDate(mon.getDate() - 7);
+  const daysCount = preset === "FORTNIGHT" ? 14 : 7;
+  const end = new Date(mon);
+  end.setDate(mon.getDate() + daysCount);
+  const weekDays = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mon);
+    d.setDate(mon.getDate() + i);
+    return d.toISOString().slice(0, 10);
+  });
+  return { dateFrom: mon.toISOString(), dateTo: end.toISOString(), weekDays };
+}
 
 export default function TimesheetsPage() {
-  const { success } = useToast();
-  const { fmtDateMedium } = useLocale();
+  const { success, error: toastError } = useToast();
+  const { currency, locale } = useCurrencyLocale();
   const utils = trpc.useUtils();
+  const { data: session } = authClient.useSession();
+  const tenantStatus = trpc.getTenantStatus.useQuery(undefined, { enabled: !!session?.user });
+  const flags = getTradieRoleFlags(tenantStatus.data?.role, tenantStatus.data?.appRole);
+
+  const [period, setPeriod] = useState<PayPeriodPreset>("THIS_WEEK");
   const [search, setSearch] = useState("");
-  const listQuery = trpc.timesheets.list.useQuery();
-  const approveMut = trpc.timesheets.approve.useMutation({
-    onSuccess: async () => {
-      await utils.timesheets.list.invalidate();
-      success(t("tradieWeb.timesheetUpdatedSuccess"));
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [billableFilter, setBillableFilter] = useState("ALL");
+  const [viewMode, setViewMode] = useState<TimesheetViewMode>("LIST");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [formModal, setFormModal] = useState<{ open: boolean; item: TimesheetRowItem | null }>({ open: false, item: null });
+  const [rejectId, setRejectId] = useState<string | null>(null);
+
+  const { dateFrom, dateTo, weekDays } = useMemo(() => getPeriodRange(period), [period]);
+  const filterInput = useMemo(
+    () => ({
+      dateFrom,
+      dateTo,
+      ...(statusFilter !== "ALL" ? { status: statusFilter } : {}),
+      ...(billableFilter === "BILLABLE" ? { isBillable: true } : billableFilter === "NON_BILLABLE" ? { isBillable: false } : {}),
+    }),
+    [dateFrom, dateTo, statusFilter, billableFilter]
+  );
+
+  const listQuery = trpc.timesheets.list.useQuery(filterInput);
+  const summaryQuery = trpc.timesheets.getPeriodSummary.useQuery(filterInput);
+  const connectionsQuery = trpc.accounting.listConnections.useQuery(undefined, { enabled: flags.canExportPayroll });
+  const activeProvider = (connectionsQuery.data?.[0]?.provider ?? null) as "XERO" | "MYOB" | "QBO" | null;
+
+  const invalidateAll = async () => {
+    await Promise.all([utils.timesheets.list.invalidate(), utils.timesheets.getPeriodSummary.invalidate()]);
+    setSelectedIds([]);
+  };
+
+  const approveMut = trpc.timesheets.approve.useMutation({ onSuccess: invalidateAll });
+  const rejectMut = trpc.timesheets.reject.useMutation({ onSuccess: async () => { setRejectId(null); await invalidateAll(); } });
+  const unapproveMut = trpc.timesheets.unapprove.useMutation({ onSuccess: invalidateAll });
+  const bulkApproveMut = trpc.timesheets.bulkApprove.useMutation({ onSuccess: invalidateAll });
+  const billableMut = trpc.timesheets.setBillable.useMutation({ onSuccess: invalidateAll });
+  const startTimerMut = trpc.timesheets.startTimer.useMutation({ onSuccess: invalidateAll });
+  const stopTimerMut = trpc.timesheets.stopTimer.useMutation({ onSuccess: invalidateAll });
+  const pushPayrollMut = trpc.timesheets.pushToPayroll.useMutation({
+    onSuccess: (res) => {
+      success(`${t("tradiePulse.payrollPushedToast")} (${res.pushedEntries})`);
+      void invalidateAll();
     },
+    onError: (err) => toastError(err.message),
   });
 
   const rows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return (listQuery.data ?? [])
-      .filter((r) =>
-        !q ||
-        (r.workerName ?? "").toLowerCase().includes(q) ||
-        (r.jobNumber ?? "").toLowerCase().includes(q) ||
-        (r.jobTitle ?? "").toLowerCase().includes(q),
+      .filter(
+        (r) =>
+          !q ||
+          (r.workerName ?? "").toLowerCase().includes(q) ||
+          (r.jobNumber ?? "").toLowerCase().includes(q) ||
+          (r.jobTitle ?? "").toLowerCase().includes(q) ||
+          (r.entry.notes ?? "").toLowerCase().includes(q)
       )
       .map((r) => ({ ...r, id: r.entry.id }));
   }, [listQuery.data, search]);
 
-  type Row = (typeof rows)[number];
+  const runningEntry =
+    summaryQuery.data?.runningEntry ??
+    (listQuery.data ?? []).find((r) => r.entry.userId === session?.user?.id && r.entry.status === "RUNNING")?.entry ??
+    null;
 
-  const columns: GenericListColumn<Row>[] = [
-    { key: "worker", header: t("tradieWeb.crewMemberLabel"), sortValue: (r) => r.workerName || r.workerEmail || "", render: (r) => <span className="font-medium text-slate-900 dark:text-slate-100">{r.workerName || r.workerEmail || "-"}</span> },
-    { key: "job", header: t("tradieWeb.selectJobLabel"), sortValue: (r) => r.jobNumber ?? "", render: (r) => <span className="text-slate-600 dark:text-slate-300">{r.jobNumber ? `${r.jobNumber} — ${r.jobTitle ?? ""}` : "-"}</span> },
-    { key: "date", header: t("tradieWeb.visitDateLabel"), align: "center", sortValue: (r) => String(r.entry.startedAt), render: (r) => <span className="text-xs text-slate-500">{fmtDateMedium(r.entry.startedAt)}</span> },
-    { key: "duration", header: t("tradieWeb.durationHeader"), align: "right", sortValue: (r) => r.entry.durationMinutes ?? 0, render: (r) => <span className="font-mono tabular-nums">{t("tradieWeb.durationMinutes", { minutes: String(r.entry.durationMinutes ?? 0) })}</span> },
-    {
-      key: "status",
-      header: t("tradieJobs.statusLabel"),
-      align: "center",
-      sortValue: (r) => (r.entry.isBillable ? 1 : 0),
-      render: (r) => (
-        <Badge variant={r.entry.isBillable ? "success" : "warning"}>
-          {r.entry.isBillable ? t("tradieWeb.billableBadge") : t("tradieWeb.nonBillableBadge")}
-        </Badge>
-      ),
-    },
-    {
-      key: "actions",
-      header: t("common.actions"),
-      align: "center",
-      render: (r) => (
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          disabled={approveMut.isPending}
-          onClick={() => approveMut.mutate({ entryId: r.entry.id, isBillable: !r.entry.isBillable })}
-        >
-          <Check className="w-3.5 h-3.5" />
-          <span>{r.entry.isBillable ? t("tradieWeb.markNonBillableAction") : t("tradieWeb.approveBillableAction")}</span>
-        </Button>
-      ),
-    },
-  ];
+  const handleExportCsv = async () => {
+    const csv = await utils.timesheets.exportCsv.fetch(filterInput);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `timesheets-${dateFrom.slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const summary = summaryQuery.data;
+  const isMutating = approveMut.isPending || rejectMut.isPending || unapproveMut.isPending || bulkApproveMut.isPending || billableMut.isPending;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100">{t("tradiePulse.timesheets")}</h1>
-        <p className="text-sm text-slate-500 mt-1">{t("tradieWeb.timesheetsSubtitle")}</p>
-      </div>
-      <GenericListView
-        items={rows}
-        columns={columns}
-        isLoading={listQuery.isLoading}
-        searchValue={search}
+    <div className="space-y-5">
+      <TimesheetsHeaderBar
+        runningEntry={runningEntry}
+        canWrite={flags.canWriteOwnTimesheets}
+        canExport={flags.canExportPayroll}
+        canPushPayroll={Boolean(activeProvider)}
+        isTimerPending={startTimerMut.isPending || stopTimerMut.isPending}
+        isExportPending={false}
+        isPushPending={pushPayrollMut.isPending}
+        onStartTimer={() => startTimerMut.mutate({})}
+        onStopTimer={(id) => stopTimerMut.mutate({ id, breakMinutes: 0 })}
+        onOpenLogModal={() => setFormModal({ open: true, item: null })}
+        onExportCsv={() => void handleExportCsv()}
+        onPushToPayroll={() => activeProvider && pushPayrollMut.mutate({ provider: activeProvider, dateFrom, dateTo })}
+      />
+
+      {summary ? (
+        <TimesheetSummaryStrip
+          metrics={{
+            totalMinutes: summary.totalMinutes,
+            billableMinutes: summary.billableMinutes,
+            pendingCount: summary.pendingCount,
+            overtimeMinutes: summary.overtimeMinutes,
+            labourCostFormatted: summary.labourCost !== null ? formatCurrency(summary.labourCost, locale, currency) : null,
+          }}
+          labels={{
+            totalHours: t("timesheets.totalHours"),
+            billableHours: t("timesheets.billableHours"),
+            pendingApproval: t("timesheets.pendingApproval"),
+            overtimeHours: t("timesheets.overtimeHours"),
+            labourCost: t("timesheets.labourCost"),
+          }}
+        />
+      ) : null}
+
+      <TimesheetsFilterBar
+        period={period}
+        onPeriodChange={setPeriod}
+        search={search}
         onSearchChange={setSearch}
-        searchPlaceholder={t("common.searchPlaceholder")}
-        emptyMessage={t("tradieWeb.noTimeEntriesEmpty")}
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        billableFilter={billableFilter}
+        onBillableFilterChange={setBillableFilter}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
+      />
+
+      {viewMode === "LIST" ? (
+        <TimesheetsListTable
+          rows={rows}
+          isLoading={listQuery.isLoading}
+          canApprove={flags.canApproveTimesheets}
+          canWrite={flags.canWriteOwnTimesheets}
+          isOwner={flags.isOwner}
+          currentUserId={session?.user?.id ?? ""}
+          selectedIds={selectedIds}
+          onToggleSelect={(id) => setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
+          onBulkApprove={() => bulkApproveMut.mutate({ ids: selectedIds })}
+          onApprove={(entryId) => approveMut.mutate({ entryId })}
+          onReject={(entryId) => setRejectId(entryId)}
+          onUnapprove={(entryId) => unapproveMut.mutate({ entryId })}
+          onToggleBillable={(entryId, isBillable) => billableMut.mutate({ entryId, isBillable })}
+          onEdit={(row) => setFormModal({ open: true, item: row })}
+          isMutating={isMutating}
+        />
+      ) : (
+        <TimesheetsWeeklyGrid workers={summary?.workers ?? []} weekDays={weekDays} />
+      )}
+
+      <TimeEntryFormModal
+        isOpen={formModal.open}
+        onClose={() => setFormModal({ open: false, item: null })}
+        initial={formModal.item?.entry ?? null}
+        canLogForCrew={flags.canLogForCrew}
+        isOwner={flags.isOwner}
+      />
+      <TimesheetRejectModal
+        isOpen={Boolean(rejectId)}
+        isPending={rejectMut.isPending}
+        onClose={() => setRejectId(null)}
+        onConfirm={(rejectionReason) => rejectId && rejectMut.mutate({ entryId: rejectId, rejectionReason: rejectionReason || null })}
       />
     </div>
   );

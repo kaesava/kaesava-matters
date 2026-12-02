@@ -25,6 +25,8 @@ export const timeEntries = pgTable("time_entries", {
   hourlyCostSnapshot: numeric("hourly_cost_snapshot", { precision: 10, scale: 2 }).notNull().default("0.00"),
   hourlyChargeSnapshot: numeric("hourly_charge_snapshot", { precision: 10, scale: 2 }).notNull().default("0.00"),
   invoicedInInvoiceId: uuid("invoiced_in_invoice_id"),
+  rejectionReason: text("rejection_reason"),
+  payrollExportedAt: timestamp("payroll_exported_at", { withTimezone: true }),
   notes: text("notes"),
   clientMutationId: varchar("client_mutation_id", { length: 120 }),
   metadata: jsonb("metadata").$type<Record<string, unknown>>(),

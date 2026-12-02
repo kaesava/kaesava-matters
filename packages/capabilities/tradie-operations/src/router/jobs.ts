@@ -39,6 +39,7 @@ export function createJobsRouter<TProc>(deps: CreateTradieRouterDeps<TProc>) {
       await assertJobVisible(c.db, access, input.id);
       return getJobDetailQuery(c.db, c.tenantId, c.appId, input.id, {
         canReadCostRates: access.canReadCostRates,
+        onlyUserId: access.isTradie ? c.userId : undefined,
       });
     }),
     create: deps.tenantProcedure.input(CreateJobInput).mutation(async ({ ctx, input }) => {

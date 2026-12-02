@@ -33,6 +33,7 @@
     }
   },
   "dependencies": {
+    "@kaesava/capability-timesheets": "workspace:*",
     "@kaesava/config": "workspace:*",
     "@kaesava/core": "workspace:*",
     "@kaesava/db": "workspace:*",

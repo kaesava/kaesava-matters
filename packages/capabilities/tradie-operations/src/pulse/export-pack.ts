@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   tmCreditNotes,
   tmInvoicePayments,
@@ -26,7 +26,17 @@ export async function buildAccountantExportPackQuery(
     db.select().from(tmInvoicePayments).where(and(eq(tmInvoicePayments.tenantId, tenantId), eq(tmInvoicePayments.appId, appId), isNull(tmInvoicePayments.archivedAt))),
     db.select().from(tmCreditNotes).where(and(eq(tmCreditNotes.tenantId, tenantId), eq(tmCreditNotes.appId, appId), isNull(tmCreditNotes.archivedAt))),
     db.select().from(tmInvoiceRefunds).where(and(eq(tmInvoiceRefunds.tenantId, tenantId), eq(tmInvoiceRefunds.appId, appId), isNull(tmInvoiceRefunds.archivedAt))),
-    db.select().from(timeEntries).where(and(eq(timeEntries.tenantId, tenantId), eq(timeEntries.appId, appId), isNull(timeEntries.archivedAt))),
+    db
+      .select()
+      .from(timeEntries)
+      .where(
+        and(
+          eq(timeEntries.tenantId, tenantId),
+          eq(timeEntries.appId, appId),
+          inArray(timeEntries.status, ["APPROVED", "INVOICED"]),
+          isNull(timeEntries.archivedAt)
+        )
+      ),
   ]);
 
   const totalSalesIncGst = invoices
@@ -64,8 +74,21 @@ export async function buildAccountantExportPackQuery(
       ]
     ),
     "Approved_Timesheets.csv": toCsv(
-      ["EntryId", "JobId", "UserId", "StartedAt", "DurationMinutes", "IsBillable", "HourlyCost", "HourlyCharge"],
-      exportedTimeEntries.map((t) => [t.id, t.entityId, t.userId, t.startedAt.toISOString(), t.durationMinutes, t.isBillable, t.hourlyCostSnapshot, t.hourlyChargeSnapshot])
+      ["EntryId", "JobId", "UserId", "StartedAt", "DurationMinutes", "BreakMinutes", "Status", "IsBillable", "HourlyCost", "HourlyCharge", "InvoiceId", "PayrollExportedAt"],
+      exportedTimeEntries.map((t) => [
+        t.id,
+        t.entityId,
+        t.userId,
+        t.startedAt.toISOString(),
+        t.durationMinutes,
+        t.breakMinutes,
+        t.status,
+        t.isBillable,
+        t.hourlyCostSnapshot,
+        t.hourlyChargeSnapshot,
+        t.invoicedInInvoiceId ?? "",
+        t.payrollExportedAt ? t.payrollExportedAt.toISOString() : "",
+      ])
     ),
   };
 }

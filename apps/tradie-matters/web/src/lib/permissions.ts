@@ -22,5 +22,9 @@ export function getTradieRoleFlags(baseRole?: string | null, appRole?: string | 
     isOwnerOrAdmin: effectiveRole === "OWNER" || effectiveRole === "ADMIN",
     isTradie: effectiveRole === "TRADIE",
     isBookkeeper: effectiveRole === "BOOKKEEPER",
+    canApproveTimesheets: effectiveRole === "OWNER" || effectiveRole === "ADMIN",
+    canLogForCrew: effectiveRole === "OWNER" || effectiveRole === "ADMIN",
+    canExportPayroll: effectiveRole === "OWNER" || effectiveRole === "ADMIN" || effectiveRole === "BOOKKEEPER",
+    canWriteOwnTimesheets: effectiveRole !== "BOOKKEEPER",
   };
 }

@@ -14,6 +14,7 @@ import {
 import { createInvoiceCommand, sendInvoiceCommand, type InvoiceCommandContext } from "./commands.js";
 import { getCustomerAvailableCreditQuery, recordInvoicePaymentCommand } from "./payments-credits.js";
 import type { InvoiceLineInputType } from "./schemas.js";
+import { tradieRolePolicy } from "../rbac/policy.js";
 
 async function collectAcceptedQuoteLines(db: DbOrTx, jobId: string): Promise<InvoiceLineInputType[]> {
   const [acceptedQuote] = await db
@@ -156,7 +157,20 @@ export async function convertJobToInvoiceCommand(
       ),
   ]);
 
-  const timeLines: InvoiceLineInputType[] = unbilledTime.map((t, idx) => ({
+  const canApproveTime = tradieRolePolicy.can(
+    (ctx as { role?: string | null }).role,
+    (ctx as { appRole?: string | null }).appRole,
+    "timesheets:approve"
+  );
+  const eligibleTime = unbilledTime.filter((t) => {
+    if (t.status === "RUNNING" || t.status === "REJECTED") return false;
+    if (profile?.requireTimesheetApproval && t.status !== "APPROVED" && !canApproveTime) {
+      return false;
+    }
+    return true;
+  });
+
+  const timeLines: InvoiceLineInputType[] = eligibleTime.map((t, idx) => ({
     sourceType: "TIME",
     sourceId: t.id,
     description: t.notes ? `Labour: ${t.notes}` : "Billable field labour",
@@ -222,11 +236,28 @@ export async function convertJobToInvoiceCommand(
     lines: allLines,
   });
 
-  if (includeTM && unbilledTime.length > 0) {
-    await db
-      .update(timeEntries)
-      .set({ invoicedInInvoiceId: invoice.id, updatedAt: now, updatedBy: ctx.userId })
-      .where(inArray(timeEntries.id, unbilledTime.map((t) => t.id)));
+  if (includeTM && eligibleTime.length > 0) {
+    const alreadyApprovedIds = eligibleTime.filter((t) => t.status === "APPROVED").map((t) => t.id);
+    const newlyApprovedIds = eligibleTime.filter((t) => t.status !== "APPROVED").map((t) => t.id);
+    if (alreadyApprovedIds.length > 0) {
+      await db
+        .update(timeEntries)
+        .set({ invoicedInInvoiceId: invoice.id, status: "INVOICED", updatedAt: now, updatedBy: ctx.userId })
+        .where(inArray(timeEntries.id, alreadyApprovedIds));
+    }
+    if (newlyApprovedIds.length > 0) {
+      await db
+        .update(timeEntries)
+        .set({
+          invoicedInInvoiceId: invoice.id,
+          status: "INVOICED",
+          approvedBy: ctx.userId,
+          approvedAt: now,
+          updatedAt: now,
+          updatedBy: ctx.userId,
+        })
+        .where(inArray(timeEntries.id, newlyApprovedIds));
+    }
   }
   if (includeTM && unbilledMaterials.length > 0) {
     await db

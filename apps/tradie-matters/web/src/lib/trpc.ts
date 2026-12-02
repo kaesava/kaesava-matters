@@ -8,6 +8,9 @@ import type {
   AttachJobPhotoInputType,
   CheckInVisitInputType,
   CheckOutVisitInputType,
+  DeleteTimeEntryInputType,
+  LogManualTimeEntryInputType,
+  UpdateTimeEntryInputType,
   CompleteBusinessSetupInputType,
   CreateCustomerInputType,
   CreateInvoiceInputType,
@@ -219,8 +222,20 @@ type NestedProcedures = {
     createCheckout: MI<{ rawToken: string; successUrl: string; cancelUrl: string }, { sessionId: string; url: string | null }>;
   }>;
   timesheets: R<{
-    list: QI<{ jobId?: string } | void, Array<{ entry: TimeEntryOut & { jobId: string; userId: string; hourlyCostSnapshot: string; hourlyChargeSnapshot: string }; jobNumber: string | null; jobTitle: string | null; workerName: string | null; workerEmail: string | null }>>;
-    approve: MI<{ entryId: string; isBillable: boolean; durationMinutes?: number; notes?: string }, TimeEntryOut>;
+    list: QI<{ jobId?: string; userId?: string; status?: string; isBillable?: boolean; invoiced?: boolean; dateFrom?: string; dateTo?: string } | void, Array<{ entry: TimeEntryOut & { entityId: string | null; subEntityId: string | null; userId: string; status: string; breakMinutes: number; rejectionReason: string | null; invoicedInInvoiceId: string | null; payrollExportedAt: Date | string | null; hourlyCostSnapshot: string | null; hourlyChargeSnapshot: string }; jobNumber: string | null; jobTitle: string | null; visitTitle: string | null; invoiceNumber: string | null; workerName: string | null; workerEmail: string | null }>>;
+    getPeriodSummary: QI<{ jobId?: string; userId?: string; status?: string; isBillable?: boolean; invoiced?: boolean; dateFrom?: string; dateTo?: string } | void, { totalMinutes: number; billableMinutes: number; pendingCount: number; overtimeMinutes: number; labourCost: number | null; runningEntry: { id: string; startedAt: Date | string } | null; workers: Array<{ userId: string; workerName: string; totalMinutes: number; dailyOvertimeMinutes: number; weeklyOvertimeMinutes: number; overtimeMinutes: number; dayTotals: Record<string, number> }> }>;
+    create: MI<LogManualTimeEntryInputType, TimeEntryOut & { hasOverlap?: boolean }>;
+    update: MI<UpdateTimeEntryInputType, TimeEntryOut & { hasOverlap?: boolean }>;
+    archive: MI<DeleteTimeEntryInputType, { id: string; archived: boolean }>;
+    startTimer: MI<{ entityType?: string; entityId?: string | null; subEntityId?: string | null; isBillable?: boolean; notes?: string | null }, TimeEntryOut>;
+    stopTimer: MI<{ id: string; breakMinutes?: number; isBillable?: boolean; notes?: string | null }, TimeEntryOut>;
+    approve: MI<{ entryId: string }, TimeEntryOut>;
+    reject: MI<{ entryId: string; rejectionReason?: string | null }, TimeEntryOut>;
+    unapprove: MI<{ entryId: string }, TimeEntryOut>;
+    bulkApprove: MI<{ ids: string[] }, { approvedCount: number }>;
+    setBillable: MI<{ entryId: string; isBillable: boolean }, TimeEntryOut>;
+    exportCsv: QI<{ jobId?: string; userId?: string; status?: string; isBillable?: boolean; invoiced?: boolean; dateFrom?: string; dateTo?: string } | void, string>;
+    pushToPayroll: MI<{ provider: "XERO" | "MYOB" | "QBO"; dateFrom: string; dateTo: string }, { pushedWorkers: number; pushedEntries: number }>;
   }>;
   activity: R<{
     list: QI<Partial<ListActivityInput> | void, ActivityListResponse>;

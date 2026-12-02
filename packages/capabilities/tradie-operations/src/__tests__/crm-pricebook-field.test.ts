@@ -134,6 +134,7 @@ describe("starter packs & CSV import mappers", () => {
 describe("GPS timer rate snapshots", () => {
   it("snapshots member cost/charge rates and falls back to business default charge rate", async () => {
     const selectQueue = [
+      [],
       [{ cost: "55.00", charge: null }],
       [{ defaultCharge: "125.00" }],
     ];

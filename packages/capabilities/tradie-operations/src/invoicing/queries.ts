@@ -117,13 +117,16 @@ export async function findInvoicesDueForChasingQuery(db: DbOrTx, _asOfDate?: str
 }
 
 export async function getJobInvoicePreviewQuery(db: DbOrTx, tenantId: string, appId: string, jobId: string) {
-  const [quotes, variations, unbilledTime, unbilledMaterials, priorDeposits] = await Promise.all([
+  const [quotes, variations, unbilledTime, unbilledMaterials, priorDeposits, profileRows] = await Promise.all([
     db.select().from(tmQuotes).where(and(eq(tmQuotes.jobId, jobId), eq(tmQuotes.tenantId, tenantId), eq(tmQuotes.appId, appId), isNull(tmQuotes.archivedAt))),
     db.select().from(tmVariations).where(and(eq(tmVariations.jobId, jobId), eq(tmVariations.tenantId, tenantId), eq(tmVariations.appId, appId), isNull(tmVariations.archivedAt))),
     db.select().from(timeEntries).where(and(eq(timeEntries.entityId, jobId), eq(timeEntries.isBillable, true), isNull(timeEntries.invoicedInInvoiceId), isNull(timeEntries.archivedAt))),
     db.select().from(tmMaterialUsages).where(and(eq(tmMaterialUsages.jobId, jobId), eq(tmMaterialUsages.isBillable, true), isNull(tmMaterialUsages.invoicedInInvoiceId), isNull(tmMaterialUsages.archivedAt))),
     db.select().from(tmInvoices).where(and(eq(tmInvoices.jobId, jobId), inArray(tmInvoices.invoiceType, ["DEPOSIT", "PROGRESS"]), isNull(tmInvoices.archivedAt))),
+    db.select({ requireTimesheetApproval: tmBusinessProfiles.requireTimesheetApproval }).from(tmBusinessProfiles).where(and(eq(tmBusinessProfiles.tenantId, tenantId), eq(tmBusinessProfiles.appId, appId))).limit(1),
   ]);
+  const billableFinishedTime = unbilledTime.filter((t) => t.status !== "RUNNING" && t.status !== "REJECTED");
+  const unapprovedBillableTime = billableFinishedTime.filter((t) => t.status !== "APPROVED");
 
   const acceptedQuote = quotes.find((q) => q.status === "ACCEPTED") ?? null;
   const pendingQuotes = acceptedQuote
@@ -143,8 +146,11 @@ export async function getJobInvoicePreviewQuery(db: DbOrTx, tenantId: string, ap
     approvedVariationsCount: approvedVars.length,
     approvedVariationsTotal: approvedVars.reduce((s, v) => s + Number(v.totalIncTax), 0),
     unapprovedVariations,
-    unbilledTimeCount: unbilledTime.length,
-    unbilledTimeMinutes: unbilledTime.reduce((s, t) => s + t.durationMinutes, 0),
+    unbilledTimeCount: billableFinishedTime.length,
+    unbilledTimeMinutes: billableFinishedTime.reduce((s, t) => s + t.durationMinutes, 0),
+    unapprovedBillableTimeCount: unapprovedBillableTime.length,
+    unapprovedBillableTimeMinutes: unapprovedBillableTime.reduce((s, t) => s + t.durationMinutes, 0),
+    requireTimesheetApproval: profileRows[0]?.requireTimesheetApproval ?? false,
     unbilledMaterialsCount: unbilledMaterials.length,
     unbilledMaterialsTotal: unbilledMaterials.reduce((s, m) => s + Number(m.quantity) * Number(m.unitSellPriceExTax), 0),
     priorDepositsTotal: priorDeposits.filter((d) => d.status !== "VOID").reduce((s, d) => s + Number(d.amountPaid), 0),

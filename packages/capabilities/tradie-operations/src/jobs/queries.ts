@@ -7,6 +7,7 @@ import {
   tmMaterialUsages,
   sites, timeEntries,
   tmVariations,
+  users,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 
@@ -50,16 +51,28 @@ export async function listJobsQuery(
     .limit(filter.limit ?? 50);
 }
 
-async function fetchJobChildren(db: DbOrTx, tenantId: string, appId: string, jobId: string) {
+async function fetchJobChildren(db: DbOrTx, tenantId: string, appId: string, jobId: string, onlyUserId?: string) {
   const [visits, jobTimeEntries, variations, materialUsages, attachments] = await Promise.all([
     db
       .select()
       .from(tmJobVisits)
       .where(and(eq(tmJobVisits.jobId, jobId), eq(tmJobVisits.tenantId, tenantId), isNull(tmJobVisits.archivedAt))),
     db
-      .select()
+      .select({
+        entry: timeEntries,
+        workerName: users.displayName,
+        workerEmail: users.email,
+      })
       .from(timeEntries)
-      .where(and(eq(timeEntries.entityId, jobId), eq(timeEntries.tenantId, tenantId), isNull(timeEntries.archivedAt))),
+      .leftJoin(users, eq(timeEntries.userId, users.id))
+      .where(
+        and(
+          eq(timeEntries.entityId, jobId),
+          eq(timeEntries.tenantId, tenantId),
+          isNull(timeEntries.archivedAt),
+          onlyUserId ? eq(timeEntries.userId, onlyUserId) : undefined
+        )
+      ),
     db
       .select()
       .from(tmVariations)
@@ -73,7 +86,13 @@ async function fetchJobChildren(db: DbOrTx, tenantId: string, appId: string, job
       .from(tmJobAttachments)
       .where(and(eq(tmJobAttachments.jobId, jobId), eq(tmJobAttachments.tenantId, tenantId), eq(tmJobAttachments.appId, appId), isNull(tmJobAttachments.archivedAt))),
   ]);
-  return { visits, timeEntries: jobTimeEntries, variations, materialUsages, attachments };
+  return {
+    visits,
+    timeEntries: jobTimeEntries.map((r) => ({ ...r.entry, workerName: r.workerName, workerEmail: r.workerEmail })),
+    variations,
+    materialUsages,
+    attachments,
+  };
 }
 
 export async function getJobDetailQuery(
@@ -81,7 +100,7 @@ export async function getJobDetailQuery(
   tenantId: string,
   appId: string,
   jobId: string,
-  options?: { canReadCostRates?: boolean }
+  options?: { canReadCostRates?: boolean; onlyUserId?: string }
 ) {
   const [job] = await db
     .select()
@@ -94,7 +113,7 @@ export async function getJobDetailQuery(
   const site = job.siteId
     ? (await db.select().from(sites).where(eq(sites.id, job.siteId)).limit(1))[0] ?? null
     : null;
-  const children = await fetchJobChildren(db, tenantId, appId, job.id);
+  const children = await fetchJobChildren(db, tenantId, appId, job.id, options?.onlyUserId);
   const canReadCostRates = options?.canReadCostRates ?? true;
 
   return {

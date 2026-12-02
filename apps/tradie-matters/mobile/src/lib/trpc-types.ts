@@ -8,6 +8,9 @@ import type {
   AttachJobPhotoInputType,
   CheckInVisitInputType,
   CheckOutVisitInputType,
+  DeleteTimeEntryInputType,
+  LogManualTimeEntryInputType,
+  UpdateTimeEntryInputType,
   CompleteBusinessSetupInputType,
   CreateCustomerInputType,
   CreateInvoiceInputType,
@@ -257,14 +260,24 @@ export interface InvoiceDetailDto {
 export interface TimesheetRowDto {
   entry: {
     id: string;
-    jobId: string;
+    entityId: string | null;
+    subEntityId: string | null;
+    userId: string;
     startedAt: string | Date;
+    endedAt: string | Date | null;
     durationMinutes: number;
+    breakMinutes: number;
     isBillable: boolean;
+    status: string;
+    rejectionReason: string | null;
+    invoicedInInvoiceId: string | null;
+    payrollExportedAt: string | Date | null;
     notes: string | null;
   };
   jobNumber: string | null;
   jobTitle: string | null;
+  visitTitle: string | null;
+  invoiceNumber: string | null;
   workerName: string | null;
   workerEmail: string | null;
 }
@@ -439,11 +452,18 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         voidInvoice: MutationProc<{ id: string }, { id: string }>;
       };
       timesheets: {
-        list: QueryProc<{ jobId?: string } | undefined, TimesheetRowDto[]>;
-        approve: MutationProc<
-          { entryId: string; isBillable: boolean; durationMinutes?: number; notes?: string },
-          { id: string }
-        >;
+        list: QueryProc<{ jobId?: string; userId?: string; status?: string; isBillable?: boolean; invoiced?: boolean; dateFrom?: string; dateTo?: string } | undefined, TimesheetRowDto[]>;
+        getPeriodSummary: QueryProc<{ jobId?: string; userId?: string; status?: string; isBillable?: boolean; invoiced?: boolean; dateFrom?: string; dateTo?: string } | undefined, { totalMinutes: number; billableMinutes: number; pendingCount: number; overtimeMinutes: number; labourCost: number | null; runningEntry: { id: string; startedAt: string | Date } | null; workers: Array<{ userId: string; workerName: string; totalMinutes: number; dailyOvertimeMinutes: number; weeklyOvertimeMinutes: number; overtimeMinutes: number; dayTotals: Record<string, number> }> }>;
+        create: MutationProc<LogManualTimeEntryInputType, { id: string; hasOverlap?: boolean }>;
+        update: MutationProc<UpdateTimeEntryInputType, { id: string; hasOverlap?: boolean }>;
+        archive: MutationProc<DeleteTimeEntryInputType, { id: string; archived: boolean }>;
+        startTimer: MutationProc<{ entityType?: string; entityId?: string | null; subEntityId?: string | null; isBillable?: boolean; notes?: string | null }, { id: string }>;
+        stopTimer: MutationProc<{ id: string; breakMinutes?: number; isBillable?: boolean; notes?: string | null }, { id: string }>;
+        approve: MutationProc<{ entryId: string }, { id: string }>;
+        reject: MutationProc<{ entryId: string; rejectionReason?: string | null }, { id: string }>;
+        unapprove: MutationProc<{ entryId: string }, { id: string }>;
+        bulkApprove: MutationProc<{ ids: string[] }, { approvedCount: number }>;
+        setBillable: MutationProc<{ entryId: string; isBillable: boolean }, { id: string }>;
       };
       activity: {
         list: QueryProc<Partial<ListActivityInput> | undefined, ActivityListResponse>;
