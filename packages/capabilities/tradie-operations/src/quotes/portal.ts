@@ -1,5 +1,6 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { generatePortalToken, hashPortalToken } from "@kaesava/core";
+import { withPortalTenantRls } from "../portal-rls.js";
 import { calculateDepositAmount } from "./calculateQuoteTotals.js";
 import {
   tenants,
@@ -26,51 +27,58 @@ async function findQuoteByToken(db: DbOrTx, rawToken: string) {
 }
 
 export async function viewQuoteViaPortalCommand(db: DbOrTx, rawToken: string) {
-  const quote = await findQuoteByToken(db, rawToken);
-  const now = new Date();
-  if (!quote.viewedAt || quote.status === "SENT") {
-    await db
-      .update(tmQuotes)
-      .set({
-        viewedAt: quote.viewedAt ?? now,
-        status: quote.status === "SENT" ? "VIEWED" : quote.status,
-        updatedAt: now,
-      })
-      .where(eq(tmQuotes.id, quote.id));
-  }
-  const [optionGroups, lines, profiles, tenantRows] = await Promise.all([
-    db
-      .select()
-      .from(tmQuoteOptionGroups)
-      .where(and(eq(tmQuoteOptionGroups.quoteId, quote.id), isNull(tmQuoteOptionGroups.archivedAt)))
-      .orderBy(tmQuoteOptionGroups.sortOrder),
-    db
-      .select()
-      .from(tmQuoteLines)
-      .where(and(eq(tmQuoteLines.quoteId, quote.id), isNull(tmQuoteLines.archivedAt)))
-      .orderBy(tmQuoteLines.sortOrder),
-    db
-      .select()
-      .from(tmBusinessProfiles)
-      .where(and(eq(tmBusinessProfiles.tenantId, quote.tenantId), eq(tmBusinessProfiles.appId, quote.appId)))
-      .limit(1),
-    db
-      .select({ name: tenants.name })
-      .from(tenants)
-      .where(eq(tenants.id, quote.tenantId))
-      .limit(1),
-  ]);
-  const profile = profiles[0];
-  return {
-    quote,
-    optionGroups,
-    lines,
-    business: {
-      name: tenantRows[0]?.name ?? "Tradie Matters",
-      logoUrl: (profile as { logoUrl?: string | null } | undefined)?.logoUrl ?? null,
-      abn: profile?.abn ?? null,
-    },
-  };
+  const tokenHash = await hashPortalToken(rawToken);
+  return withPortalTenantRls(
+    db,
+    sql`SELECT tm_resolve_quote_portal_tenant(${tokenHash}) AS tenant_id`,
+    async (tx) => {
+      const quote = await findQuoteByToken(tx, rawToken);
+      const now = new Date();
+      if (!quote.viewedAt || quote.status === "SENT") {
+        await tx
+          .update(tmQuotes)
+          .set({
+            viewedAt: quote.viewedAt ?? now,
+            status: quote.status === "SENT" ? "VIEWED" : quote.status,
+            updatedAt: now,
+          })
+          .where(eq(tmQuotes.id, quote.id));
+      }
+      const [optionGroups, lines, profiles, tenantRows] = await Promise.all([
+        tx
+          .select()
+          .from(tmQuoteOptionGroups)
+          .where(and(eq(tmQuoteOptionGroups.quoteId, quote.id), isNull(tmQuoteOptionGroups.archivedAt)))
+          .orderBy(tmQuoteOptionGroups.sortOrder),
+        tx
+          .select()
+          .from(tmQuoteLines)
+          .where(and(eq(tmQuoteLines.quoteId, quote.id), isNull(tmQuoteLines.archivedAt)))
+          .orderBy(tmQuoteLines.sortOrder),
+        tx
+          .select()
+          .from(tmBusinessProfiles)
+          .where(and(eq(tmBusinessProfiles.tenantId, quote.tenantId), eq(tmBusinessProfiles.appId, quote.appId)))
+          .limit(1),
+        tx
+          .select({ name: tenants.name })
+          .from(tenants)
+          .where(eq(tenants.id, quote.tenantId))
+          .limit(1),
+      ]);
+      const profile = profiles[0];
+      return {
+        quote,
+        optionGroups,
+        lines,
+        business: {
+          name: tenantRows[0]?.name ?? "Tradie Matters",
+          logoUrl: (profile as { logoUrl?: string | null } | undefined)?.logoUrl ?? null,
+          abn: profile?.abn ?? null,
+        },
+      };
+    }
+  );
 }
 
 async function createDepositInvoiceForAcceptedQuote(

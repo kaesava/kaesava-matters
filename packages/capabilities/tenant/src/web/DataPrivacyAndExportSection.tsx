@@ -35,9 +35,11 @@ export function DataPrivacyAndExportSection({
         </button>
       </div>
       <div className="flex flex-wrap items-center gap-3">
-        <button type="button" disabled={isExporting} onClick={onExportData} className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900">
-          {isExporting ? t("common.loading") : t("privacy.exportZipButton")}
-        </button>
+        {onExportData && (
+          <button type="button" disabled={isExporting} onClick={onExportData} className="h-10 rounded-lg bg-slate-900 px-4 text-sm font-medium text-white disabled:opacity-50 dark:bg-slate-100 dark:text-slate-900">
+            {isExporting ? t("common.loading") : t("privacy.exportZipButton")}
+          </button>
+        )}
         {onOpenPrivacyPolicy && (
           <button type="button" onClick={onOpenPrivacyPolicy} className="text-xs text-blue-600 hover:underline">{t("privacy.viewPublicPrivacyPolicyLink")}</button>
         )}

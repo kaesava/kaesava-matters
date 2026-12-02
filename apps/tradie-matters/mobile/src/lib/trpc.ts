@@ -144,6 +144,9 @@ async function fetchWithRefresh(url: RequestInfo | URL, options?: RequestInit): 
         res = await fetch(url, { ...options, headers, signal: controller.signal });
       }
     }
+    if (res.status === 401 || res.status === 403) {
+      sqliteCache.clearCache().catch(() => {});
+    }
     return res;
   } finally {
     clearTimeout(timeoutId);

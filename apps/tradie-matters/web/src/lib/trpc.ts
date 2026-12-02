@@ -111,7 +111,7 @@ type TypedProcedures = {
   leaveTenant: M<{ success: boolean }>;
   deleteMyAccount: M<{ success: boolean }>;
   exportData: Q<unknown>;
-  getBusinessProfile: Q<{ businessName?: string | null; tradeType: string; abn?: string | null; gstRegistered: boolean; defaultTaxRatePercent: string; quotePrefix: string; nextQuoteNumber: number; invoicePrefix: string; nextInvoiceNumber: number; defaultPaymentTermsDays: number; defaultHourlyChargeRate?: string | null; bankAccountName?: string | null; bankBsb?: string | null; bankAccountNumber?: string | null } | null>;
+  getBusinessProfile: Q<{ businessName?: string | null; tradeType: string; abn?: string | null; gstRegistered: boolean; defaultTaxRatePercent: string; quotePrefix: string; nextQuoteNumber: number; invoicePrefix: string; nextInvoiceNumber: number; defaultPaymentTermsDays: number; defaultHourlyChargeRate?: string | null; bankAccountName?: string | null; bankBsb?: string | null; bankAccountNumber?: string | null; tradieCanSendQuotes?: boolean; tradieCanInvoiceAndCollectPayment?: boolean; adminCanViewMarginsAndWages?: boolean } | null>;
   completeBusinessSetup: MI<CompleteBusinessSetupInputType, { success: boolean }>;
   updateBusinessProfile: MI<UpdateBusinessProfileInputType, { success: boolean }>;
   listTeamMembersWithRates: Q<Array<{ userId: string; email: string; displayName: string | null; role: string; appRole?: string | null; tradeLicenseNumber?: string | null; licenseExpiryDate?: string | null; internalHourlyCostRate?: string | null; defaultChargeOutRate?: string | null; isFieldActive: boolean; jobVisibility?: "ASSIGNED_ONLY" | "ALL_JOBS" }>>;

@@ -13,7 +13,9 @@ export function MobileTenantMembersSection({
   isOwner,
   canManageMembers,
   canEditMember,
+  roleOptions = [],
   onPressInvite,
+  onUpdateRole,
   onRevokeInvite,
   onRemoveMember,
 }: MobileTenantMembersProps) {
@@ -33,9 +35,28 @@ export function MobileTenantMembersSection({
               <Text style={styles.email}>{m.email}</Text>
             </View>
             <View style={styles.actions}>
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{m.appRole ?? (m.isOwner ? t("settings.members.roleOwner") : t("settings.members.roleMember"))}</Text>
-              </View>
+              {!m.isPending && allowEdit(m) && onUpdateRole && roleOptions.length > 0 ? (
+                <TouchableOpacity
+                  style={styles.roleBtn}
+                  onPress={() => {
+                    const currentIdx = roleOptions.findIndex((r) => r.key === (m.appRole ?? (m.isOwner ? "OWNER" : "")));
+                    const next = roleOptions[(currentIdx + 1) % roleOptions.length];
+                    if (!next) return;
+                    void onUpdateRole({
+                      memberId: m.id,
+                      newRole: next.baseRole === "OWNER" ? "OWNER" : next.baseRole === "VIEWER" ? "VIEWER" : "MEMBER",
+                      newAppRole: next.key,
+                    });
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.roleBtnText}>{m.appRole ?? (m.isOwner ? t("settings.members.roleOwner") : t("settings.members.roleMember"))}</Text>
+                </TouchableOpacity>
+              ) : (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{m.appRole ?? (m.isOwner ? t("settings.members.roleOwner") : t("settings.members.roleMember"))}</Text>
+                </View>
+              )}
               {m.isPending && allowEdit(m) && onRevokeInvite && (
                 <TouchableOpacity style={styles.removeBtn} onPress={() => onRevokeInvite(m.id)} accessibilityRole="button">
                   <Text style={styles.removeText}>{t("common.cancel")}</Text>
@@ -70,6 +91,8 @@ const styles = StyleSheet.create({
   actions: { flexDirection: "row", alignItems: "center", gap: 8 },
   badge: { backgroundColor: "#f1f5f9", borderRadius: 12, paddingHorizontal: 8, paddingVertical: 4 },
   badgeText: { fontSize: 11, fontWeight: "600", color: "#334155" },
+  roleBtn: { minHeight: 44, justifyContent: "center", backgroundColor: "#eff6ff", borderRadius: 12, paddingHorizontal: 10 },
+  roleBtnText: { fontSize: 12, fontWeight: "600", color: "#1d4ed8" },
   removeBtn: { minHeight: 44, justifyContent: "center", paddingHorizontal: 8 },
   removeText: { fontSize: 12, fontWeight: "600", color: "#dc2626" },
   inviteBtn: { marginTop: 8, minHeight: 44, borderRadius: 8, backgroundColor: "#2563eb", alignItems: "center", justifyContent: "center" },

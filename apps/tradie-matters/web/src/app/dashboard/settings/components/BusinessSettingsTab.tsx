@@ -25,12 +25,24 @@ const PAYID_TYPES = [
   { value: "PHONE", label: t("tradieWeb.payIdTypePhone") },
 ];
 
-export function BusinessSettingsTab() {
+export function BusinessSettingsTab({
+  isOwner = false,
+  isOwnerOrAdmin = false,
+}: {
+  isOwner?: boolean;
+  isOwnerOrAdmin?: boolean;
+}) {
   const { showToast } = useToast();
   const { fmt } = useLocale();
   const utils = trpc.useUtils();
   const profileQuery = trpc.getBusinessProfile.useQuery();
   const teamQuery = trpc.listTeamMembersWithRates.useQuery();
+  const upsertMemberProfile = trpc.upsertTeamMemberProfile.useMutation({
+    onSuccess: () => {
+      void utils.listTeamMembersWithRates.invalidate();
+      showToast({ type: "success", message: t("tradieWeb.settingsSaved") });
+    },
+  });
   const updateProfile = trpc.updateBusinessProfile.useMutation({
     onSuccess: () => {
       void utils.getBusinessProfile.invalidate();
@@ -52,11 +64,17 @@ export function BusinessSettingsTab() {
   const [targetMarginPctDraft, setTargetMarginPct] = useState<string | null>(null);
   const [superRatePctDraft, setSuperRatePct] = useState<string | null>(null);
   const [maxCardThresholdDraft, setMaxCardThreshold] = useState<string | null>(null);
+  const [tradieQuotesDraft, setTradieQuotes] = useState<boolean | null>(null);
+  const [tradieInvoiceDraft, setTradieInvoice] = useState<boolean | null>(null);
+  const [adminMarginsDraft, setAdminMargins] = useState<boolean | null>(null);
 
   const businessName = businessNameDraft ?? p?.businessName ?? "";
   const tradeType = tradeTypeDraft ?? p?.tradeType ?? "GENERAL";
   const abn = abnDraft ?? p?.abn ?? "";
   const gstRegistered = gstRegisteredDraft ?? p?.gstRegistered ?? true;
+  const tradieCanSendQuotes = tradieQuotesDraft ?? p?.tradieCanSendQuotes ?? true;
+  const tradieCanInvoiceAndCollectPayment = tradieInvoiceDraft ?? p?.tradieCanInvoiceAndCollectPayment ?? false;
+  const adminCanViewMarginsAndWages = adminMarginsDraft ?? p?.adminCanViewMarginsAndWages ?? true;
   const payIdType = payIdTypeDraft ?? (p as { payIdType?: string | null } | undefined)?.payIdType ?? "";
   const payIdValue = payIdValueDraft ?? (p as { payIdValue?: string | null } | undefined)?.payIdValue ?? "";
   const callOutFee = callOutFeeDraft ?? String((p as { defaultCallOutFee?: number | null } | undefined)?.defaultCallOutFee ?? "");
@@ -87,6 +105,9 @@ export function BusinessSettingsTab() {
       targetMarginPct: targetMarginPct ? Number(targetMarginPct) : null,
       superRatePct: superRatePct ? Number(superRatePct) : null,
       maxCardThreshold: maxCardThreshold ? Number(maxCardThreshold) : null,
+      tradieCanSendQuotes,
+      tradieCanInvoiceAndCollectPayment,
+      ...(isOwner ? { adminCanViewMarginsAndWages } : {}),
     } as Parameters<typeof updateProfile.mutate>[0]);
   };
 
@@ -154,36 +175,71 @@ export function BusinessSettingsTab() {
         </div>
       </form>
 
-      <div className="ui-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("tradieWeb.stripeConnectTitle")}</h3>
-          <p className="text-sm text-slate-500 mt-0.5">{t("tradieWeb.stripeConnectDesc")}</p>
+      {isOwnerOrAdmin && (
+        <div className="ui-card p-6 space-y-3">
+          <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("tradieSetup.accessControlsTitle")}</h3>
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+            <input type="checkbox" checked={tradieCanSendQuotes} onChange={(e) => { setTradieQuotes(e.target.checked); updateProfile.mutate({ tradieCanSendQuotes: e.target.checked } as Parameters<typeof updateProfile.mutate>[0]); }} className="h-4 w-4 rounded border-slate-300" />
+            <span>{t("tradieSetup.tradieCanSendQuotesLabel")}</span>
+          </label>
+          <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+            <input type="checkbox" checked={tradieCanInvoiceAndCollectPayment} onChange={(e) => { setTradieInvoice(e.target.checked); updateProfile.mutate({ tradieCanInvoiceAndCollectPayment: e.target.checked } as Parameters<typeof updateProfile.mutate>[0]); }} className="h-4 w-4 rounded border-slate-300" />
+            <span>{t("tradieSetup.tradieCanInvoiceLabel")}</span>
+          </label>
+          {isOwner && (
+            <label className="flex items-center gap-2.5 text-sm text-slate-700 dark:text-slate-300">
+              <input type="checkbox" checked={adminCanViewMarginsAndWages} onChange={(e) => { setAdminMargins(e.target.checked); updateProfile.mutate({ adminCanViewMarginsAndWages: e.target.checked } as Parameters<typeof updateProfile.mutate>[0]); }} className="h-4 w-4 rounded border-slate-300" />
+              <span>{t("tradieSetup.adminCanViewMarginsLabel")}</span>
+            </label>
+          )}
         </div>
-        <Button
-          type="button"
-          variant="secondary"
-          loading={startConnect.isPending}
-          onClick={async () => {
-            const res = await startConnect.mutateAsync({ returnUrl: window.location.href, refreshUrl: window.location.href });
-            if (res?.url) window.location.href = res.url;
-          }}
-        >
-          {t("tradieWeb.stripeConnectCta")}
-        </Button>
-      </div>
+      )}
+
+      {isOwner && (
+        <div className="ui-card p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("tradieWeb.stripeConnectTitle")}</h3>
+            <p className="text-sm text-slate-500 mt-0.5">{t("tradieWeb.stripeConnectDesc")}</p>
+          </div>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={startConnect.isPending}
+            onClick={async () => {
+              const res = await startConnect.mutateAsync({ returnUrl: window.location.href, refreshUrl: window.location.href });
+              if (res?.url) window.location.href = res.url;
+            }}
+          >
+            {t("tradieWeb.stripeConnectCta")}
+          </Button>
+        </div>
+      )}
 
       <div className="ui-card p-6 space-y-3">
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{t("tradieWeb.crewRatesTitle")}</h3>
         <div className="divide-y divide-slate-100 dark:divide-slate-800">
           {(teamQuery.data ?? []).map((member) => (
-            <div key={member.userId} className="py-2.5 flex items-center justify-between text-sm">
+            <div key={member.userId} className="py-2.5 flex items-center justify-between gap-3 text-sm">
               <div>
                 <p className="font-semibold text-slate-900 dark:text-slate-100">{member.displayName}</p>
                 <p className="text-xs text-slate-500">{member.isFieldActive ? t("tradieWeb.fieldActiveBadge") : t("tradieWeb.officeOnlyBadge")}</p>
               </div>
-              <Badge variant="primary">
-                <span className="font-mono tabular-nums">{fmt(Number(member.internalHourlyCostRate ?? 0))}/hr</span>
-              </Badge>
+              <div className="flex items-center gap-2">
+                {isOwnerOrAdmin && member.appRole === "TRADIE" && (
+                  <select
+                    aria-label={t("tradieSetup.jobVisibilityAssigned")}
+                    value={member.jobVisibility ?? "ASSIGNED_ONLY"}
+                    onChange={(e) => upsertMemberProfile.mutate({ userId: member.userId, jobVisibility: e.target.value as "ASSIGNED_ONLY" | "ALL_JOBS" })}
+                    className="h-8 rounded-md border border-slate-300 px-2 text-xs dark:border-slate-700 dark:bg-slate-800"
+                  >
+                    <option value="ASSIGNED_ONLY">{t("tradieSetup.jobVisibilityAssigned")}</option>
+                    <option value="ALL_JOBS">{t("tradieSetup.jobVisibilityAll")}</option>
+                  </select>
+                )}
+                <Badge variant="primary">
+                  <span className="font-mono tabular-nums">{fmt(Number(member.internalHourlyCostRate ?? 0))}/hr</span>
+                </Badge>
+              </div>
             </div>
           ))}
         </div>

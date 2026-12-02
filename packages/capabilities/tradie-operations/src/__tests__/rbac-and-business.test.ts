@@ -321,9 +321,8 @@ describe("tradie-operations business schemas, queries, and commands", () => {
     const profile = sampleProfile();
 
     const fullQueryChain = () => ({
-      where: () => ({
-        limit: async () => [profile],
-      }),
+      where: () => Object.assign(Promise.resolve([]), { limit: async () => [profile] }),
+      limit: async () => [profile],
     });
     const fullDb = {
       select: () => ({

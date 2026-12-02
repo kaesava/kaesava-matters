@@ -33,5 +33,11 @@ export const tradieSetup = {
     presetQuotedProjectsDesc: "Formal quotes, deposits, progress billing, and variations.",
     requireTimesheetApprovalLabel: "Require Timesheet Approval",
     autoSyncSingleVisitLabel: "Auto-sync Single Visit with Job",
+    accessControlsTitle: "Team Access Controls",
+    tradieCanSendQuotesLabel: "Tradies can create & send quotes",
+    tradieCanInvoiceLabel: "Tradies can create/send invoices & collect payment",
+    adminCanViewMarginsLabel: "Admins can view job margins & internal wages",
+    jobVisibilityAssigned: "Assigned jobs only",
+    jobVisibilityAll: "All business jobs",
   },
 } as const;

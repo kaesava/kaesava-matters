@@ -113,6 +113,19 @@ export default function SettingsScreen() {
             isOwner={isOwner}
             canManageMembers={isOwnerOrAdmin}
             canEditMember={(m) => isOwner || (isOwnerOrAdmin && m.role !== "OWNER" && m.appRole !== "ADMIN")}
+            roleOptions={
+              isOwner
+                ? [
+                    { key: "OWNER", label: "Owner", baseRole: "OWNER" as const },
+                    { key: "ADMIN", label: "Admin", baseRole: "MEMBER" as const },
+                    { key: "TRADIE", label: "Tradie", baseRole: "MEMBER" as const },
+                    { key: "BOOKKEEPER", label: "Bookkeeper", baseRole: "VIEWER" as const },
+                  ]
+                : [
+                    { key: "TRADIE", label: "Tradie", baseRole: "MEMBER" as const },
+                    { key: "BOOKKEEPER", label: "Bookkeeper", baseRole: "VIEWER" as const },
+                  ]
+            }
             onRevokeInvite={async (memberId) => { await revokeInvite.mutateAsync({ memberId }); }}
             onRemoveMember={async (memberId) => { await removeMember.mutateAsync({ memberId }); }}
             onUpdateRole={async (d) => { await updateMemberRole.mutateAsync(d); }}

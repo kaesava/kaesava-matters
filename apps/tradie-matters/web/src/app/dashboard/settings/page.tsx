@@ -176,7 +176,7 @@ export default function SettingsPage() {
       label: t("tradieWeb.settingsBusinessTab"),
       content: (
         <div className="space-y-6">
-          <BusinessSettingsTab />
+          <BusinessSettingsTab isOwner={isOwner} isOwnerOrAdmin={isOwnerOrAdmin} />
           {tenantQuery.data && (
             <TenantDetailsSection
               title={t("tradieWeb.settingsBusinessTab")}
@@ -218,7 +218,7 @@ export default function SettingsPage() {
         </div>
       ),
     },
-    { id: "billing", label: t("tradieWeb.settingsBillingTab"), content: <BillingSettingsTab /> },
+    ...(isOwner ? [{ id: "billing", label: t("tradieWeb.settingsBillingTab"), content: <BillingSettingsTab /> }] : []),
     {
       id: "account-data",
       label: t("tradieWeb.settingsPrivacyTab"),

@@ -101,7 +101,7 @@ export interface DataPrivacyAndExportProps {
   isExporting?: boolean;
   privacyDetail?: string;
   onToggleTelemetry: (granted: boolean) => Promise<void>;
-  onExportData: () => Promise<void>;
+  onExportData?: () => Promise<void>;
   onOpenPrivacyPolicy?: () => void;
   onOpenTerms?: () => void;
 }

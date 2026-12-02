@@ -1,7 +1,35 @@
 import { TRPCError } from "@trpc/server";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { tmJobAttachments } from "@kaesava/db/rings/tradie-matters";
 import { fileNotesProcedures } from "@kaesava/capability-file-notes/router";
-import { tradieRolePolicy } from "@tradie-matters/capability-operations";
+import {
+  getVisibleJobIdsQuery,
+  resolveTradieAccessContext,
+  tradieRolePolicy,
+} from "@tradie-matters/capability-operations";
 import { privateTenantProcedure, requiresWriteAccess, router } from "../trpc/trpc.js";
+
+async function getVisibleFileNoteIds(
+  db: Parameters<typeof resolveTradieAccessContext>[0],
+  ctx: { tenantId: string; appId: string; userId: string; role: string | null; appRole: string | null }
+): Promise<Set<string> | null> {
+  const access = await resolveTradieAccessContext(db, ctx);
+  const visibleJobIds = await getVisibleJobIdsQuery(db, access);
+  if (visibleJobIds === null) return null;
+  if (visibleJobIds.length === 0) return new Set();
+  const attachments = await db
+    .select({ fileNoteId: tmJobAttachments.fileNoteId })
+    .from(tmJobAttachments)
+    .where(
+      and(
+        eq(tmJobAttachments.tenantId, ctx.tenantId),
+        eq(tmJobAttachments.appId, ctx.appId),
+        inArray(tmJobAttachments.jobId, visibleJobIds),
+        isNull(tmJobAttachments.archivedAt)
+      )
+    );
+  return new Set(attachments.map((a) => a.fileNoteId));
+}
 
 export const fileNotesRouter = router({
   createPreSignedUrl: privateTenantProcedure
@@ -31,16 +59,22 @@ export const fileNotesRouter = router({
     .input(fileNotesProcedures.list.input)
     .output(fileNotesProcedures.list.output)
     .query(async ({ ctx, input }) => {
-      return fileNotesProcedures.list.execute(
+      const items = await fileNotesProcedures.list.execute(
         ctx.db,
         { tenantId: ctx.tenantId, userId: ctx.userId, appId: ctx.appId },
         input
       );
+      const visibleIds = await getVisibleFileNoteIds(ctx.db, ctx);
+      return visibleIds ? items.filter((item) => visibleIds.has(item.id)) : items;
     }),
 
   getDownloadUrl: privateTenantProcedure
     .input(fileNotesProcedures.getDownloadUrl.input)
     .query(async ({ ctx, input }) => {
+      const visibleIds = await getVisibleFileNoteIds(ctx.db, ctx);
+      if (visibleIds && !visibleIds.has(input.id)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "You do not have access to this file." });
+      }
       return fileNotesProcedures.getDownloadUrl.execute(
         ctx.db,
         { tenantId: ctx.tenantId, userId: ctx.userId, appId: ctx.appId },

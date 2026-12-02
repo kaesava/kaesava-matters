@@ -7,6 +7,7 @@ import {
   tmJobVisitAssignees,
   tmJobVisits,
   tmTeamMemberProfiles,
+  timeEntries,
   type DbOrTx,
 } from "@kaesava/db/rings/tradie-matters";
 import { evictTenantMembershipCache } from "@kaesava/core/trpc";
@@ -29,10 +30,51 @@ import {
 async function offboardMemberAssignments(
   db: DbOrTx,
   tenantId: string,
+  appId: string,
   targetUserId: string,
   actorUserId: string
 ): Promise<void> {
   const now = new Date();
+  const checkedInVisits = await db
+    .select({ id: tmJobVisits.id, jobId: tmJobVisits.jobId, actualCheckInAt: tmJobVisits.actualCheckInAt })
+    .from(tmJobVisitAssignees)
+    .innerJoin(tmJobVisits, eq(tmJobVisitAssignees.visitId, tmJobVisits.id))
+    .where(
+      and(
+        eq(tmJobVisitAssignees.tenantId, tenantId),
+        eq(tmJobVisitAssignees.userId, targetUserId),
+        eq(tmJobVisits.status, "CHECKED_IN"),
+        isNull(tmJobVisitAssignees.archivedAt),
+        isNull(tmJobVisits.archivedAt)
+      )
+    );
+
+  for (const visit of checkedInVisits) {
+    await db
+      .update(tmJobVisits)
+      .set({ status: "COMPLETED", actualCheckOutAt: now, updatedAt: now, updatedBy: actorUserId })
+      .where(and(eq(tmJobVisits.id, visit.id), eq(tmJobVisits.tenantId, tenantId)));
+    const startedAt = visit.actualCheckInAt ?? now;
+    const durationMinutes = Math.max(1, Math.round((now.getTime() - startedAt.getTime()) / 60000));
+    await db.insert(timeEntries).values({
+      entityType: "WORK_ORDER",
+      entityId: visit.jobId,
+      subEntityId: visit.id,
+      userId: targetUserId,
+      startedAt,
+      endedAt: now,
+      durationMinutes,
+      isBillable: true,
+      notes: "Auto clocked out on member offboarding",
+      tenantId,
+      appId,
+      createdAt: now,
+      createdBy: actorUserId,
+      updatedAt: now,
+      updatedBy: actorUserId,
+    });
+  }
+
   const futureVisits = await db
     .select({ id: tmJobVisits.id })
     .from(tmJobVisits)
@@ -192,11 +234,11 @@ export function createTradieTenantLifecycleHooks(): TenantLifecycleHooks<DbOrTx>
     },
     async onMemberRemoved({ db, tenantId, appId, userId, removedUserId }) {
       await archiveMemberProfile(db, tenantId, appId, removedUserId, userId);
-      await offboardMemberAssignments(db, tenantId, removedUserId, userId);
+      await offboardMemberAssignments(db, tenantId, appId, removedUserId, userId);
     },
     async onMemberLeft({ db, tenantId, appId, userId }) {
       await archiveMemberProfile(db, tenantId, appId, userId, userId);
-      await offboardMemberAssignments(db, tenantId, userId, userId);
+      await offboardMemberAssignments(db, tenantId, appId, userId, userId);
     },
     async onTenantDeleting({ db, tenantId, appId, userId }) {
       await applyInvoiceLegalHoldOnTenantDelete(db, tenantId, appId, userId);

@@ -58,7 +58,7 @@ export function PrivacySettingsTab({ tenantName, isOwner, isSoleOwner }: Props) 
         telemetryConsent={prefQuery.data?.telemetryConsent === "granted" ? "granted" : "denied"}
         isExporting={isExporting}
         onToggleTelemetry={handleToggleTelemetry}
-        onExportData={handleExport}
+        onExportData={isOwner ? handleExport : undefined}
         onOpenPrivacyPolicy={() => router.push("/privacy")}
         onOpenTerms={() => router.push("/terms")}
       />
