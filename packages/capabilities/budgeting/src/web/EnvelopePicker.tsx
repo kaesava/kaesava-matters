@@ -27,6 +27,7 @@ export function PoolPicker({
   disabled = false,
   className = "",
   error,
+  size = "default",
 }: PoolPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -130,10 +131,14 @@ export function PoolPicker({
         type="button"
         disabled={disabled}
         onClick={() => setIsOpen(!isOpen)}
-        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition-colors cursor-pointer ${
+        className={`flex w-full items-center justify-between rounded-xl border text-left transition-all cursor-pointer ${
+          size === "sm"
+            ? "h-10 px-3.5 text-xs font-semibold shadow-2xs"
+            : "px-3.5 py-2.5 text-sm font-medium"
+        } ${
           error
             ? "border-rose-500 bg-rose-50/30 text-rose-900 focus:outline-none dark:border-rose-500 dark:bg-rose-950/20 dark:text-rose-200"
-            : "border-slate-200 bg-white text-slate-900 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-white dark:hover:bg-slate-800/60"
+            : "border-slate-200/90 bg-white text-slate-800 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-white dark:hover:border-slate-600"
         } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
       >
         <span className="flex items-center gap-2 truncate flex-1 min-w-0">

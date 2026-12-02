@@ -50,24 +50,43 @@ export function ActivityFiltersBar(props: ActivityFiltersBarProps) {
   return (
     <div className="space-y-3">
       <FilterTabs options={tabs} value={props.category} onChange={(v) => props.onCategoryChange(v as ActivityCategory)} />
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-full sm:w-64">
-          <SearchInput value={props.search} onChange={props.onSearchChange} placeholder={t("tradiePulse.activitySearchPlaceholder")} />
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 p-2.5 bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 rounded-2xl">
+        <SearchInput
+          value={props.search}
+          onChange={props.onSearchChange}
+          placeholder={t("tradiePulse.activitySearchPlaceholder")}
+          className="min-w-0"
+        />
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 shrink-0">
+          <div className="w-full sm:w-40 shrink-0">
+            <GenericSelectField
+              size="sm"
+              value={props.datePreset}
+              onChange={(v) => props.onDatePresetChange(v as DatePreset)}
+              options={dateOptions}
+            />
+          </div>
+          <div className="w-full sm:w-52 shrink-0">
+            <CustomerPicker
+              value={props.customerId}
+              onChange={props.onCustomerIdChange}
+              placeholder={t("tradiePulse.activityFilterAllCustomers")}
+            />
+          </div>
+          <div className="w-full sm:w-44 shrink-0">
+            <GenericSelectField
+              size="sm"
+              value={props.kind}
+              onChange={(v) => props.onKindChange(v as ActivityKind | "")}
+              options={kindOptions}
+            />
+          </div>
+          {props.hasActiveFilters && (
+            <Button type="button" variant="ghost" size="sm" onClick={props.onClear} className="h-10 shrink-0">
+              {t("tradiePulse.activityClearFilters")}
+            </Button>
+          )}
         </div>
-        <div className="w-44">
-          <GenericSelectField value={props.datePreset} onChange={(v) => props.onDatePresetChange(v as DatePreset)} options={dateOptions} />
-        </div>
-        <div className="w-60">
-          <CustomerPicker value={props.customerId} onChange={props.onCustomerIdChange} placeholder={t("tradiePulse.activityFilterAllCustomers")} />
-        </div>
-        <div className="w-48">
-          <GenericSelectField value={props.kind} onChange={(v) => props.onKindChange(v as ActivityKind | "")} options={kindOptions} />
-        </div>
-        {props.hasActiveFilters && (
-          <Button type="button" variant="ghost" size="sm" onClick={props.onClear}>
-            {t("tradiePulse.activityClearFilters")}
-          </Button>
-        )}
       </div>
       {props.datePreset === "CUSTOM" && (
         <div className="flex flex-wrap items-center gap-3">

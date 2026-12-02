@@ -63,18 +63,18 @@ export function PaydayPlansTab({
   return (
     <div className="space-y-6">
       {/* Controls Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 bg-slate-50 border border-zinc-200/80 rounded-2xl">
-        <div className="flex flex-col sm:flex-row items-center gap-3 flex-1 w-full">
-          <SearchInput
-            value={planSearchQuery}
-            onChange={setPlanSearchQuery}
-            placeholder={t("history.searchPaydaysPlaceholder")}
-          />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 p-2.5 bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 rounded-2xl">
+        <SearchInput
+          value={planSearchQuery}
+          onChange={setPlanSearchQuery}
+          placeholder={t("history.searchPaydaysPlaceholder")}
+          className="min-w-0"
+        />
 
-          <div className="h-6 w-px bg-zinc-200 hidden sm:block" />
-
-          <div className="w-full sm:w-56">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 shrink-0">
+          <div className="w-full sm:w-48 shrink-0">
             <GenericSelectField
+              size="sm"
               aria-label={t("history.filterByBank")}
               value={selectedBankFilter}
               onChange={setSelectedBankFilter}
@@ -84,13 +84,11 @@ export function PaydayPlansTab({
               ]}
             />
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
           {hasReports && (
             <Link
               href="/dashboard/reports?tab=payday-plans"
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-zinc-700 hover:bg-zinc-100 border border-zinc-200 transition-all flex items-center gap-1.5 shadow-xs"
+              className="h-10 px-3.5 rounded-xl text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/90 transition-all flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
             >
               <BarChart3 className="w-3.5 h-3.5 text-[#2563eb]" />
               <span>{t("history.viewReports")}</span>
@@ -101,7 +99,7 @@ export function PaydayPlansTab({
             type="button"
             onClick={handleExportAuditCSV}
             disabled={sortedPaydayPlans.length === 0}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-white text-zinc-700 hover:bg-zinc-100 border border-zinc-200 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+            className="h-10 px-4 rounded-xl text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/90 transition-all flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <span>{t("history.exportAuditCSV")}</span>
           </button>

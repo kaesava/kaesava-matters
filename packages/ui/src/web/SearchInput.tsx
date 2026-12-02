@@ -61,9 +61,9 @@ export function SearchInput({
         onKeyDown={onKeyDown}
         autoFocus={autoFocus}
         placeholder={placeholder}
-        className={`w-full ${
+        className={`w-full h-10 ${
           showIcon ? "pl-10" : "pl-3.5"
-        } pr-10 py-2.5 text-base md:text-xs font-semibold rounded-xl bg-white border border-zinc-200 focus:outline-none focus:ring-2 focus:ring-[#2563eb] transition-all text-zinc-900 placeholder-zinc-400`}
+        } pr-10 text-base md:text-xs font-semibold rounded-xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-700 shadow-2xs hover:border-slate-300 dark:hover:border-slate-600 focus:outline-none focus:ring-2 focus:ring-[#2563eb]/20 focus:border-[#2563eb] transition-all text-slate-900 dark:text-slate-100 placeholder-slate-400`}
       />
       {value.trim().length > 0 ? (
         <button

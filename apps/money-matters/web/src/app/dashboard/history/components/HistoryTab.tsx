@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BarChart3 } from "lucide-react";
 import { t } from "@kaesava/i18n";
-import { SearchInput, PaginationBar, ResizableTh, SkeletonTable, RecordFilterBadge } from "@kaesava/ui/web";
+import { SearchInput, FilterTabs, PaginationBar, ResizableTh, SkeletonTable, RecordFilterBadge } from "@kaesava/ui/web";
 import { PoolPicker } from "@money-matters/capability-budgeting/web";
 import { useAppFeatures } from "../../../../hooks/useAppFeatures";
 import {
@@ -76,18 +76,18 @@ export function HistoryTab({
   return (
     <div data-tour="history-ledger" className="space-y-6">
       {/* Controls Bar & Segmented Filter */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 bg-slate-50 border border-zinc-200/80 rounded-2xl">
-        <div className="flex flex-col sm:flex-row items-center gap-3 flex-1 w-full">
-          <SearchInput
-            value={searchQuery}
-            onChange={setSearchQuery}
-            placeholder={t("common.searchPlaceholder")}
-          />
+      <div className="flex flex-col lg:flex-row lg:items-center gap-2.5 p-2.5 bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/80 dark:border-slate-800 rounded-2xl">
+        <SearchInput
+          value={searchQuery}
+          onChange={setSearchQuery}
+          placeholder={t("common.searchPlaceholder")}
+          className="min-w-0"
+        />
 
-          <div className="h-6 w-px bg-zinc-200 hidden sm:block" />
-
-          <div className="w-full sm:w-56 text-xs">
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-end gap-2 shrink-0">
+          <div className="w-full sm:w-48 shrink-0">
             <PoolPicker
+              size="sm"
               pools={pools.map((p) => ({
                 id: p.id,
                 name: p.name,
@@ -104,37 +104,22 @@ export function HistoryTab({
             />
           </div>
 
-          <div className="h-6 w-px bg-zinc-200 hidden sm:block" />
+          <FilterTabs
+            size="sm"
+            value={filterType}
+            onChange={(val) => setFilterType(val as "ALL" | "DEBIT" | "CREDIT" | "TRANSFER")}
+            options={[
+              { value: "ALL", label: t("common.all") },
+              { value: "DEBIT", label: t("common.expense") },
+              { value: "CREDIT", label: t("common.income") },
+              { value: "TRANSFER", label: t("common.transfer") },
+            ]}
+          />
 
-          <div className="w-full sm:w-auto grid grid-cols-4 sm:flex items-center bg-white p-1 rounded-xl border border-zinc-200">
-            {(["ALL", "DEBIT", "CREDIT", "TRANSFER"] as const).map((tType) => (
-              <button
-                key={tType}
-                type="button"
-                onClick={() => setFilterType(tType)}
-                className={`px-3 py-1 text-xs font-bold rounded-lg transition-all ${
-                  filterType === tType
-                    ? "bg-[#2563eb] text-white shadow-xs"
-                    : "text-zinc-500 hover:text-zinc-800"
-                }`}
-              >
-                {tType === "ALL"
-                  ? t("common.all")
-                  : tType === "DEBIT"
-                  ? t("common.expense")
-                  : tType === "CREDIT"
-                  ? t("common.income")
-                  : t("common.transfer")}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
           {hasReports && (
             <Link
               href="/dashboard/reports?tab=spending"
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-zinc-700 hover:bg-zinc-100 border border-zinc-200 transition-all flex items-center gap-1.5 shadow-xs"
+              className="h-10 px-3.5 rounded-xl text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/90 transition-all flex items-center gap-1.5 shadow-2xs whitespace-nowrap"
             >
               <BarChart3 className="w-3.5 h-3.5 text-[#2563eb]" />
               <span>{t("history.viewReports")}</span>
@@ -145,7 +130,7 @@ export function HistoryTab({
             type="button"
             onClick={handleExportCSV}
             disabled={sortedTransactions.length === 0}
-            className="px-4 py-2 rounded-xl text-xs font-bold bg-white text-zinc-700 hover:bg-zinc-100 border border-zinc-200 transition-all flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+            className="h-10 px-4 rounded-xl text-xs font-bold bg-white text-slate-700 hover:bg-slate-50 border border-slate-200/90 transition-all flex items-center gap-1.5 shadow-2xs disabled:opacity-50 cursor-pointer whitespace-nowrap"
           >
             <span>{t("history.csvExport")}</span>
           </button>

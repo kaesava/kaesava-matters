@@ -28,6 +28,7 @@ export interface PoolPickerProps {
   disabled?: boolean;
   className?: string;
   error?: string;
+  size?: "default" | "sm";
 }
 
 export type EnvelopeBadgeKey = "EVERYDAY" | "BILL" | "GOAL";
