@@ -8,9 +8,8 @@ import type { ActivityCategory, ActivityItem, ActivityKind } from "@tradie-matte
 import { trpc } from "../../../lib/trpc";
 import { ActivityDetailDrawer } from "./components/ActivityDetailDrawer";
 import { ActivityFiltersBar } from "./components/ActivityFiltersBar";
-import { ActivitySummaryStrip } from "./components/ActivitySummaryStrip";
 import { ActivityTable } from "./components/ActivityTable";
-import { buildActivityCsv, resolveDatePresetRange, type DatePreset } from "./components/activityHelpers";
+import { ACTIVITY_CATEGORY_KINDS, buildActivityCsv, resolveDatePresetRange, type DatePreset } from "./components/activityHelpers";
 
 export default function ActivityPage() {
   const { timeZone } = useDateLocale();
@@ -67,15 +66,18 @@ export default function ActivityPage() {
           <Download className="w-4 h-4" /><span>{t("tradieWeb.exportCsvAction")}</span>
         </Button>
       </div>
-      <ActivitySummaryStrip summary={data?.summary} />
       <ActivityFiltersBar
-        category={category} onCategoryChange={(c) => { setCategory(c); setPage(1); }}
+        category={category}
+        onCategoryChange={(c) => {
+          setCategory(c);
+          if (kind && !ACTIVITY_CATEGORY_KINDS[c].includes(kind)) setKind("");
+          setPage(1);
+        }}
         search={search} onSearchChange={(s) => { setSearch(s); setPage(1); }}
         datePreset={datePreset} onDatePresetChange={(d) => { setDatePreset(d); setPage(1); }}
         customFrom={customFrom} onCustomFromChange={(v) => { setCustomFrom(v); setPage(1); }}
         customTo={customTo} onCustomToChange={(v) => { setCustomTo(v); setPage(1); }}
         customerId={customerId} onCustomerIdChange={(id) => { setCustomerId(id); setPage(1); }}
-        customers={data?.customers ?? []}
         kind={kind} onKindChange={(k) => { setKind(k); setPage(1); }}
         onClear={clearFilters}
         hasActiveFilters={category !== "ALL" || !!search || datePreset !== "LAST_30" || !!customerId || !!kind}

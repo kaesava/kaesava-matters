@@ -5,7 +5,7 @@ import { t } from "@kaesava/i18n";
 import { PaginationBar, SkeletonTable, SortHeader, TextLink } from "@kaesava/ui/web";
 import type { ActivityItem } from "@tradie-matters/capability-operations";
 import { useLocale } from "../../../../providers/LocaleProvider";
-import { ACTIVITY_KIND_LABELS, getActivityBadgeClass, getActivityEntityHref } from "./activityHelpers";
+import { getActivityBadgeClass, getActivityEntityHref, getActivityKindLabel } from "./activityHelpers";
 
 interface ActivityTableProps {
   items: ActivityItem[];
@@ -51,7 +51,7 @@ export function ActivityTable(props: ActivityTableProps) {
                   <td className="px-4 py-3 text-center whitespace-nowrap text-slate-600">{fmtDateMedium(item.occurredAt)}</td>
                   <td className="px-4 py-3 text-left whitespace-nowrap">
                     <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${getActivityBadgeClass(item.kind)}`}>
-                      {ACTIVITY_KIND_LABELS[item.kind]}
+                      {getActivityKindLabel(item.kind)}
                     </span>
                   </td>
                   <td className="px-4 py-3 text-left">

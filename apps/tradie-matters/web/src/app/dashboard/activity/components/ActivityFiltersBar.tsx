@@ -4,7 +4,8 @@ import React from "react";
 import { t } from "@kaesava/i18n";
 import { Button, DatePickerField, FilterTabs, GenericSelectField, SearchInput } from "@kaesava/ui/web";
 import type { ActivityCategory, ActivityKind } from "@tradie-matters/capability-operations";
-import { ACTIVITY_KIND_LABELS, type DatePreset } from "./activityHelpers";
+import { ACTIVITY_CATEGORY_KINDS, getActivityKindLabel, type DatePreset } from "./activityHelpers";
+import { CustomerPicker } from "../../../../components/pickers/CustomerPicker";
 
 interface ActivityFiltersBarProps {
   category: ActivityCategory;
@@ -19,7 +20,6 @@ interface ActivityFiltersBarProps {
   onCustomToChange: (v: string) => void;
   customerId: string;
   onCustomerIdChange: (id: string) => void;
-  customers: { id: string; name: string }[];
   kind: ActivityKind | "";
   onKindChange: (k: ActivityKind | "") => void;
   onClear: () => void;
@@ -42,8 +42,10 @@ export function ActivityFiltersBar(props: ActivityFiltersBarProps) {
     { value: "ALL", label: t("tradiePulse.activityDateAllTime") },
     { value: "CUSTOM", label: t("tradiePulse.activityDateCustom") },
   ];
-  const customerOptions = [{ value: "", label: t("tradiePulse.activityFilterAllCustomers") }, ...props.customers.map((c) => ({ value: c.id, label: c.name }))];
-  const kindOptions = [{ value: "", label: t("tradiePulse.activityFilterAllEvents") }, ...Object.entries(ACTIVITY_KIND_LABELS).map(([value, label]) => ({ value, label }))];
+  const kindOptions = [
+    { value: "", label: t("tradiePulse.activityFilterAllEvents") },
+    ...ACTIVITY_CATEGORY_KINDS[props.category].map((k) => ({ value: k, label: getActivityKindLabel(k) })),
+  ];
 
   return (
     <div className="space-y-3">
@@ -55,8 +57,8 @@ export function ActivityFiltersBar(props: ActivityFiltersBarProps) {
         <div className="w-44">
           <GenericSelectField value={props.datePreset} onChange={(v) => props.onDatePresetChange(v as DatePreset)} options={dateOptions} />
         </div>
-        <div className="w-48">
-          <GenericSelectField value={props.customerId} onChange={props.onCustomerIdChange} options={customerOptions} />
+        <div className="w-60">
+          <CustomerPicker value={props.customerId} onChange={props.onCustomerIdChange} placeholder={t("tradiePulse.activityFilterAllCustomers")} />
         </div>
         <div className="w-48">
           <GenericSelectField value={props.kind} onChange={(v) => props.onKindChange(v as ActivityKind | "")} options={kindOptions} />

@@ -9,9 +9,10 @@ export interface CustomerPickerProps {
   value: string;
   onChange: (customerId: string) => void;
   enabled?: boolean;
+  placeholder?: string;
 }
 
-export function CustomerPicker({ value, onChange, enabled = true }: CustomerPickerProps) {
+export function CustomerPicker({ value, onChange, enabled = true, placeholder }: CustomerPickerProps) {
   const customersQuery = trpc.customers.list.useQuery({ limit: 100 }, { enabled });
   const options = (customersQuery.data ?? []).map((c) => ({
     value: c.id,
@@ -27,7 +28,7 @@ export function CustomerPicker({ value, onChange, enabled = true }: CustomerPick
       onChange={onChange}
       options={options}
       isLoading={customersQuery.isLoading}
-      placeholder={t("tradieWeb.selectCustomerLabel")}
+      placeholder={placeholder ?? t("tradieWeb.selectCustomerLabel")}
       searchPlaceholder={t("tradieWeb.searchCustomersPlaceholder")}
     />
   );

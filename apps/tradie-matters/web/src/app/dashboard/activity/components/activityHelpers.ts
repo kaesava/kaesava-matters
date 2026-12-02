@@ -1,28 +1,40 @@
 import { t } from "@kaesava/i18n";
-import type { ActivityItem, ActivityKind } from "@tradie-matters/capability-operations";
+import type { ActivityCategory, ActivityItem, ActivityKind } from "@tradie-matters/capability-operations";
 
 export type DatePreset = "LAST_7" | "LAST_30" | "THIS_MONTH" | "THIS_FY" | "ALL" | "CUSTOM";
 
-export const ACTIVITY_KIND_LABELS: Record<ActivityKind, string> = {
-  PAYMENT: t("tradiePulse.activityKindPayment"),
-  DEPOSIT: t("tradiePulse.activityKindDeposit"),
-  INVOICE_ISSUED: t("tradiePulse.activityKindInvoiceIssued"),
-  INVOICE_PAID: t("tradiePulse.activityKindInvoicePaid"),
-  INVOICE_VOIDED: t("tradiePulse.activityKindInvoiceVoided"),
-  CREDIT_NOTE: t("tradiePulse.activityKindCreditNote"),
-  REFUND: t("tradiePulse.activityKindRefund"),
-  QUOTE_ACCEPTED: t("tradiePulse.activityKindQuoteAccepted"),
-  QUOTE_DECLINED: t("tradiePulse.activityKindQuoteDeclined"),
-  VARIATION_APPROVED: t("tradiePulse.activityKindVariationApproved"),
-  VARIATION_DECLINED: t("tradiePulse.activityKindVariationDeclined"),
-  TIMESHEET_APPROVED: t("tradiePulse.activityKindTimesheetApproved"),
-  SUPPLIER_BILL_APPROVED: t("tradiePulse.activityKindSupplierBillApproved"),
-  PO_SENT: t("tradiePulse.activityKindPoSent"),
-  JOB_COMPLETED: t("tradiePulse.activityKindJobCompleted"),
-  JOB_CANCELLED: t("tradiePulse.activityKindJobCancelled"),
-  COMM_SENT: t("tradiePulse.activityKindCommSent"),
-  REVIEW_REQUEST_SENT: t("tradiePulse.activityKindReviewRequestSent"),
+export const ACTIVITY_KIND_LABEL_KEYS: Record<ActivityKind, string> = {
+  PAYMENT: "tradiePulse.activityKindPayment",
+  DEPOSIT: "tradiePulse.activityKindDeposit",
+  INVOICE_ISSUED: "tradiePulse.activityKindInvoiceIssued",
+  INVOICE_PAID: "tradiePulse.activityKindInvoicePaid",
+  INVOICE_VOIDED: "tradiePulse.activityKindInvoiceVoided",
+  CREDIT_NOTE: "tradiePulse.activityKindCreditNote",
+  REFUND: "tradiePulse.activityKindRefund",
+  QUOTE_ACCEPTED: "tradiePulse.activityKindQuoteAccepted",
+  QUOTE_DECLINED: "tradiePulse.activityKindQuoteDeclined",
+  VARIATION_APPROVED: "tradiePulse.activityKindVariationApproved",
+  VARIATION_DECLINED: "tradiePulse.activityKindVariationDeclined",
+  TIMESHEET_APPROVED: "tradiePulse.activityKindTimesheetApproved",
+  SUPPLIER_BILL_APPROVED: "tradiePulse.activityKindSupplierBillApproved",
+  PO_SENT: "tradiePulse.activityKindPoSent",
+  JOB_COMPLETED: "tradiePulse.activityKindJobCompleted",
+  JOB_CANCELLED: "tradiePulse.activityKindJobCancelled",
+  COMM_SENT: "tradiePulse.activityKindCommSent",
+  REVIEW_REQUEST_SENT: "tradiePulse.activityKindReviewRequestSent",
 };
+
+export const ACTIVITY_CATEGORY_KINDS: Record<ActivityCategory, ActivityKind[]> = {
+  ALL: Object.keys(ACTIVITY_KIND_LABEL_KEYS) as ActivityKind[],
+  BILLING: ["PAYMENT", "DEPOSIT", "INVOICE_ISSUED", "INVOICE_PAID", "INVOICE_VOIDED", "CREDIT_NOTE", "REFUND"],
+  APPROVALS: ["QUOTE_ACCEPTED", "QUOTE_DECLINED", "VARIATION_APPROVED", "VARIATION_DECLINED", "TIMESHEET_APPROVED", "SUPPLIER_BILL_APPROVED", "PO_SENT"],
+  CLOSED_JOBS: ["JOB_COMPLETED", "JOB_CANCELLED"],
+  COMMS: ["COMM_SENT", "REVIEW_REQUEST_SENT"],
+};
+
+export function getActivityKindLabel(kind: ActivityKind): string {
+  return t(ACTIVITY_KIND_LABEL_KEYS[kind]);
+}
 
 export function getActivityBadgeClass(kind: ActivityKind): string {
   if (["PAYMENT", "DEPOSIT", "INVOICE_PAID", "QUOTE_ACCEPTED", "VARIATION_APPROVED", "JOB_COMPLETED"].includes(kind)) {
@@ -72,7 +84,7 @@ export function buildActivityCsv(rows: ActivityItem[]): string {
   const header = "Date,Category,Event,Reference,Summary,Customer/Party,Job,Actor/Method,Amount";
   const esc = (v: string | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const body = rows.map((r) =>
-    [r.occurredAt, r.category, ACTIVITY_KIND_LABELS[r.kind], r.reference, r.title, r.partyName, r.jobNumber, r.actorOrMethod, r.amount]
+    [r.occurredAt, r.category, getActivityKindLabel(r.kind), r.reference, r.title, r.partyName, r.jobNumber, r.actorOrMethod, r.amount]
       .map(esc)
       .join(",")
   );

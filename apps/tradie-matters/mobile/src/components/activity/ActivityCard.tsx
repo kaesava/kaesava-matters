@@ -4,7 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { PLATFORM_STYLE } from "@kaesava/ui/mobile";
 import type { ActivityItem } from "@tradie-matters/capability-operations";
 import { formatDate, formatMobileCurrency } from "../../lib/format";
-import { getMobileBadgeColors, MOBILE_ACTIVITY_KIND_LABELS } from "./activityMobileHelpers";
+import { getMobileActivityKindLabel, getMobileBadgeColors } from "./activityMobileHelpers";
 
 interface ActivityCardProps {
   item: ActivityItem;
@@ -19,7 +19,7 @@ export function ActivityCard({ item, onPress }: ActivityCardProps) {
     <Pressable style={styles.card} onPress={() => onPress(item)} accessibilityRole="button">
       <View style={styles.topRow}>
         <View style={[styles.badge, { backgroundColor: badge.bg }]}>
-          <Text style={[styles.badgeText, { color: badge.text }]}>{MOBILE_ACTIVITY_KIND_LABELS[item.kind]}</Text>
+          <Text style={[styles.badgeText, { color: badge.text }]}>{getMobileActivityKindLabel(item.kind)}</Text>
         </View>
         <View style={styles.rightTop}>
           {item.amount != null && (

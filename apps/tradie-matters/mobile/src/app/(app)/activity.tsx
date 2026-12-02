@@ -7,7 +7,6 @@ import type { ActivityCategory, ActivityItem } from "@tradie-matters/capability-
 import { ActivityCard } from "../../components/activity/ActivityCard";
 import { ActivityDetailSheet } from "../../components/activity/ActivityDetailSheet";
 import { ActivityFilterBar } from "../../components/activity/ActivityFilterBar";
-import { ActivitySummaryStrip } from "../../components/activity/ActivitySummaryStrip";
 import { buildMobileActivityCsv, resolveMobileDateRange, type MobileDatePreset } from "../../components/activity/activityMobileHelpers";
 import { TradieWorkspaceShell } from "../../components/TradieWorkspaceShell";
 import { authClient } from "../../lib/auth";
@@ -50,7 +49,6 @@ export default function ActivityScreen() {
   return (
     <TradieWorkspaceShell title={t("tradiePulse.activityTitle")} showBack onBackPress={() => router.back()}>
       <View style={styles.container}>
-        <ActivitySummaryStrip summary={data?.summary} />
         <ActivityFilterBar
           category={category} onCategoryChange={(c) => { setCategory(c); setPage(1); }}
           datePreset={datePreset} onDatePresetChange={(d) => { setDatePreset(d); setPage(1); }}

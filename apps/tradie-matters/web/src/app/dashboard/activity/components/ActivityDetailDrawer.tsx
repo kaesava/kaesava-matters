@@ -6,7 +6,7 @@ import { t } from "@kaesava/i18n";
 import { Button, DetailDrawer } from "@kaesava/ui/web";
 import type { ActivityItem } from "@tradie-matters/capability-operations";
 import { useLocale } from "../../../../providers/LocaleProvider";
-import { ACTIVITY_KIND_LABELS, getActivityBadgeClass, getActivityEntityHref } from "./activityHelpers";
+import { getActivityBadgeClass, getActivityEntityHref, getActivityKindLabel } from "./activityHelpers";
 
 interface ActivityDetailDrawerProps {
   item: ActivityItem | null;
@@ -35,7 +35,7 @@ export function ActivityDetailDrawer({ item, onClose }: ActivityDetailDrawerProp
       <div className="space-y-5 text-sm">
         <div className="flex items-center justify-between gap-3">
           <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${getActivityBadgeClass(item.kind)}`}>
-            {ACTIVITY_KIND_LABELS[item.kind]}
+            {getActivityKindLabel(item.kind)}
           </span>
           <span className="text-xs text-slate-500">{fmtDateMedium(item.occurredAt)}</span>
         </div>

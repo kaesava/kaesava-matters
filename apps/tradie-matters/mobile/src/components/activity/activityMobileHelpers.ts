@@ -3,26 +3,30 @@ import type { ActivityItem, ActivityKind } from "@tradie-matters/capability-oper
 
 export type MobileDatePreset = "LAST_7" | "LAST_30" | "THIS_MONTH" | "THIS_FY" | "ALL";
 
-export const MOBILE_ACTIVITY_KIND_LABELS: Record<ActivityKind, string> = {
-  PAYMENT: t("tradiePulse.activityKindPayment"),
-  DEPOSIT: t("tradiePulse.activityKindDeposit"),
-  INVOICE_ISSUED: t("tradiePulse.activityKindInvoiceIssued"),
-  INVOICE_PAID: t("tradiePulse.activityKindInvoicePaid"),
-  INVOICE_VOIDED: t("tradiePulse.activityKindInvoiceVoided"),
-  CREDIT_NOTE: t("tradiePulse.activityKindCreditNote"),
-  REFUND: t("tradiePulse.activityKindRefund"),
-  QUOTE_ACCEPTED: t("tradiePulse.activityKindQuoteAccepted"),
-  QUOTE_DECLINED: t("tradiePulse.activityKindQuoteDeclined"),
-  VARIATION_APPROVED: t("tradiePulse.activityKindVariationApproved"),
-  VARIATION_DECLINED: t("tradiePulse.activityKindVariationDeclined"),
-  TIMESHEET_APPROVED: t("tradiePulse.activityKindTimesheetApproved"),
-  SUPPLIER_BILL_APPROVED: t("tradiePulse.activityKindSupplierBillApproved"),
-  PO_SENT: t("tradiePulse.activityKindPoSent"),
-  JOB_COMPLETED: t("tradiePulse.activityKindJobCompleted"),
-  JOB_CANCELLED: t("tradiePulse.activityKindJobCancelled"),
-  COMM_SENT: t("tradiePulse.activityKindCommSent"),
-  REVIEW_REQUEST_SENT: t("tradiePulse.activityKindReviewRequestSent"),
+export const MOBILE_ACTIVITY_KIND_LABEL_KEYS: Record<ActivityKind, string> = {
+  PAYMENT: "tradiePulse.activityKindPayment",
+  DEPOSIT: "tradiePulse.activityKindDeposit",
+  INVOICE_ISSUED: "tradiePulse.activityKindInvoiceIssued",
+  INVOICE_PAID: "tradiePulse.activityKindInvoicePaid",
+  INVOICE_VOIDED: "tradiePulse.activityKindInvoiceVoided",
+  CREDIT_NOTE: "tradiePulse.activityKindCreditNote",
+  REFUND: "tradiePulse.activityKindRefund",
+  QUOTE_ACCEPTED: "tradiePulse.activityKindQuoteAccepted",
+  QUOTE_DECLINED: "tradiePulse.activityKindQuoteDeclined",
+  VARIATION_APPROVED: "tradiePulse.activityKindVariationApproved",
+  VARIATION_DECLINED: "tradiePulse.activityKindVariationDeclined",
+  TIMESHEET_APPROVED: "tradiePulse.activityKindTimesheetApproved",
+  SUPPLIER_BILL_APPROVED: "tradiePulse.activityKindSupplierBillApproved",
+  PO_SENT: "tradiePulse.activityKindPoSent",
+  JOB_COMPLETED: "tradiePulse.activityKindJobCompleted",
+  JOB_CANCELLED: "tradiePulse.activityKindJobCancelled",
+  COMM_SENT: "tradiePulse.activityKindCommSent",
+  REVIEW_REQUEST_SENT: "tradiePulse.activityKindReviewRequestSent",
 };
+
+export function getMobileActivityKindLabel(kind: ActivityKind): string {
+  return t(MOBILE_ACTIVITY_KIND_LABEL_KEYS[kind]);
+}
 
 export function getMobileBadgeColors(kind: ActivityKind): { bg: string; text: string } {
   if (["PAYMENT", "DEPOSIT", "INVOICE_PAID", "QUOTE_ACCEPTED", "VARIATION_APPROVED", "JOB_COMPLETED"].includes(kind)) {
@@ -56,7 +60,7 @@ export function buildMobileActivityCsv(rows: ActivityItem[]): string {
   const header = "Date,Category,Event,Reference,Summary,Customer/Party,Job,Actor/Method,Amount";
   const esc = (v: string | null) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const body = rows.map((r) =>
-    [r.occurredAt, r.category, MOBILE_ACTIVITY_KIND_LABELS[r.kind], r.reference, r.title, r.partyName, r.jobNumber, r.actorOrMethod, r.amount]
+    [r.occurredAt, r.category, getMobileActivityKindLabel(r.kind), r.reference, r.title, r.partyName, r.jobNumber, r.actorOrMethod, r.amount]
       .map(esc)
       .join(",")
   );

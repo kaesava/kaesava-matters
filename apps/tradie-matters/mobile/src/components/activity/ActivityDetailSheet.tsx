@@ -5,7 +5,7 @@ import { t } from "@kaesava/i18n";
 import { MobileDetailLinkRow, MobileDetailSheet } from "@kaesava/ui/mobile";
 import type { ActivityItem } from "@tradie-matters/capability-operations";
 import { formatDate, formatMobileCurrency } from "../../lib/format";
-import { MOBILE_ACTIVITY_KIND_LABELS } from "./activityMobileHelpers";
+import { getMobileActivityKindLabel } from "./activityMobileHelpers";
 
 interface ActivityDetailSheetProps {
   item: ActivityItem | null;
@@ -24,7 +24,7 @@ export function ActivityDetailSheet({ item, onClose }: ActivityDetailSheetProps)
   return (
     <MobileDetailSheet visible={!!item} onClose={onClose} title={t("tradiePulse.activityDetailTitle")}>
       <View style={styles.body}>
-        <Text style={styles.kind}>{MOBILE_ACTIVITY_KIND_LABELS[item.kind]}</Text>
+        <Text style={styles.kind}>{getMobileActivityKindLabel(item.kind)}</Text>
         <Text style={styles.title}>{item.reference ? `${item.reference} — ${item.title}` : item.title}</Text>
         {item.amount != null && <Text style={styles.amount}>{formatMobileCurrency(Number(item.amount))}</Text>}
         <View style={styles.metaBox}>
