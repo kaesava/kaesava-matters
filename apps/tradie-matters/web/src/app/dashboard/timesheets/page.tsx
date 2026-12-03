@@ -14,17 +14,27 @@ import { TimesheetsHeaderBar } from "./components/TimesheetsHeaderBar";
 import { TimesheetsListTable, type TimesheetRowItem } from "./components/TimesheetsListTable";
 import { TimesheetsWeeklyGrid } from "./components/TimesheetsWeeklyGrid";
 
-function getPeriodRange(preset: PayPeriodPreset): { dateFrom: string; dateTo: string; weekDays: string[] } {
+function getPeriodRange(preset: PayPeriodPreset, customFrom: string, customTo: string): { dateFrom: string; dateTo: string; weekDays: string[] } {
+  if (preset === "CUSTOM" && customFrom && customTo) {
+    const start = new Date(`${customFrom}T00:00:00`);
+    const end = new Date(`${customTo}T23:59:59`);
+    const diffDays = Math.min(14, Math.max(1, Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1));
+    const weekDays = Array.from({ length: diffDays }, (_, i) => {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      return d.toISOString().slice(0, 10);
+    });
+    return { dateFrom: start.toISOString(), dateTo: end.toISOString(), weekDays };
+  }
   const now = new Date();
   const day = now.getDay();
   const diffToMon = (day + 6) % 7;
   const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon);
-  if (preset === "LAST_WEEK") mon.setDate(mon.getDate() - 7);
-  if (preset === "FORTNIGHT") mon.setDate(mon.getDate() - 7);
+  if (preset === "LAST_WEEK" || preset === "FORTNIGHT") mon.setDate(mon.getDate() - 7);
   const daysCount = preset === "FORTNIGHT" ? 14 : 7;
   const end = new Date(mon);
   end.setDate(mon.getDate() + daysCount);
-  const weekDays = Array.from({ length: 7 }, (_, i) => {
+  const weekDays = Array.from({ length: daysCount }, (_, i) => {
     const d = new Date(mon);
     d.setDate(mon.getDate() + i);
     return d.toISOString().slice(0, 10);
@@ -41,6 +51,9 @@ export default function TimesheetsPage() {
   const flags = getTradieRoleFlags(tenantStatus.data?.role, tenantStatus.data?.appRole);
 
   const [period, setPeriod] = useState<PayPeriodPreset>("THIS_WEEK");
+  const [customFrom, setCustomFrom] = useState(() => new Date().toISOString().slice(0, 10));
+  const [customTo, setCustomTo] = useState(() => new Date().toISOString().slice(0, 10));
+  const [userFilter, setUserFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [billableFilter, setBillableFilter] = useState("ALL");
@@ -49,19 +62,28 @@ export default function TimesheetsPage() {
   const [formModal, setFormModal] = useState<{ open: boolean; item: TimesheetRowItem | null }>({ open: false, item: null });
   const [rejectId, setRejectId] = useState<string | null>(null);
 
-  const { dateFrom, dateTo, weekDays } = useMemo(() => getPeriodRange(period), [period]);
+  const { dateFrom, dateTo, weekDays } = useMemo(
+    () => getPeriodRange(period, customFrom, customTo),
+    [period, customFrom, customTo]
+  );
   const filterInput = useMemo(
     () => ({
       dateFrom,
       dateTo,
+      ...(userFilter !== "ALL" ? { userId: userFilter } : {}),
       ...(statusFilter !== "ALL" ? { status: statusFilter } : {}),
       ...(billableFilter === "BILLABLE" ? { isBillable: true } : billableFilter === "NON_BILLABLE" ? { isBillable: false } : {}),
     }),
-    [dateFrom, dateTo, statusFilter, billableFilter]
+    [dateFrom, dateTo, userFilter, statusFilter, billableFilter]
   );
 
   const listQuery = trpc.timesheets.list.useQuery(filterInput);
   const summaryQuery = trpc.timesheets.getPeriodSummary.useQuery(filterInput);
+  const teamQuery = trpc.listTeamMembersWithRates.useQuery(undefined, { enabled: !flags.isTradie });
+  const crewOptions = useMemo(
+    () => (teamQuery.data ?? []).map((m) => ({ userId: m.userId, label: m.displayName || m.email })),
+    [teamQuery.data]
+  );
   const connectionsQuery = trpc.accounting.listConnections.useQuery(undefined, { enabled: flags.canExportPayroll });
   const activeProvider = (connectionsQuery.data?.[0]?.provider ?? null) as "XERO" | "MYOB" | "QBO" | null;
 
@@ -115,6 +137,16 @@ export default function TimesheetsPage() {
     URL.revokeObjectURL(url);
   };
 
+  const pendingIdsByWorker = useMemo(() => {
+    const map: Record<string, string[]> = {};
+    for (const r of listQuery.data ?? []) {
+      if (r.entry.status === "LOGGED" || r.entry.status === "REJECTED") {
+        (map[r.entry.userId] ??= []).push(r.entry.id);
+      }
+    }
+    return map;
+  }, [listQuery.data]);
+
   const summary = summaryQuery.data;
   const isMutating = approveMut.isPending || rejectMut.isPending || unapproveMut.isPending || bulkApproveMut.isPending || billableMut.isPending;
 
@@ -157,6 +189,13 @@ export default function TimesheetsPage() {
       <TimesheetsFilterBar
         period={period}
         onPeriodChange={setPeriod}
+        customFrom={customFrom}
+        onCustomFromChange={setCustomFrom}
+        customTo={customTo}
+        onCustomToChange={setCustomTo}
+        userFilter={userFilter}
+        onUserFilterChange={setUserFilter}
+        crewOptions={crewOptions}
         search={search}
         onSearchChange={setSearch}
         statusFilter={statusFilter}
@@ -174,6 +213,7 @@ export default function TimesheetsPage() {
           canApprove={flags.canApproveTimesheets}
           canWrite={flags.canWriteOwnTimesheets}
           isOwner={flags.isOwner}
+          showCostColumn={summary?.labourCost !== null && summary?.labourCost !== undefined}
           currentUserId={session?.user?.id ?? ""}
           selectedIds={selectedIds}
           onToggleSelect={(id) => setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))}
@@ -186,7 +226,14 @@ export default function TimesheetsPage() {
           isMutating={isMutating}
         />
       ) : (
-        <TimesheetsWeeklyGrid workers={summary?.workers ?? []} weekDays={weekDays} />
+        <TimesheetsWeeklyGrid
+          workers={summary?.workers ?? []}
+          weekDays={weekDays}
+          canApprove={flags.canApproveTimesheets}
+          pendingIdsByWorker={pendingIdsByWorker}
+          onApproveWorkerWeek={(ids) => bulkApproveMut.mutate({ ids })}
+          isMutating={isMutating}
+        />
       )}
 
       <TimeEntryFormModal

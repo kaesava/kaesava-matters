@@ -494,6 +494,7 @@ export interface TradieMobileRouter extends Omit<AppRouter, "_def"> {
         }
       >;
       getTenantStatus: QueryProc<undefined, TenantStatusDto>;
+      listTeamMembersWithRates: QueryProc<undefined, Array<{ userId: string; email: string; displayName: string | null }>>;
       listUserTenants: QueryProc<undefined, UserTenantSummary[]>;
       createTenant: MutationProc<{ householdName: string }, { tenantId: string }>;
       getTenant: QueryProc<

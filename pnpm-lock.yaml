@@ -564,6 +564,9 @@ importers:
       '@kaesava/capability-tenant':
         specifier: workspace:*
         version: link:../../../packages/capabilities/tenant
+      '@kaesava/capability-timesheets':
+        specifier: workspace:*
+        version: link:../../../packages/capabilities/timesheets
       '@kaesava/config':
         specifier: workspace:*
         version: link:../../../packages/config
@@ -715,6 +718,9 @@ importers:
       '@kaesava/capability-tenant':
         specifier: workspace:*
         version: link:../../../packages/capabilities/tenant
+      '@kaesava/capability-timesheets':
+        specifier: workspace:*
+        version: link:../../../packages/capabilities/timesheets
       '@kaesava/config':
         specifier: workspace:*
         version: link:../../../packages/config
@@ -1645,6 +1651,9 @@ importers:
 
   packages/capabilities/tradie-operations:
     dependencies:
+      '@kaesava/capability-timesheets':
+        specifier: workspace:*
+        version: link:../timesheets
       '@kaesava/config':
         specifier: workspace:*
         version: link:../../config

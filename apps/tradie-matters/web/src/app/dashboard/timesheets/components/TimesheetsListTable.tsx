@@ -6,7 +6,7 @@ import { Check, Edit2, RotateCcw, X } from "lucide-react";
 import { t } from "@kaesava/i18n";
 import { formatDurationHm } from "@kaesava/capability-timesheets";
 import { TimesheetStatusBadge } from "@kaesava/capability-timesheets/web";
-import { Badge, Button, SkeletonTable } from "@kaesava/ui/web";
+import { Badge, Button, SkeletonTable, formatCurrency, useCurrencyLocale } from "@kaesava/ui/web";
 import { useLocale } from "../../../../providers/LocaleProvider";
 
 export interface TimesheetRowItem {
@@ -24,6 +24,7 @@ export interface TimesheetRowItem {
     status: string;
     rejectionReason: string | null;
     invoicedInInvoiceId: string | null;
+    hourlyCostSnapshot?: string | null;
     notes: string | null;
   };
   jobNumber: string | null;
@@ -40,6 +41,7 @@ export interface TimesheetsListTableProps {
   canApprove: boolean;
   canWrite: boolean;
   isOwner: boolean;
+  showCostColumn?: boolean;
   currentUserId: string;
   selectedIds: string[];
   onToggleSelect: (id: string) => void;
@@ -58,6 +60,7 @@ export function TimesheetsListTable({
   canApprove,
   canWrite,
   isOwner,
+  showCostColumn,
   currentUserId,
   selectedIds,
   onToggleSelect,
@@ -70,6 +73,8 @@ export function TimesheetsListTable({
   isMutating,
 }: TimesheetsListTableProps) {
   const { fmtDateMedium } = useLocale();
+  const { currency, locale } = useCurrencyLocale();
+  const fmtTime = (d: Date | string) => new Date(d).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   if (isLoading) return <SkeletonTable rows={6} cols={7} />;
   if (rows.length === 0) {
     return <div className="ui-card py-10 text-center text-sm text-slate-500">{t("tradieWeb.noTimeEntriesEmpty")}</div>;
@@ -95,6 +100,7 @@ export function TimesheetsListTable({
               <th className="p-3 text-left">{t("tradieWeb.selectJobLabel")}</th>
               <th className="p-3 text-center">{t("tradieWeb.visitDateLabel")}</th>
               <th className="p-3 text-right">{t("tradieWeb.durationHeader")}</th>
+              {showCostColumn ? <th className="p-3 text-right">{t("timesheets.labourCost")}</th> : null}
               <th className="p-3 text-center">{t("timesheets.billableLabel")}</th>
               <th className="p-3 text-center">{t("tradieJobs.statusLabel")}</th>
               <th className="p-3 text-center">{t("common.actions")}</th>
@@ -129,12 +135,28 @@ export function TimesheetsListTable({
                     ) : (
                       <span className="text-slate-500">{t("timesheets.generalNonJob")}</span>
                     )}
+                    {r.visitTitle ? <p className="text-[11px] text-slate-500">{r.visitTitle}</p> : null}
+                    {e.status === "REJECTED" && e.rejectionReason ? (
+                      <p className="text-[11px] text-red-600">{e.rejectionReason}</p>
+                    ) : null}
                     {e.notes ? <p className="text-[11px] text-slate-500 truncate max-w-xs">{e.notes}</p> : null}
                   </td>
-                  <td className="p-3 text-center text-slate-500">{fmtDateMedium(e.startedAt)}</td>
+                  <td className="p-3 text-center text-slate-500">
+                    <div>{fmtDateMedium(e.startedAt)}</div>
+                    <div className="text-[11px] font-mono">
+                      {`${fmtTime(e.startedAt)}${e.endedAt ? ` – ${fmtTime(e.endedAt)}` : ""}${e.breakMinutes > 0 ? ` (-${e.breakMinutes}m)` : ""}`}
+                    </div>
+                  </td>
                   <td className="p-3 text-right font-mono tabular-nums font-semibold text-[#1B2B4B]">
                     {formatDurationHm(e.durationMinutes ?? 0)}
                   </td>
+                  {showCostColumn ? (
+                    <td className="p-3 text-right font-mono tabular-nums text-slate-700">
+                      {e.hourlyCostSnapshot !== null && e.hourlyCostSnapshot !== undefined
+                        ? formatCurrency(((e.durationMinutes ?? 0) / 60) * Number(e.hourlyCostSnapshot), locale, currency)
+                        : "-"}
+                    </td>
+                  ) : null}
                   <td className="p-3 text-center">
                     <button
                       type="button"

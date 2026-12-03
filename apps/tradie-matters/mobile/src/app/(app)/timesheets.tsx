@@ -245,6 +245,7 @@ export default function TimesheetsScreen() {
         visible={formState.open}
         initial={formState.item}
         isOwner={isOwner}
+        canLogForCrew={canApprove}
         onClose={() => setFormState({ open: false, item: null })}
       />
     </TradieWorkspaceShell>

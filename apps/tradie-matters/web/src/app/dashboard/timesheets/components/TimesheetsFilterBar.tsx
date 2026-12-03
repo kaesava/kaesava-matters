@@ -10,6 +10,13 @@ export type TimesheetViewMode = "LIST" | "GRID";
 export interface TimesheetsFilterBarProps {
   period: PayPeriodPreset;
   onPeriodChange: (p: PayPeriodPreset) => void;
+  customFrom: string;
+  onCustomFromChange: (v: string) => void;
+  customTo: string;
+  onCustomToChange: (v: string) => void;
+  userFilter: string;
+  onUserFilterChange: (v: string) => void;
+  crewOptions: Array<{ userId: string; label: string }>;
   search: string;
   onSearchChange: (v: string) => void;
   statusFilter: string;
@@ -23,6 +30,13 @@ export interface TimesheetsFilterBarProps {
 export function TimesheetsFilterBar({
   period,
   onPeriodChange,
+  customFrom,
+  onCustomFromChange,
+  customTo,
+  onCustomToChange,
+  userFilter,
+  onUserFilterChange,
+  crewOptions,
   search,
   onSearchChange,
   statusFilter,
@@ -43,7 +57,36 @@ export function TimesheetsFilterBar({
           <option value="THIS_WEEK">{t("timesheets.periodThisWeek")}</option>
           <option value="LAST_WEEK">{t("timesheets.periodLastWeek")}</option>
           <option value="FORTNIGHT">{t("timesheets.periodThisFortnight")}</option>
+          <option value="CUSTOM">{t("timesheets.periodCustom")}</option>
         </select>
+        {period === "CUSTOM" ? (
+          <>
+            <input
+              type="date"
+              value={customFrom}
+              onChange={(e) => onCustomFromChange(e.target.value)}
+              className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-xs"
+            />
+            <input
+              type="date"
+              value={customTo}
+              onChange={(e) => onCustomToChange(e.target.value)}
+              className="h-9 rounded-lg border border-slate-300 bg-white px-2 text-xs"
+            />
+          </>
+        ) : null}
+        {crewOptions.length > 0 ? (
+          <select
+            value={userFilter}
+            onChange={(e) => onUserFilterChange(e.target.value)}
+            className="h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium"
+          >
+            <option value="ALL">{t("tradiePulse.crewMemberSelectLabel")}</option>
+            {crewOptions.map((c) => (
+              <option key={c.userId} value={c.userId}>{c.label}</option>
+            ))}
+          </select>
+        ) : null}
         <select
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}

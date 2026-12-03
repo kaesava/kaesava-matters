@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from "react-native";
 import { t } from "@kaesava/i18n";
 import { formatDurationHm } from "@kaesava/capability-timesheets";
 import {
+  ChipSelect,
   DESIGN_TOKENS,
   FormErrorBanner,
   FormLabel,
@@ -21,6 +22,7 @@ export interface MobileTimeEntryFormModalProps {
   onClose: () => void;
   initial?: TimesheetRowDto | null;
   isOwner?: boolean;
+  canLogForCrew?: boolean;
 }
 
 function toLocalIsoInput(d: Date | string | null | undefined, offsetMs = 0): string {
@@ -29,18 +31,23 @@ function toLocalIsoInput(d: Date | string | null | undefined, offsetMs = 0): str
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
-export function MobileTimeEntryFormModal({ visible, onClose, initial, isOwner }: MobileTimeEntryFormModalProps) {
+export function MobileTimeEntryFormModal({ visible, onClose, initial, isOwner, canLogForCrew }: MobileTimeEntryFormModalProps) {
   const toast = useMobileToast();
   const utils = trpc.useUtils();
   const isEdit = Boolean(initial);
 
+  const [selectedJobId, setSelectedJobId] = useState(initial?.entry.entityId ?? "");
+  const [targetUserId, setTargetUserId] = useState(initial?.entry.userId ?? "");
   const [startedAt, setStartedAt] = useState(() => toLocalIsoInput(initial?.entry.startedAt, -3_600_000));
   const [endedAt, setEndedAt] = useState(() => toLocalIsoInput(initial?.entry.endedAt));
   const [breakMinutes, setBreakMinutes] = useState(String(initial?.entry.breakMinutes ?? 0));
-  const [isBillable, setIsBillable] = useState(initial?.entry.isBillable ?? false);
+  const [isBillable, setIsBillable] = useState(initial?.entry.isBillable ?? Boolean(initial?.entry.entityId));
   const [notes, setNotes] = useState(initial?.entry.notes ?? "");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [confirmArchive, setConfirmArchive] = useState(false);
+
+  const jobsQuery = trpc.jobs.list.useQuery({}, { enabled: visible });
+  const teamQuery = trpc.listTeamMembersWithRates.useQuery(undefined, { enabled: visible && Boolean(canLogForCrew) });
 
   const netMinutes = useMemo(() => {
     const s = new Date(startedAt.replace(" ", "T")).getTime();
@@ -65,12 +72,13 @@ export function MobileTimeEntryFormModal({ visible, onClose, initial, isOwner }:
         startedAt: new Date(startedAt.replace(" ", "T")).toISOString(),
         endedAt: new Date(endedAt.replace(" ", "T")).toISOString(),
         breakMinutes: Math.max(0, parseInt(breakMinutes || "0", 10) || 0),
-        isBillable,
+        isBillable: selectedJobId ? isBillable : false,
         notes: notes.trim() || null,
+        ...(canLogForCrew && targetUserId ? { targetUserId } : {}),
       };
       const res = isEdit && initial
-        ? await updateMut.mutateAsync({ id: initial.entry.id, ...payload })
-        : await createMut.mutateAsync({ jobId: null, ...payload });
+        ? await updateMut.mutateAsync({ id: initial.entry.id, jobId: selectedJobId || null, ...payload })
+        : await createMut.mutateAsync({ jobId: selectedJobId || null, ...payload });
       if (res?.hasOverlap) toast.info(t("timesheets.overlapWarning"));
       toast.success(t("tradieWeb.timeEntrySaved"));
       onClose();
@@ -102,6 +110,29 @@ export function MobileTimeEntryFormModal({ visible, onClose, initial, isOwner }:
           {errorMsg ? <FormErrorBanner message={errorMsg} /> : null}
           {isEdit && initial?.entry.status === "INVOICED" && isOwner ? (
             <FormErrorBanner message={t("timesheets.invoicedOwnerWarning")} />
+          ) : null}
+          <ChipSelect
+            label={t("tradieWeb.selectJobLabel")}
+            value={selectedJobId}
+            options={[
+              { label: t("tradiePulse.optionalJobPlaceholder"), value: "" },
+              ...(jobsQuery.data ?? []).map((j) => ({ label: `${j.jobNumber} · ${j.title}`, value: j.id })),
+            ]}
+            onChange={(val) => {
+              setSelectedJobId(val);
+              if (!val) setIsBillable(false);
+            }}
+          />
+          {canLogForCrew ? (
+            <ChipSelect
+              label={t("tradiePulse.crewMemberSelectLabel")}
+              value={targetUserId}
+              options={[
+                { label: t("common.user"), value: "" },
+                ...(teamQuery.data ?? []).map((m) => ({ label: m.displayName || m.email, value: m.userId })),
+              ]}
+              onChange={setTargetUserId}
+            />
           ) : null}
           <FormLabel label={t("tradieWeb.startTimeLabel")} required />
           <MobileInput value={startedAt} onChangeText={setStartedAt} placeholder="YYYY-MM-DD HH:MM" />
